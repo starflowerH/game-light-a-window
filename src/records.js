@@ -198,7 +198,7 @@ async function postJson(url, body, ms = 12000) {
 /**
  * Fetch or create the cloud passport and the first-screen payload.
  * @param {{ uid?: string, passCode?: string }} identity
- * @returns {Promise<{ player: any, globalStats: any, windowHeat: any[], whispers: any[] } | null>}
+ * @returns {Promise<{ aiConfigured: boolean, player: any, globalStats: any, windowHeat: any[], whispers: any[] } | null>}
  */
 export async function bootstrapProfile(identity = {}) {
   const params = new URLSearchParams()
@@ -208,6 +208,7 @@ export async function bootstrapProfile(identity = {}) {
   const data = await getJson('/api/bootstrap' + (q ? '?' + q : ''))
   if (!data || !data.ok) return null
   return {
+    aiConfigured: Boolean(data.aiConfigured),
     player: data.player,
     globalStats: data.globalStats,
     windowHeat: data.windowHeat || [],

@@ -158,18 +158,19 @@ export class UI {
   // ---------------------------------------------------------------- title
 
   /**
-   * @param {{ records: any, whispers: any[], stats: any, keyStatus: any, nickname: string,
+   * @param {{ records: any, whispers: any[], stats: any, keyStatus: any, aiSource?: string, nickname: string,
    *   bgmState?: any, onBgmSelect?: Function, onBgmUpload?: Function, onMute?: Function,
    *   onEnterCampus?: Function, onStart: Function, onCollection: Function, onLeaderboard: Function,
    *   onWhisperWall: Function, onKeyConfig: Function, onNpcGallery?: Function, onDocs?: Function, onNicknameChange?: (name: string) => void }} opts
    */
-  showTitle({ records, whispers, stats, keyStatus, nickname, bgmState, onBgmSelect, onBgmUpload, onMute, onEnterCampus, onStart, onCollection, onLeaderboard, onWhisperWall, onKeyConfig, onNpcGallery, onDocs, onNicknameChange }) {
+  showTitle({ records, whispers, stats, keyStatus, aiSource, nickname, bgmState, onBgmSelect, onBgmUpload, onMute, onEnterCampus, onStart, onCollection, onLeaderboard, onWhisperWall, onKeyConfig, onNpcGallery, onDocs, onNicknameChange }) {
     this.hideAll()
     this._onStart = onStart
     const unlocked = (records && records.unlockedEndings) ? records.unlockedEndings.length : 0
     const total = stats && stats.totalLit ? stats.totalLit.toLocaleString('zh-CN') : '0'
     const firstWhisper = whispers && whispers.length ? whispers[0] : null
     const aiDirect = Boolean(keyStatus && keyStatus.enabled)
+    const aiCloudReady = aiDirect || Boolean(aiSource && aiSource !== 'offline')
     const curMode = bgmState ? bgmState.mode : 'theme'
     const curTrack = bgmTrackDef(curMode)
 
@@ -183,9 +184,9 @@ export class UI {
             '<input data-nick maxlength="8" value="' + esc(nickname || '三楼夜猫') + '" aria-label="玩家昵称" />' +
             '<button class="nick-dice" type="button" data-act="randnick" title="随机昵称">🎲</button>' +
           '</div>' +
-          '<span class="ai-radio-pill ' + (aiDirect ? '' : 'offline') + '">' +
+          '<span class="ai-radio-pill ' + (aiCloudReady ? '' : 'offline') + '">' +
             '<i class="ai-radio-dot"></i>' +
-            (aiDirect ? 'AI 直连 · ' + esc(keyStatus.masked) : 'AI 就绪') +
+            (aiDirect ? 'AI 直连 · ' + esc(keyStatus.masked) : (aiCloudReady ? '云端 AI 就绪' : 'AI 离线剧本')) +
           '</span>' +
         '</div>' +
         '<div class="title-top-group">' +
@@ -933,7 +934,7 @@ export class UI {
           '<button type="button" class="btn primary" data-act="lo-start">我懂啦 · 开始熄灯挑战 ▸</button>' +
         '</div>' +
       '</div>'
-    this.el.appendChild(modal)
+    this.root.appendChild(modal)
 
     const closeAndStart = () => {
       this.hideLightsOutGuide()

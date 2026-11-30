@@ -98,7 +98,7 @@ function plainHeadingText(raw) {
 function buildDiagramFigureHtml() {
   return '<figure class="docs-diagram">' +
     '<a href="./docs/architecture_diagram.png" target="_blank" rel="noopener noreferrer" title="在新标签页打开高清原图">' +
-      '<img src="./docs/architecture_diagram.png" loading="lazy" alt="《今晚，亮一盏灯 v5.1》五层全栈技术架构与双引擎渲染 / AI 管线" />' +
+      '<img src="./docs/architecture_diagram.png" loading="lazy" alt="《今晚，亮一盏灯 v5.2》五层全栈技术架构与双引擎渲染 / AI 管线" />' +
     '</a>' +
     '<figcaption>图 · 五层全栈技术架构与双引擎渲染 / 7-Agent AI 协同管线（点击图片可放大查看高清原图）</figcaption>' +
   '</figure>'
@@ -371,7 +371,7 @@ export function mountDocsModal({ container, initialTab = 'overview', onClose, on
       '<div class="docs-head">' +
         '<div class="docs-head-top">' +
           '<div>' +
-            '<div class="kicker">LIGHT A WINDOW · V5.1 PROJECT ARCHIVE</div>' +
+            '<div class="kicker">LIGHT A WINDOW · V5.2 PROJECT ARCHIVE</div>' +
             '<h2 class="h2" style="margin:4px 0 2px;">作品说明 · 评审白皮书与玩家手册</h2>' +
           '</div>' +
           '<button type="button" class="docs-close-btn" data-act="close" aria-label="关闭文档弹窗">✕</button>' +
@@ -439,6 +439,7 @@ export function mountDocsModal({ container, initialTab = 'overview', onClose, on
         if (onQuickAction) {
           closed = true
           window.removeEventListener('keydown', onKeyDown)
+          container.remove()
           onQuickAction(act)
         }
       })
@@ -481,6 +482,7 @@ export function mountDocsModal({ container, initialTab = 'overview', onClose, on
       if (closed) return
       closed = true
       window.removeEventListener('keydown', onKeyDown)
+      container.remove()
       onEnterGame()
     })
   }

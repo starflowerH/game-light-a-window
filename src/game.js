@@ -447,6 +447,7 @@ export class Game {
       whispers: this.community.whispers,
       stats: this.community.stats,
       keyStatus: getUserApiKeyStatus(),
+      aiSource: this.aiSource,
       nickname: this.nickname,
       bgmState: this.getBgmState(),
       onBgmSelect: id => this.setBgmTrack(id),
@@ -722,6 +723,7 @@ export class Game {
   openDocs(initialTab = 'overview', onReturn = () => this.showTitle()) {
     if (this.audio) this.audio.unlock()
     this.stopScenicTour()
+    this.ui.hideAll()
     this.ui.showDocsModal({
       initialTab,
       onClose: onReturn,
@@ -754,6 +756,7 @@ export class Game {
     }
     if (act === 'ai_key') {
       const ret = this.state === 'title' ? () => this.showTitle() : () => this.showHub()
+      this.ui.hideAll()
       this.ui.showKeyDialog({
         status: getUserApiKeyStatus(),
         onVerify: (key, base) => this.verifyKey(key, base),
@@ -766,6 +769,7 @@ export class Game {
     if (this.audio) this.audio.unlock()
     this.stopScenicTour()
     const prevState = this.state
+    this.ui.hideAll()
     this.scene.setSeason('spring')
     this.scene.setWeatherFx('clear')
     this.scene.setDawn(0.76)
