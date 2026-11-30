@@ -39,6 +39,9 @@ export const ROOM_TO_INDEX = Object.fromEntries(WINDOW_IDS.map(w => [w.roomId, w
 /** @type {number[]} idx -> roomId */
 export const INDEX_TO_ROOM = WINDOW_IDS.map(w => w.roomId)
 
+/** All valid dormitory room IDs up to 5F (101..506) across all 4 buildings */
+export const ALL_ROOM_IDS = buildWindowIds(5, 6).map(w => w.roomId)
+
 /**
  * @param {number} idx
  * @returns {number}
@@ -210,36 +213,46 @@ export const GAME_MODES = [
     name: '记忆熄灯 · 依次顺序',
     shortName: '依次记忆',
     tag: '顺序',
-    desc: '按顺序还原亮灯'
+    highDiff: false,
+    desc: '循序安抚亮窗 · 零点前温柔归眠'
   },
   {
     id: 'memory_snapshot',
     name: '记忆熄灯 · 一起亮起',
     shortName: '全景快照',
     tag: '快照',
-    desc: '凭记忆复现全窗'
+    highDiff: false,
+    desc: '记住闪亮夜窗 · 守住早睡信号'
   },
   {
     id: 'patrol_reflex',
     name: '查寝夜猫子',
     shortName: '查寝反应',
     tag: '反应',
-    desc: '熄灭熬夜闪屏窗'
+    highDiff: false,
+    desc: '扑灭熬夜蓝屏 · 守护健康生物钟'
   },
   {
     id: 'lights_out_puzzle',
     name: '全楼归眠 · 熄灯棋盘',
     shortName: '熄灯解谜',
-    tag: '解谜',
-    desc: '联动翻转全楼熄灯'
+    tag: '高难',
+    highDiff: true,
+    desc: '十字联动熄灭长明灯 · 全楼安睡'
   },
   {
     id: 'star_sweep',
     name: '剧情夜巡 · 17号楼的秘密回路',
     shortName: '剧情夜巡',
     tag: '剧情',
-    desc: '三夜宿管悬疑物语'
+    highDiff: false,
+    desc: '解开六间熬夜心结 · 见证春日上岸'
   }
+]
+
+export const ART_STYLES = [
+  { id: 'stardew', name: '清透绘本', desc: '保留砖瓦肌理与柔光墨线' },
+  { id: 'oil', name: '厚涂油画', desc: '强化 Kuwahara 水粉笔触团块' }
 ]
 
 export const BGM_TRACKS = [

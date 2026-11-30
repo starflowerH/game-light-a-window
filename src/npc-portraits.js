@@ -214,7 +214,7 @@ export function buildOfflineDialogue(dormType, season, weather) {
       { speakerId: 'aunt_lin', line: `${envLine}「小夜巡员可算来了！今晚${dorm.name}热闹大了——你先替我稳住这帮熬夜大户！」` },
       { speakerId: 'uncle_wang', line: `「${dormFlavor}」王师傅嘿嘿一笑，「我早把防跳闸土法副线接好了，别一紧张把整栋楼拉黑啊！」` },
       { speakerId: 'dean_zhou', line: '周副校长背着手清了清嗓子，努力绷住严肃脸：「咳！本校长今晚亲自查寝，绝不是为了找我上个月穿粉睡衣取错外卖被拍下的监控截图……总之看到亮灯先记清楚！」' },
-      { speakerId: 'aunt_lin', line: '「林阿姨憋笑提醒：游戏里默认帮你【🔒固定楼体】随便点划不误转；想转楼看风景点顶部【🔄自由转看】就行！选个楼栋和玩法开整吧！」' }
+      { speakerId: 'aunt_lin', line: '「林阿姨笑着补充：硬拉电闸睡不着，咱们去灭掉熬夜蓝屏、留盏安心小夜灯，劝大家零点前踏实好眠！局内默认【🔒固定连窗】防误转，开始吧！」' }
     ],
     choices: [
       { label: '帮林阿姨吃瓜护航（护盾+1）', buffType: 'extra_shield', buffLabel: '容错护盾 +1（吃瓜稳健态）' },

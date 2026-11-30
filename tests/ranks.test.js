@@ -10,10 +10,10 @@ describe('Patrol Mastery Tiers & Stage Milestones (shared/ranks.js)', () => {
   it('defines 7 ordered tiers D..SSS and expected max stage per mode', () => {
     expect(PATROL_TIERS.map(t => t.code)).toEqual(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'])
     expect(MODE_MAX_STAGE).toEqual({
-      memory_sequence: 10,
-      memory_snapshot: 10,
+      memory_sequence: 12,
+      memory_snapshot: 12,
       patrol_reflex: 5,
-      lights_out_puzzle: 8,
+      lights_out_puzzle: 12,
       star_sweep: 3
     })
   })
@@ -45,7 +45,7 @@ describe('Patrol Mastery Tiers & Stage Milestones (shared/ranks.js)', () => {
     expect(mid.nextTier?.code).toBe('S')
     expect(mid.pointsToNext).toBe(3000 - 1700)
     expect(mid.tierProgress).toBe(0)
-    expect(mid.milestoneText).toBe('闯到 第 5/10 关')
+    expect(mid.milestoneText).toBe('闯到 第 5/12 关')
 
     const halfway = evaluateRunTier({ gameMode: 'star_sweep', score: 330, stageReached: 2, accuracyPct: 100 })
     expect(halfway.code).toBe('A')
@@ -54,7 +54,7 @@ describe('Patrol Mastery Tiers & Stage Milestones (shared/ranks.js)', () => {
     expect(halfway.tierProgress).toBeGreaterThan(0)
     expect(halfway.tierProgress).toBeLessThan(1)
 
-    const legend = evaluateRunTier({ gameMode: 'memory_sequence', score: 99999, stageReached: 10, accuracyPct: 100 })
+    const legend = evaluateRunTier({ gameMode: 'memory_sequence', score: 99999, stageReached: 12, accuracyPct: 100 })
     expect(legend.code).toBe('SSS')
     expect(legend.nextTier).toBeNull()
     expect(legend.pointsToNext).toBe(0)
@@ -62,16 +62,18 @@ describe('Patrol Mastery Tiers & Stage Milestones (shared/ranks.js)', () => {
     expect(legend.stageRatio).toBe(1)
   })
 
-  it('formats intuitive stage & wave milestone strings per mode and clamps bounds', () => {
-    expect(formatStageMilestone('memory_sequence', 7)).toBe('闯到 第 7/10 关')
-    expect(formatStageMilestone('memory_sequence', 10)).toBe('🏆 10关全通')
-    expect(formatStageMilestone('memory_snapshot', 3)).toBe('闯到 第 3/10 关')
+  it('formats intuitive stage & wave milestone strings per mode and supports endless overtime', () => {
+    expect(formatStageMilestone('memory_sequence', 7)).toBe('闯到 第 7/12 关')
+    expect(formatStageMilestone('memory_sequence', 12)).toBe('🏆 12关全通')
+    expect(formatStageMilestone('memory_sequence', 16)).toBe('🔥 无尽第 16 关')
+    expect(formatStageMilestone('memory_snapshot', 3)).toBe('闯到 第 3/12 关')
     expect(formatStageMilestone('patrol_reflex', 4)).toBe('守到 第 4/5 波')
     expect(formatStageMilestone('patrol_reflex', 99)).toBe('🏆 5波全守')
-    expect(formatStageMilestone('lights_out_puzzle', 6)).toBe('解开 第 6/8 关')
-    expect(formatStageMilestone('lights_out_puzzle', 8)).toBe('🏆 8关全通')
+    expect(formatStageMilestone('lights_out_puzzle', 6)).toBe('解开 第 6/12 关')
+    expect(formatStageMilestone('lights_out_puzzle', 12)).toBe('🏆 12关全通')
+    expect(formatStageMilestone('lights_out_puzzle', 15)).toBe('🔥 无尽第 15 关')
     expect(formatStageMilestone('star_sweep', 2)).toBe('第 2/3 夜')
     expect(formatStageMilestone('star_sweep', 3)).toBe('🏆 3夜全通')
-    expect(formatStageMilestone('unknown_mode', -2)).toBe('闯到 第 1/10 关')
+    expect(formatStageMilestone('unknown_mode', -2)).toBe('闯到 第 1/12 关')
   })
 })

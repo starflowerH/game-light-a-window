@@ -83,7 +83,7 @@ Node 22+ 必需（使用内置 `node:sqlite`）。
 |---|---|
 | 3D / 后期 | three.js r187（EffectComposer + 自定义 ShaderPass，无第三方后期库） |
 | 构建 | Vite 8 |
-| 测试 | Vitest 5 + Playwright 1.65（296 条单元/API 用例 + 217 条 4 层端到端 E2E = 513 条门禁） |
+| 测试 | Vitest 5 + Playwright 1.65（311 条单元/API 用例 + 218 条端到端用例 = 529 条自动化校验） |
 | 类型 | TypeScript 7，`checkJs: true`，全部 `.js` 源码零错误 |
 | 后端 | Fastify 5 + Node 22 `node:sqlite`（WAL） |
 | 部署 | Nginx + systemd + rsync |
@@ -130,7 +130,7 @@ deploy/
   deploy.sh           hynu.site 一键发布 / 备份 / 健康检查 / 回滚
   nginx-hynu.conf     TLS + gzip + /api 反代 + SPA 回退
   light-a-window.service
-tests/                295 条 Vitest 单测与 API 集成 + 217 条 Playwright E2E
+tests/                311 条 Vitest 单测与 API 集成 + 218 条 Playwright E2E
 ```
 
 ---
@@ -204,7 +204,7 @@ tests/                295 条 Vitest 单测与 API 集成 + 217 条 Playwright E
 5. **Interior Mapping 室内视差 + 墙面溢光**：`512×512` 八房型程序化室内图集光线盒求交视差，`InstancedMesh` 批处理窗下砖墙溢光。
 6. **60 FPS 性能优化与结局镜头**：静态阴影烘焙（`shadowMap.autoUpdate = false`）、半分辨率 Bloom、暗窗精灵剔除；结局含天台拉升见银河、24 窗音律波浪、夜空渐变破晓、河灯升空。
 
-全部 3D 模型、表面纹理、角色立绘、图标及交互音景/备选合成乐曲均由项目原创代码与 Blender 脚本生成（无外部图片依赖）；默认主题配乐为懒加载音频 `public/audio/bgm-default.mp3`（仅限非商业比赛演示），可随时一键切换回全原创 WebAudio 合成模式（详见 [ASSET_LICENSES.md](ASSET_LICENSES.md)）。
+3D 模型、表面纹理、角色立绘、图标和游戏内 WebAudio 音效由项目代码与 Blender 脚本生成（无外部图片依赖）。背景音乐包含一首受限使用的默认曲目和 7 首精选 MP3；这些曲目的来源与再分发许可状态见 [ASSET_LICENSES.md](ASSET_LICENSES.md)，未清权的曲目不能按原创素材对外声明。
 
 ---
 
@@ -243,9 +243,9 @@ tests/                295 条 Vitest 单测与 API 集成 + 217 条 Playwright E
 
 - `npm run lint` —— ESLint 9，0 error 0 warning。
 - `npm run typecheck` —— `checkJs: true`，全部 `.js` 源码 0 错误。
-- `npm test` —— 14 个测试套件共 304 个单元与 API 集成用例。
-- `npm run test:e2e` —— 4 层 Playwright 端到端共 217 个实机用例。
-- `npm run build` —— Vite 生产分包构建（全量含懒加载主题音乐与文档图 6.84 MB）。
+- `npm test` —— 16 个测试套件共 311 个单元与 API 集成用例。
+- `npm run test:e2e` —— 4 层 Playwright 场景 + 1 个音乐转盘真实交互场景，共 218 个浏览器用例。
+- `npm run build` —— Vite 生产构建；完整 `dist/` 约 48.83 MB，其中音频文件约 41.32 MB。浏览器在标题页不会请求 MP3，播放后按曲目加载；全量目录仍计入部署包体。
 - `npm run verify` —— 静态检查 + 类型 + 单测 + 构建全链路门禁。
 
 ## 文档与赛用资产索引

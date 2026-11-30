@@ -498,6 +498,7 @@ if [ -z "$APP" ]; then
   exit 1
 fi
 cd "$APP"
+export PATH="/opt/node22/bin:$PATH"
 if [ -x /opt/node22/bin/npm ]; then
   NPM=/opt/node22/bin/npm
 elif command -v npm >/dev/null 2>&1; then

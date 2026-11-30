@@ -460,4 +460,32 @@ describe('v4 minigame agents, filtered leaderboard & myRank', () => {
     expect(board.myRank.nextGap).toBe(300)
     expect(board.myRank.nextNickname).toBe('学霸猫')
   })
+
+  it('supports 5F rooms (501-506) for whispers and heatmap on 30-window grad dorm and exposes aiConfigured on bootstrap', async () => {
+    const { app } = makeApp({ aiKey: 'sk-test-configured' })
+    const boot = (await app.inject({ method: 'GET', url: '/api/bootstrap' })).json()
+    expect(boot.ok).toBe(true)
+    expect(boot.aiConfigured).toBe(true)
+
+    const uid = boot.player.uid
+    const wRes = await app.inject({
+      method: 'POST',
+      url: '/api/whispers',
+      payload: { uid, nickname: '研思五楼', roomId: 505, content: '五楼今晚十一点半准时熄灯睡觉啦', moodToken: 'lamp' }
+    })
+    expect(wRes.statusCode).toBe(200)
+    expect(wRes.json().whisper.roomId).toBe(505)
+
+    const sRes = await app.inject({
+      method: 'POST',
+      url: '/api/score',
+      payload: { uid, nickname: '研思五楼', gameMode: 'memory_sequence', dormType: 'grad', stageReached: 14, accuracyPct: 97, score: 4200, litWindows: 30, litRoomIds: [101, 502, 505] }
+    })
+    expect(sRes.statusCode).toBe(200)
+
+    const bootAfter = (await app.inject({ method: 'GET', url: `/api/bootstrap?uid=${uid}` })).json()
+    const heat505 = bootAfter.windowHeat.find(h => h.roomId === 505)
+    expect(heat505).toBeTruthy()
+    expect(heat505.litTotal).toBeGreaterThanOrEqual(1)
+  })
 })

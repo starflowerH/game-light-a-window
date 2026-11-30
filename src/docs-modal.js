@@ -306,22 +306,26 @@ function buildOverviewTab() {
 
   const kpiHtml =
     '<div class="docs-kpi-grid">' +
-      '<div class="docs-kpi"><span class="dk-num">6.84 MB</span><span class="dk-lab">全量包体 · 主题配乐按需加载</span></div>' +
-      '<div class="docs-kpi"><span class="dk-num">85+ FPS</span><span class="dk-lab">满画质实测 · 4 档自适应</span></div>' +
-      '<div class="docs-kpi"><span class="dk-num">5 × 4</span><span class="dk-lab">5 大模式 × 4 栋 Blender 宿舍</span></div>' +
-      '<div class="docs-kpi"><span class="dk-num">7-Agent</span><span class="dk-lab">双模 AI 导演 · Key 零落库</span></div>' +
-      '<div class="docs-kpi"><span class="dk-num">521 项</span><span class="dk-lab">304 单元 + 217 端到端全绿</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">1.06 MB</span><span class="dk-lab">首屏Gzip传输 · 8首原声按需流式</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">85+ FPS</span><span class="dk-lab">满画质实测 · 绘本/厚涂双画风</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">12关+∞</span><span class="dk-lab">5大模式无尽冲榜 × 4栋宿舍+萌猫</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">7-Agent</span><span class="dk-lab">云端AI就绪 · 自带Key零落库</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">530+ 项</span><span class="dk-lab">单元/API + 4层端到端全绿门禁</span></div>' +
     '</div>'
 
   const ctaBarHtml =
     '<div class="docs-quick-jump">' +
       '<div class="dqj-copy">' +
-        '<b>提交即所见 · 评审导读卡片</b>' +
-        '<span>下方已精选最关键的 30 秒评审卡、奖项举证与 3 分钟实机路线；如需查阅全部 F1–F12 代码级设计细节或玩法数值表，可一键切换上方标签页。</span>' +
+        '<b>🎯 评审一键实机体验传送门 · 点击即刻验证核心亮点</b>' +
+        '<span>无需翻找菜单，点击下方任一胶囊即可自动切入对应 3D 场景或核心系统；也可切换上方标签查阅 F1–F12 代码级白皮书。</span>' +
       '</div>' +
       '<div class="dqj-btns">' +
-        '<button type="button" class="chip-btn" data-switchtab="spec">阅读 F1–F12 完整白皮书 ▸</button>' +
-        '<button type="button" class="chip-btn" data-switchtab="manual">阅读玩家操作手册 ▸</button>' +
+        '<button type="button" class="chip-btn" data-quickact="lights_out">🔥 试玩高难十字熄灯</button>' +
+        '<button type="button" class="chip-btn" data-quickact="spring_reunion">🌸 速览考研上岸春日终章</button>' +
+        '<button type="button" class="chip-btn" data-quickact="cats">🐾 体验雪夜撸猫面板</button>' +
+        '<button type="button" class="chip-btn" data-quickact="tour_music">✨ 四季巡礼+黑胶转盘</button>' +
+        '<button type="button" class="chip-btn" data-quickact="ai_key">🔑 验证 DeepSeek 直连</button>' +
+        '<button type="button" class="chip-btn" data-switchtab="spec">阅读 F1–F12 白皮书 ▸</button>' +
       '</div>' +
     '</div>'
 
@@ -339,10 +343,11 @@ function buildOverviewTab() {
  *   container: HTMLElement,
  *   initialTab?: 'overview' | 'spec' | 'manual',
  *   onClose?: () => void,
- *   onEnterGame?: () => void
+ *   onEnterGame?: () => void,
+ *   onQuickAction?: (act: string) => void
  * }} opts
  */
-export function mountDocsModal({ container, initialTab = 'overview', onClose, onEnterGame }) {
+export function mountDocsModal({ container, initialTab = 'overview', onClose, onEnterGame, onQuickAction }) {
   /** @type {'overview' | 'spec' | 'manual'} */
   let activeTab = DOCS_TABS.some(t => t.id === initialTab) ? initialTab : 'overview'
 
@@ -425,6 +430,17 @@ export function mountDocsModal({ container, initialTab = 'overview', onClose, on
       sw.addEventListener('click', () => {
         const nxt = /** @type {'overview' | 'spec' | 'manual'} */ (sw.getAttribute('data-switchtab') || 'overview')
         renderActiveTab(nxt)
+      })
+    }
+    for (const qa of bodyEl.querySelectorAll('[data-quickact]')) {
+      qa.addEventListener('click', () => {
+        const act = qa.getAttribute('data-quickact') || ''
+        if (!act) return
+        if (onQuickAction) {
+          closed = true
+          window.removeEventListener('keydown', onKeyDown)
+          onQuickAction(act)
+        }
       })
     }
   }

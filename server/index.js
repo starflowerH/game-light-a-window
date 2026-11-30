@@ -10,10 +10,10 @@ import { openDatabase } from './db.js'
 import { createAgentHub } from './agents.js'
 import { sanitizeWhisper, sanitizeText } from '../shared/ai-schema.js'
 import {
+  ALL_ROOM_IDS,
   DORM_IDS,
   ENDING_IDS,
   GAME_MODE_IDS,
-  INDEX_TO_ROOM,
   MOOD_TOKEN_IDS,
   SEASON_IDS,
   WEATHERS
@@ -186,6 +186,7 @@ export function buildApp(opts = {}) {
 
     return {
       ok: true,
+      aiConfigured: hub.configured,
       player,
       globalStats: db.getGlobalStats(),
       windowHeat: db.getGlobalHeatmap(),
@@ -224,7 +225,7 @@ export function buildApp(opts = {}) {
     const body = /** @type {any} */ (req.body || {})
     const result = await hub.runEpilogueAgent({
       endingId: String(body.endingId || ''),
-      bondRoomId: clampNumber(body.bondRoomId, 101, 406, 0),
+      bondRoomId: clampNumber(body.bondRoomId, 101, 506, 0),
       totalWarmth: clampNumber(body.totalWarmth, 0, 99999),
       litTotal: clampNumber(body.litTotal, 0, 999),
       maxCombo: clampNumber(body.maxCombo, 0, 999),
@@ -291,7 +292,7 @@ export function buildApp(opts = {}) {
     const body = /** @type {any} */ (req.body || {})
     const endingId = ENDING_IDS.includes(String(body.endingId)) ? String(body.endingId) : 'ENDING_F_DRIFT'
     const litRoomIds = Array.isArray(body.litRoomIds)
-      ? body.litRoomIds.map(Number).filter(r => INDEX_TO_ROOM.includes(r))
+      ? body.litRoomIds.map(Number).filter(r => ALL_ROOM_IDS.includes(r))
       : []
 
     const result = db.recordRunAndSyncPlayer({
@@ -362,7 +363,7 @@ export function buildApp(opts = {}) {
     if (!content) return reply.code(400).send({ ok: false, msg: '这句话不太合适，换一句试试' })
 
     const roomId = Number(body.roomId)
-    if (!INDEX_TO_ROOM.includes(roomId)) return reply.code(400).send({ ok: false, msg: '房号不存在' })
+    if (!ALL_ROOM_IDS.includes(roomId)) return reply.code(400).send({ ok: false, msg: '房号不存在' })
 
     const moodToken = MOOD_TOKEN_IDS.includes(String(body.moodToken)) ? String(body.moodToken) : 'lamp'
     const player = db.getOrCreatePlayer({ uid: String(body.uid || '') })
@@ -392,7 +393,7 @@ export function buildApp(opts = {}) {
   app.get('/api/whispers', async (req, reply) => {
     if (!guard(req, reply, apiLimiter)) return
     const query = /** @type {any} */ (req.query || {})
-    const roomId = query.roomId === undefined ? undefined : clampNumber(query.roomId, 101, 406, 0)
+    const roomId = query.roomId === undefined ? undefined : clampNumber(query.roomId, 101, 506, 0)
     return { ok: true, items: db.listWindowMemories({ roomId, limit: clampNumber(query.limit, 1, 50, 12) }) }
   })
 

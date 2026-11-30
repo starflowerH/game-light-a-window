@@ -1,5 +1,7 @@
 # 技术架构设计
 
+> **历史方案**：本文的目录树、`src/app/*.ts` 等路径和 MVP 约束来自早期设计稿，不是当前源码结构。当前实现请从 `src/main.js`、`src/game.js`、`src/ui.js`、`server/` 与 `shared/` 阅读；实际构建和测试命令以根目录 `package.json` 为准。
+
 > 目标：轻量、稳定、好看、可部署到 4 核 4G 服务器  
 > 前端：Vite + TypeScript + Three.js（2.5D）+ CSS  
 > 后端：Node.js + Fastify + SQLite  

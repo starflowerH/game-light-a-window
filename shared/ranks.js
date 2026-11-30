@@ -2,10 +2,10 @@
 // client HUD, settlement cards, and server leaderboard UI.
 
 export const MODE_MAX_STAGE = /** @type {const} */ ({
-  memory_sequence: 10,
-  memory_snapshot: 10,
+  memory_sequence: 12,
+  memory_snapshot: 12,
   patrol_reflex: 5,
-  lights_out_puzzle: 8,
+  lights_out_puzzle: 12,
   star_sweep: 3
 })
 
@@ -134,19 +134,23 @@ function normalizeMode(gameMode) {
  */
 export function formatStageMilestone(gameMode, stageReached = 1, accuracyPct = 0) {
   const mode = normalizeMode(gameMode)
-  const maxStage = MODE_MAX_STAGE[mode] || 10
-  const st = Math.max(1, Math.min(maxStage, Math.floor(Number(stageReached) || 1)))
+  const maxStage = MODE_MAX_STAGE[mode] || 12
+  const raw = Math.max(1, Math.floor(Number(stageReached) || 1))
 
   if (mode === 'patrol_reflex') {
+    const st = Math.min(maxStage, raw)
     return st >= maxStage ? `🏆 ${maxStage}波全守` : `守到 第 ${st}/${maxStage} 波`
   }
   if (mode === 'lights_out_puzzle') {
-    return st >= maxStage ? `🏆 ${maxStage}关全通` : `解开 第 ${st}/${maxStage} 关`
+    if (raw > maxStage) return `🔥 无尽第 ${raw} 关`
+    return raw >= maxStage ? `🏆 ${maxStage}关全通` : `解开 第 ${raw}/${maxStage} 关`
   }
   if (mode === 'star_sweep') {
+    const st = Math.min(maxStage, raw)
     return st >= maxStage ? `🏆 ${maxStage}夜全通` : `第 ${st}/${maxStage} 夜`
   }
-  return st >= maxStage ? `🏆 ${maxStage}关全通` : `闯到 第 ${st}/${maxStage} 关`
+  if (raw > maxStage) return `🔥 无尽第 ${raw} 关`
+  return raw >= maxStage ? `🏆 ${maxStage}关全通` : `闯到 第 ${raw}/${maxStage} 关`
 }
 
 /**
@@ -162,10 +166,13 @@ export function formatStageMilestone(gameMode, stageReached = 1, accuracyPct = 0
 export function evaluateRunTier(input = {}) {
   const mode = normalizeMode(input.gameMode)
   const score = Math.max(0, Math.round(Number(input.score) || 0))
-  const maxStage = MODE_MAX_STAGE[mode] || 10
-  const stage = Math.max(1, Math.min(maxStage, Math.floor(Number(input.stageReached) || 1)))
+  const maxStage = MODE_MAX_STAGE[mode] || 12
+  const rawStage = Math.max(1, Math.floor(Number(input.stageReached) || 1))
+  const clampedStage = Math.min(maxStage, rawStage)
+  const isEndlessCapable = mode === 'memory_sequence' || mode === 'memory_snapshot' || mode === 'lights_out_puzzle'
+  const stage = isEndlessCapable ? rawStage : clampedStage
   const accuracyPct = Math.max(0, Math.min(100, Math.round(Number(input.accuracyPct) || 0)))
-  const stageRatio = Number(Math.max(0, Math.min(1, stage / maxStage)).toFixed(3))
+  const stageRatio = Number(Math.max(0, Math.min(1, clampedStage / maxStage)).toFixed(3))
 
   let tierIdx = 0
   for (let i = 0; i < PATROL_TIERS.length; i++) {

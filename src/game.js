@@ -39,6 +39,7 @@ import {
 } from '../shared/constants.js'
 import { evaluateRunTier } from '../shared/ranks.js'
 import { RESIDENT_BY_ROOM, chapterMeta } from './narrative-graph.js'
+import { buildOfflineDialogue } from './npc-portraits.js'
 import { pickRandomEvent } from './random-events.js'
 import {
   computeMemoryDifficulty,
@@ -85,6 +86,8 @@ export class Game {
     this.viewId = 'stardew'
     this.gameMode = this.records.preferredMode || 'memory_sequence'
     this.qualityMode = this.records.preferredQuality || 'auto'
+    this.artStyle = this.records.preferredArtStyle || 'stardew'
+    this._dialogueBuff = null
 
     // v3 story run state
     this.moodToken = 'lamp'
@@ -266,6 +269,7 @@ export class Game {
       new Promise(r => setTimeout(r, 650))
     ])
     if (this.scene.setQualityMode) this.scene.setQualityMode(this.qualityMode)
+    if (this.scene.setArtStyle) this.scene.setArtStyle(this.artStyle)
     this.scene.setSeason(this.season)
     this.scene.setWeatherFx(this.weather)
     if (this.dormId !== this.scene.dormId) await this.scene.switchDorm(this.dormId, true)
@@ -276,6 +280,7 @@ export class Game {
       new Promise(r => setTimeout(() => r(null), 900))
     ])
     if (cloud) {
+      if (cloud.aiConfigured) this.aiSource = 'cache'
       this.records = mergeRunAdopted(this.records, cloud.player)
       saveRecords(this.records)
       this.community = {
@@ -430,6 +435,10 @@ export class Game {
     this.state = 'title'
     if (typeof document !== 'undefined') document.body.classList.remove('is-gameplay')
     if (this.audio) this.audio.setSceneContext('title')
+    if (this.scene.setNpcVisible) this.scene.setNpcVisible(false)
+    this.scene.setDawn(0)
+    this.scene.setSeason(this.season)
+    this.scene.setWeatherFx(this.weather)
     this.scene.setOrbitLocked(false)
     this.scene.setFlyover(true)
     this.scene.setPaused(false)
@@ -469,26 +478,37 @@ export class Game {
       return
     }
     this.state = 'cutscene'
+    if (this.scene.setNpcVisible) this.scene.setNpcVisible(true)
     this.scene.setFlyover(false)
     this.scene.playOpeningCutscene()
     this.ui.showLoading('林阿姨和周副校长正在值班室门口等你')
 
+    const dlgPromise = this.ai.requestOpeningDialogue({
+      dormType: this.dormId,
+      season: this.season,
+      weather: this.weather,
+      gameMode: this.gameMode,
+      playerNick: this.nickname
+    })
     const res = await Promise.race([
-      this.ai.requestOpeningDialogue({
-        dormType: this.dormId,
-        season: this.season,
-        weather: this.weather,
-        gameMode: this.gameMode,
-        playerNick: this.nickname
-      }),
-      new Promise(r => setTimeout(() => r(null), 1500))
+      dlgPromise,
+      new Promise(r => setTimeout(() => r(null), 2600))
     ])
-    const lines = res && res.payload ? res.payload.lines : null
-    if (res && res.source) this.aiSource = res.source
+    if (!res) {
+      dlgPromise.then(late => { if (late && late.source) this.aiSource = late.source }).catch(() => {})
+    } else if (res.source) {
+      this.aiSource = res.source
+    }
+    const offlineDlg = buildOfflineDialogue(this.dormId, this.season, this.weather)
+    const payload = (res && res.payload) ? res.payload : offlineDlg
+    const lines = payload && Array.isArray(payload.lines) ? payload.lines : offlineDlg.lines
+    const choices = payload && Array.isArray(payload.choices) ? payload.choices : offlineDlg.choices
 
     this.state = 'dialogue'
     this.ui.showDialogue({
       lines,
+      choices,
+      onPickChoice: ch => this._applyDialogueChoiceBuff(ch),
       dormType: this.dormId,
       season: this.season,
       weather: this.weather,
@@ -505,7 +525,22 @@ export class Game {
     })
   }
 
+  _applyDialogueChoiceBuff(ch) {
+    if (!ch) return
+    this._dialogueBuff = ch
+    if (this.ui && this.ui.toast) {
+      this.ui.toast('✨ 夜巡祝愿已生效：' + (ch.buffLabel || ch.label), '将在下一局自动兑现加成')
+    }
+  }
+
+  _consumeDialogueBuff() {
+    const b = this._dialogueBuff
+    this._dialogueBuff = null
+    return b
+  }
+
   async replayDialogue() {
+    if (this.scene.setNpcVisible) this.scene.setNpcVisible(true)
     const res = await this.ai.requestOpeningDialogue({
       dormType: this.dormId,
       season: this.season,
@@ -516,6 +551,8 @@ export class Game {
     this.aiSource = res.source
     this.ui.showDialogue({
       lines: res.payload.lines,
+      choices: res.payload.choices,
+      onPickChoice: ch => this._applyDialogueChoiceBuff(ch),
       dormType: this.dormId,
       season: this.season,
       weather: this.weather,
@@ -532,6 +569,10 @@ export class Game {
     this.state = 'hub'
     if (typeof document !== 'undefined') document.body.classList.remove('is-gameplay')
     if (this.audio) this.audio.setSceneContext('hub')
+    if (this.scene.setNpcVisible) this.scene.setNpcVisible(true)
+    this.scene.setDawn(0)
+    this.scene.setSeason(this.season)
+    this.scene.setWeatherFx(this.weather)
     this.scene.setFlyover(false)
     this.orbitLocked = false
     this.scene.setOrbitLocked(false)
@@ -547,6 +588,8 @@ export class Game {
       weather: this.weather,
       viewId: this.viewId,
       qualityMode: this.qualityMode,
+      artStyle: this.artStyle,
+      dialogueBuff: this._dialogueBuff,
       gameMode: this.gameMode,
       aiSource: this.aiSource,
       keyEnabled: getUserApiKeyStatus().enabled,
@@ -560,9 +603,11 @@ export class Game {
       onWeather: id => this.changeWeather(id),
       onView: id => this.changeView(id),
       onQualityMode: id => this.changeQualityMode(id),
+      onArtStyle: id => this.changeArtStyle(id),
       onSelectMode: id => { this.gameMode = id; this.records.preferredMode = id; saveRecords(this.records); this.showHub() },
       onLaunchMode: id => this.launchGame(id),
       onReplayDialogue: () => this.replayDialogue(),
+      onOpenSpringReunion: () => this.openSpringReunion(),
       onOpenCats: () => this.openCatModal(),
       onNpcGallery: () => this.openNpcGallery(() => this.showHub()),
       onLeaderboard: () => this.openLeaderboard(() => this.showHub()),
@@ -680,8 +725,72 @@ export class Game {
     this.ui.showDocsModal({
       initialTab,
       onClose: onReturn,
-      onEnterGame: this.state === 'title' ? () => this.enterCampus() : undefined
+      onEnterGame: this.state === 'title' ? () => this.enterCampus() : undefined,
+      onQuickAction: act => this._handleJudgeQuickAction(act)
     })
+  }
+
+  _handleJudgeQuickAction(act) {
+    if (this.audio) this.audio.unlock()
+    this.stopScenicTour()
+    if (act === 'cats') {
+      this.showHub()
+      setTimeout(() => { if (this.openCatModal) this.openCatModal() }, 120)
+      return
+    }
+    if (act === 'lights_out') {
+      this.launchGame('lights_out_puzzle')
+      return
+    }
+    if (act === 'tour_music') {
+      this.showHub()
+      this.toggleScenicTour()
+      setTimeout(() => { if (this.ui && this.ui.musicDial) this.ui.musicDial.open() }, 220)
+      return
+    }
+    if (act === 'spring_reunion') {
+      this.openSpringReunion()
+      return
+    }
+    if (act === 'ai_key') {
+      const ret = this.state === 'title' ? () => this.showTitle() : () => this.showHub()
+      this.ui.showKeyDialog({
+        status: getUserApiKeyStatus(),
+        onVerify: (key, base) => this.verifyKey(key, base),
+        onClose: ret
+      })
+    }
+  }
+
+  openSpringReunion() {
+    if (this.audio) this.audio.unlock()
+    this.stopScenicTour()
+    const prevState = this.state
+    this.scene.setSeason('spring')
+    this.scene.setWeatherFx('clear')
+    this.scene.setDawn(0.76)
+    this.scene.releaseLanterns(5)
+    this.ui.showSpringReunionModal({
+      run: this.run,
+      onClose: () => {
+        this.scene.setDawn(0)
+        this.scene.setSeason(this.season)
+        this.scene.setWeatherFx(this.weather)
+        if (prevState === 'title') this.showTitle()
+        else this.showHub()
+      }
+    })
+  }
+
+  changeArtStyle(styleId) {
+    if (this.audio) this.audio.unlock()
+    this.artStyle = styleId === 'oil' ? 'oil' : 'stardew'
+    this.records.preferredArtStyle = this.artStyle
+    saveRecords(this.records)
+    if (this.scene.setArtStyle) this.scene.setArtStyle(this.artStyle)
+    const label = this.artStyle === 'oil' ? '厚涂油画 · Kuwahara 大笔触团块已增强' : '清透绘本 · 细腻砖瓦与柔光墨线'
+    this.ui.toast('🎨 渲染画风已切换', label)
+    if (this.state === 'hub') this.showHub()
   }
 
   async changeDorm(dormId) {
@@ -847,14 +956,9 @@ export class Game {
     this.records.preferredMode = this.gameMode
     saveRecords(this.records)
 
-    if (this.tutorial && !this.tutorial.isCompleted()) {
-      this._pendingModeLaunch = this.gameMode !== 'star_sweep' ? this.gameMode : null
-      this.start()
-      return
-    }
-
     if (this.gameMode === 'star_sweep') {
       if (typeof document !== 'undefined') document.body.classList.add('is-gameplay')
+      this._pendingModeLaunch = null
       this.start()
       return
     }
@@ -890,18 +994,19 @@ export class Game {
     const dorm = dormDef(this.dormId)
     const modeMeta = gameModeDef(mode)
 
+    const buff = this._consumeDialogueBuff()
     this.mg = {
       kind: mode,
       stage: 1,
-      maxStage: 10,
+      maxStage: 12,
       phase: 'observe', // 'observe' | 'blackout' | 'recall' | 'settled'
       score: 0,
       correctCount: 0,
       totalExpected: 0,
       totalMistakes: 0,
-      shield: 1,
-      scoreMult: 1,
-      extraObserveMs: 0,
+      shield: 1 + (buff?.buffType === 'extra_shield' ? 1 : 0),
+      scoreMult: buff?.buffType === 'score_boost' ? 1.25 : 1,
+      extraObserveMs: buff?.buffType === 'extra_time' ? 600 : 0,
       recallEndsAt: 0,
       litHistory: new Set(),
       memState: null,
@@ -975,10 +1080,11 @@ export class Game {
     mg.totalExpected += round.targets.length
 
     const obsSec = ((mg.kind === 'memory_sequence' ? diff.stepShowMs : diff.snapshotShowMs) / 1000).toFixed(2)
+    const stageTag = stage > mg.maxStage ? `🔥 无尽第 ${stage} 关` : `第 ${stage}/${mg.maxStage} 关`
     this.ui.updateMinigameHud({
       aiPattern: mg.aiPattern,
-      phaseText: `👀 第 ${stage}/${mg.maxStage} 关 · 记住 ${round.targets.length} 窗`,
-      bottomText: (aiRes?.payload?.flavorHint) || `第 ${stage}/${mg.maxStage} 关 · ${round.targets.length} 窗 · 闪现 ${obsSec}s${round.decoys.length ? ` · 避开 ${round.decoys.length} 盏蓝灯` : ''}（容错 ${diff.maxMistakes} 次）`
+      phaseText: `👀 ${stageTag} · 记住 ${round.targets.length} 窗`,
+      bottomText: (aiRes?.payload?.flavorHint) || `${stageTag} · ${round.targets.length} 窗 · 闪现 ${obsSec}s${round.decoys.length ? ` · 避开 ${round.decoys.length} 盏熬夜蓝灯` : ''}（容错 ${diff.maxMistakes} 次）`
     })
 
     const obsBoost = mg.extraObserveMs || 0
@@ -1131,13 +1237,15 @@ export class Game {
     if (stageSum.passed && !timedOut) {
       if (this.audio) this.audio.victory()
       const speedTag = speedBonus >= 20 ? ` · ⚡极速+${speedBonus}` : ''
-      this.ui.banner(`第 ${mg.stage}/${mg.maxStage} 关通过！`, `准确率 ${stageSum.accuracyPct}% · +${bonus} 分${speedTag}`)
-      if (mg.stage < mg.maxStage) {
-        this._maybeRandomEvent()
-        this._mgTimeout(() => this._runMemoryStage(mg.stage + 1), 1300)
+      if (mg.stage === mg.maxStage) {
+        mg.shield += 1
+        this.ui.banner('🏆 12关主线全通！解锁 ∞ 无尽深夜冲榜！', `奖励护盾 +1 · 准确率 ${stageSum.accuracyPct}% · +${bonus} 分${speedTag}`)
       } else {
-        this._mgTimeout(() => this._finishMinigame(), 1200)
+        const sLabel = mg.stage > mg.maxStage ? `🔥 无尽第 ${mg.stage} 关通过！` : `第 ${mg.stage}/${mg.maxStage} 关通过！`
+        this.ui.banner(sLabel, `准确率 ${stageSum.accuracyPct}% · +${bonus} 分${speedTag}`)
       }
+      this._maybeRandomEvent()
+      this._mgTimeout(() => this._runMemoryStage(mg.stage + 1), 1300)
     } else {
       this.ui.banner(timedOut ? '⏰ 超时记分！' : '巡楼暂停记分', timedOut ? '时间到啦，来结算你的战绩！' : '错步超出本关容错，来结算成绩吧！')
       this._mgTimeout(() => this._finishMinigame(), 1200)
@@ -1220,6 +1328,7 @@ export class Game {
     this._lastTierCode = 'D'
 
     const dorm = dormDef(this.dormId)
+    const buff = this._consumeDialogueBuff()
     this.mg = {
       kind: 'patrol_reflex',
       stage: 1,
@@ -1228,10 +1337,11 @@ export class Game {
       mistakes: 0,
       missedOwls: 0,
       combo: 0,
-      shield: 1,
+      shield: 1 + (buff?.buffType === 'extra_shield' ? 1 : 0),
+      scoreMult: buff?.buffType === 'score_boost' ? 1.2 : 1,
       litHistory: new Set(),
       startedAt: performance.now(),
-      endsAt: performance.now() + PATROL_DURATION_SEC * 1000,
+      endsAt: performance.now() + (PATROL_DURATION_SEC + (buff?.buffType === 'extra_time' ? 6 : 0)) * 1000,
       nextWaveAt: performance.now() + 300,
       lastEventAt: performance.now()
     }
@@ -1379,16 +1489,28 @@ export class Game {
     this._lastTierCode = 'D'
 
     const dorm = dormDef(this.dormId)
-    const board = generateSolvableBoard(dorm.rows, dorm.cols, 1)
-    const stageLimitSec = Math.max(28, 52)
+    const buff = this._consumeDialogueBuff()
+    // Stage 1 starts with a gentle 1-2 move warm-up board so players immediately feel the cross-toggle rule
+    const board = generateSolvableBoard(dorm.rows, dorm.cols, 0)
+    const stageLimitSec = 56 + (buff?.buffType === 'extra_time' ? 8 : 0)
+    let seenGuide = false
+    try {
+      seenGuide = typeof localStorage !== 'undefined' && localStorage.getItem('law_lo_tut_done') === '1'
+    } catch {}
+
     this.mg = {
       kind: 'lights_out_puzzle',
       stage: 1,
-      maxStage: 8,
+      maxStage: 12,
       score: 0,
       correctCount: 0,
       moves: 0,
-      shield: 2,
+      shield: 2 + (buff?.buffType === 'extra_shield' ? 1 : 0),
+      scoreMult: buff?.buffType === 'score_boost' ? 1.2 : 1,
+      freeHints: 2,
+      usedOverQuotaHint: false,
+      guideOpen: false,
+      pausedRemainMs: stageLimitSec * 1000,
       stageEndsAt: performance.now() + stageLimitSec * 1000,
       litHistory: new Set(),
       grid: board.grid,
@@ -1401,13 +1523,16 @@ export class Game {
     this.ui.startMinigameHud({
       modeMeta: gameModeDef('lights_out_puzzle'),
       dormMeta: dorm,
-      aiPattern: 'GF(2) 熄灯棋盘',
+      aiPattern: 'GF(2) 十字熄灯',
       bgmState: this.getBgmState(),
       onCycleBgm: () => this.cycleBgmTrack(),
       orbitLocked: this.orbitLocked,
       onToggleOrbit: () => this.toggleOrbitLock(),
       onResetView: () => this.resetFrontView(),
+      showGuideBtn: true,
+      onGuide: () => this._openLightsOutGuide(),
       showHintBtn: true,
+      hintLabel: '💡 提示 (2)',
       onHint: () => this._hintLightsOut(),
       muted: this.audio ? this.audio.muted : false,
       onMute: () => this.toggleMute(),
@@ -1416,7 +1541,40 @@ export class Game {
     })
 
     this._paintLightsOutBoard()
+    // Highlight the first optimal step on Stage 1 as an intuitive visual cue
+    const firstSol = board.solutionMoves && board.solutionMoves[0]
+    if (Number.isInteger(firstSol) && this.scene.windows[firstSol]) {
+      this.scene.setWindowState(this.scene.windows[firstSol], WINDOW_STATES.TARGET_HINT)
+    }
     this._startLightsOutTicker()
+    if (!seenGuide) {
+      this._openLightsOutGuide()
+    }
+  }
+
+  _openLightsOutGuide() {
+    const mg = this.mg
+    if (!mg || mg.kind !== 'lights_out_puzzle') return
+    if (!mg.guideOpen) {
+      mg.guideOpen = true
+      mg.pausedRemainMs = Math.max(5000, mg.stageEndsAt - performance.now())
+    }
+    if (this.ui && this.ui.showLightsOutGuide) {
+      this.ui.showLightsOutGuide({
+        onStart: () => this._closeLightsOutGuide()
+      })
+    }
+  }
+
+  _closeLightsOutGuide() {
+    const mg = this.mg
+    if (this.ui && this.ui.hideLightsOutGuide) this.ui.hideLightsOutGuide()
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem('law_lo_tut_done', '1')
+    } catch {}
+    if (!mg || mg.kind !== 'lights_out_puzzle' || !mg.guideOpen) return
+    mg.guideOpen = false
+    mg.stageEndsAt = performance.now() + (mg.pausedRemainMs || 45000)
   }
 
   _startLightsOutTicker() {
@@ -1424,6 +1582,11 @@ export class Game {
     const loop = () => {
       const mg = this.mg
       if (!mg || this.state !== 'minigame' || mg.kind !== 'lights_out_puzzle' || mg.settled) return
+      if (mg.guideOpen) {
+        mg.stageEndsAt = performance.now() + (mg.pausedRemainMs || 45000)
+        this._raf = requestAnimationFrame(loop)
+        return
+      }
       const left = Math.max(0, (mg.stageEndsAt - performance.now()) / 1000)
       this.ui.updateMinigameHud({ timeLeftSec: left })
       if (left <= 0) {
@@ -1445,25 +1608,35 @@ export class Game {
       this.scene.setWindowState(i, mg.grid[i] ? WINDOW_STATES.LIT : WINDOW_STATES.DARK)
     }
     this.scene.setLitCount(litTotal)
+    const sLabel = mg.stage > mg.maxStage ? `🔥 无尽第 ${mg.stage} 关` : `第 ${mg.stage}/${mg.maxStage} 关`
+    const hText = mg.freeHints > 0 ? `💡 提示 (${mg.freeHints})` : '💡 求助'
     this.ui.updateMinigameHud({
       stage: mg.stage,
-      phaseText: `剩余 ${litTotal} 盏灯待熄灭`,
+      phaseText: `剩余 ${litTotal} 盏长明灯待熄灭`,
       score: mg.score,
       correctCount: mg.correctCount,
       accuracyPct: 100,
       shield: mg.shield,
-      bottomText: `第 ${mg.stage}/${mg.maxStage} 关（已走 ${mg.moves} 步 · 标准 ${mg.parMoves || 3} 步）：点一扇窗翻转十字四邻，${mg.parMoves || 3} 步内破关得最优奖励！`
+      hintLabel: hText,
+      bottomText: `${sLabel}（已走 ${mg.moves} 步 · 标准 ${mg.parMoves || 2} 步）：点 1 窗翻转十字五窗，全部熄灭即助全楼安睡！`
     })
   }
 
   _hintLightsOut() {
     const mg = this.mg
     if (!mg || mg.kind !== 'lights_out_puzzle') return
+    if (mg.guideOpen) this._closeLightsOutGuide()
     const sol = solveLightsOutGF2(mg.grid, mg.rows, mg.cols)
     if (!sol || !sol.length) {
       this.ui.toast('当前棋盘已接近终点或正在结算', '')
       return
     }
+    if (mg.freeHints > 0) {
+      mg.freeHints -= 1
+    } else {
+      mg.usedOverQuotaHint = true
+    }
+    this.ui.updateMinigameHud({ hintLabel: mg.freeHints > 0 ? `💡 提示 (${mg.freeHints})` : '💡 求助' })
     const idx = sol[0]
     const w = this.scene.windows[idx]
     if (w) {
@@ -1471,7 +1644,8 @@ export class Game {
       const rect = this.scene.windowScreenRect(w)
       if (rect) {
         const diam = Math.round(Math.max(54, Math.max(rect.w, rect.h) + 16))
-        this.ui.coach('林阿姨提示：点这扇窗！', rect.x, rect.y, diam)
+        const msg = mg.usedOverQuotaHint ? '林阿姨救急：点这扇！（超额提示不计最优奖）' : '林阿姨 GF(2) 提示：点这扇窗！'
+        this.ui.coach(msg, rect.x, rect.y, diam)
         this._mgTimeout(() => this.ui.hideCoach(), 2400)
       }
       if (this.audio) this.audio.cue(0)
@@ -1481,6 +1655,7 @@ export class Game {
   _handleLightsOutTap(w, x, y) {
     const mg = this.mg
     if (!mg || mg.kind !== 'lights_out_puzzle') return
+    if (mg.guideOpen) this._closeLightsOutGuide()
     this.ui.hideCoach()
     mg.moves += 1
     if (this.difficulty) this.difficulty.recordTap(true, 0, false)
@@ -1494,29 +1669,35 @@ export class Game {
 
     if (isAllLightsOut(mg.grid)) {
       mg.correctCount += mg.rows * mg.cols
-      const isPar = mg.moves <= (mg.parMoves || 3)
+      const isPar = !mg.usedOverQuotaHint && mg.moves <= (mg.parMoves || 2)
       const parBonus = isPar ? 120 : 0
-      const clearScore = Math.max(80, 260 + mg.stage * 90 - mg.moves * 6) + parBonus
+      const rawScore = Math.max(80, 260 + mg.stage * 90 - mg.moves * 6) + parBonus
+      const clearScore = Math.round(rawScore * (mg.scoreMult || 1))
       mg.score += clearScore
       this._maybeToastTierPromotion('lights_out_puzzle', mg.score, mg.stage, 100)
       if (this.audio) this.audio.victory()
       const parMsg = isPar ? ` · ★★★ 最优解 +${parBonus}` : ''
-      this.ui.banner(`第 ${mg.stage}/${mg.maxStage} 关全楼安睡！`, `用时 ${mg.moves} 步 (+${clearScore} 分 · +${flipped} 联动${parMsg})`)
-      if (mg.stage < mg.maxStage) {
-        this._maybeRandomEvent()
-        mg.stage += 1
-        this._mgTimeout(() => {
-          if (!this.mg || this.state !== 'minigame') return
-          const nextBoard = generateSolvableBoard(mg.rows, mg.cols, mg.stage)
-          mg.moves = 0
-          mg.grid = nextBoard.grid
-          mg.parMoves = nextBoard.parMoves
-          mg.stageEndsAt = performance.now() + Math.max(28, 52 - (mg.stage - 1) * 3) * 1000
-          this._paintLightsOutBoard()
-        }, 1250)
+      if (mg.stage === mg.maxStage) {
+        mg.shield += 1
+        this.ui.banner('🏆 12关熄灯全通！解锁 ∞ 无尽残局冲榜！', `用时 ${mg.moves} 步 (+${clearScore} 分${parMsg})`)
       } else {
-        this._mgTimeout(() => this._finishMinigame(), 1200)
+        const sTag = mg.stage > mg.maxStage ? `🔥 无尽第 ${mg.stage} 关全楼安睡！` : `第 ${mg.stage}/${mg.maxStage} 关全楼安睡！`
+        this.ui.banner(sTag, `用时 ${mg.moves} 步 (+${clearScore} 分 · +${flipped} 联动${parMsg})`)
       }
+      this._maybeRandomEvent()
+      mg.stage += 1
+      this._mgTimeout(() => {
+        if (!this.mg || this.state !== 'minigame') return
+        const boardLevel = Math.max(1, mg.stage - 1)
+        const nextBoard = generateSolvableBoard(mg.rows, mg.cols, boardLevel)
+        mg.moves = 0
+        mg.freeHints = 2
+        mg.usedOverQuotaHint = false
+        mg.grid = nextBoard.grid
+        mg.parMoves = nextBoard.parMoves
+        mg.stageEndsAt = performance.now() + Math.max(30, 56 - Math.min(10, mg.stage - 1) * 2.5) * 1000
+        this._paintLightsOutBoard()
+      }, 1250)
     }
   }
 
@@ -2682,6 +2863,26 @@ export class Game {
       if (n.index === 0 && !n.evolveFired && (now - n.startedAt) / 1000 >= EVOLVE_AT_S) {
         n.evolveFired = true; this._evolve()
       }
+      if (n.index === 2 && !n._climaxFired && n.timeLeft <= 15 && n.timeLeft > 1.5) {
+        n._climaxFired = true
+        this.scene.setDawn(0.62)
+        this.scene.releaseLanterns(6)
+        this.scene.shootingStar()
+        if (this.audio) this.audio.resonance()
+        this.ui.banner('🌅 23:59 零点晚安大共鸣！', '全楼放下焦虑准备入眠 · 收尾冲刺开启！')
+        n.warmth += 20
+        this.ui.setStats(this)
+        setTimeout(() => {
+          if (this.state === 'night' && this.night && !this.night.ended) {
+            this.ui.toast('📚 304 知夏合上了真题本', '「今晚十一点半准时睡，明早精神百倍！」')
+          }
+        }, 2800)
+        setTimeout(() => {
+          if (this.state === 'night' && this.night && !this.night.ended) {
+            this.ui.toast('🎨 203 小禾关掉了平板蓝屏', '「不内耗改稿啦，全楼晚安好梦！」')
+          }
+        }, 6200)
+      }
       if (left <= 0 && !n.ended) this._endNight()
       this._raf = requestAnimationFrame(loop)
     }
@@ -2759,6 +2960,11 @@ export class Game {
     this.run.titles = uniq([...(this.records.titles || []), meta.title]).slice(0, 12)
 
     this.ui.showEnding({ ending: meta, run: this.run })
+    // Transition campus into warm Spring Cherry-Blossom Dawn for the "Next Spring · Where Are They Now" finale
+    this.scene.setPaused(false)
+    this.scene.setSeason('spring')
+    this.scene.setWeatherFx('clear')
+    this.scene.setDawn(0.76)
     const cutsceneMs = this.scene.playEndingCutscene(resolved.endingId)
     if (this.audio) this.audio.finale(resolved.endingId)
 

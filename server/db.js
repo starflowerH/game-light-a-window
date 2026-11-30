@@ -9,6 +9,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID, randomBytes } from 'node:crypto'
 import {
+  ALL_ROOM_IDS,
   DORM_IDS,
   GAME_MODE_IDS,
   INDEX_TO_ROOM,
@@ -468,7 +469,7 @@ function buildRepository(db, dataDir) {
 
       const litRooms = numArray(input.litRoomIds)
       for (const roomId of new Set(litRooms)) {
-        if (!INDEX_TO_ROOM.includes(roomId)) continue
+        if (!ALL_ROOM_IDS.includes(roomId)) continue
         stmt.upsertHeat.run(roomId, 1, ts)
       }
 

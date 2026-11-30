@@ -6,7 +6,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { createPainterlyPass } from './painterly.js'
+import { createPainterlyPass, setPainterlyStyle } from './painterly.js'
 import { CampusCritterSystem } from './campus-critters.js'
 import { createStardewTextureKit } from './textures-procedural.js'
 import { renderNpcPortraitSvg } from './npc-portraits.js'
@@ -570,7 +570,10 @@ export class Scene {
     this._textures = new Map()
     this._gltfCache = new Map()
     this._leafMaterials = []
+    this._grassMaterials = []
     this._snowNodes = []
+    /** @type {'stardew'|'oil'} */
+    this._artStyle = 'stardew'
     this._loader = new GLTFLoader()
     this._loader.setMeshoptDecoder(MeshoptDecoder)
     this._texKit = createStardewTextureKit()
@@ -606,7 +609,7 @@ export class Scene {
     this.renderer.toneMappingExposure = 0.94
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.shadowMap.autoUpdate = false
     this.renderer.shadowMap.needsUpdate = true
     host.appendChild(this.renderer.domElement)
@@ -842,6 +845,18 @@ export class Scene {
           mat.needsUpdate = true
         }
 
+        if (matName === 'Mat_Grass' || name.startsWith('Campus_Grass')) {
+          if (mat.color && !mat.userData.baseColor) mat.userData.baseColor = mat.color.clone()
+          if (!this._grassMaterials.includes(mat)) this._grassMaterials.push(mat)
+        } else if (
+          matName.startsWith('Mat_Wall_') ||
+          matName.startsWith('Mat_Roof_') ||
+          matName === 'Mat_Stone_Trim' ||
+          matName === 'Mat_Trim_Cream'
+        ) {
+          this._injectArchAoShader(mat)
+        }
+
         if (matName === 'Mat_Leaf_Main' || matName === 'Mat_Leaf_Accent') {
           mat.userData.leafRole = matName === 'Mat_Leaf_Main' ? 'main' : 'accent'
           this._injectWindShader(mat, 0.65, true)
@@ -871,6 +886,28 @@ export class Scene {
 
       mesh.material = mat
     })
+  }
+
+  /** @param {THREE.Material} mat */
+  _injectArchAoShader(mat) {
+    mat.customProgramCacheKey = () => 'stardew_arch_ao_v1'
+    mat.onBeforeCompile = shader => {
+      shader.vertexShader = 'varying vec3 vArchWorldPos;\n' + shader.vertexShader
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvArchWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n'
+      )
+      shader.fragmentShader = 'varying vec3 vArchWorldPos;\n' + shader.fragmentShader
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        '#include <opaque_fragment>\n' +
+        'float groundAo = 0.75 + 0.25 * smoothstep(-212.0, -148.0, vArchWorldPos.y);\n' +
+        'float roofLift = smoothstep(-40.0, 210.0, vArchWorldPos.y);\n' +
+        'float upDot = clamp(normalize(vNormal).y, 0.0, 1.0);\n' +
+        'gl_FragColor.rgb *= groundAo;\n' +
+        'gl_FragColor.rgb += vec3(0.16, 0.22, 0.36) * roofLift * upDot * 0.14;\n'
+      )
+    }
   }
 
   /** @param {THREE.Material} mat @param {number} amp @param {boolean} [isFoliage] */
@@ -950,9 +987,11 @@ export class Scene {
   _mountGroundsGlb(sceneClone) {
     this._clearGroup(this.groundsGroup)
     this._pondWaterMat = null
+    this._grassMaterials = []
     this.groundsRoot = sceneClone.clone(true)
     this._styleGlbHierarchy(this.groundsRoot, true)
     this.groundsGroup.add(this.groundsRoot)
+    this._syncGrassTint()
     // Add crisp additive glow halos over the 4 foreground boulevard lamps + garden pavilion & bridge lanterns
     this.aveLampHalos = []
     for (const lx of [-12.2, 12.2, -26.0, 26.0]) {
@@ -1116,7 +1155,7 @@ export class Scene {
         uCamLocal: { value: new THREE.Vector3(0, 0, 800) },
         uWinSize: { value: new THREE.Vector2(winW, winH) },
         uRoomDepth: { value: depth },
-        uRoomIndex: { value: idx % 4 },
+        uRoomIndex: { value: idx },
         uPaletteRow: { value: 0.0 },
         uState: { value: 0.0 },
         uWarmColor: { value: new THREE.Color(0xffc06a) },
@@ -1160,9 +1199,25 @@ export class Scene {
           vec3 frameCol = vec3(0.07, 0.06, 0.10);
 
           if (uState < 0.5) {
-            vec3 darkGlass = vec3(0.024, 0.036, 0.082) * (0.80 + 0.25 * vUv.y);
-            float sheenBand = smoothstep(0.18, 0.0, abs((vUv.x * 0.72 + (1.0 - vUv.y) * 0.68) - 0.52));
-            darkGlass += vec3(0.08, 0.13, 0.22) * sheenBand * 0.45;
+            float rSeed = fract(uRoomIndex * 0.618034);
+            vec3 darkGlass = mix(vec3(0.022, 0.034, 0.078), vec3(0.032, 0.044, 0.092), rSeed) * (0.78 + 0.26 * vUv.y);
+            // Varied soft linen curtains or half-drawn venetian blinds per window so facade feels lived-in
+            float drapeType = floor(mod(uRoomIndex * 1.7 + 0.5, 3.0));
+            if (drapeType < 0.5) {
+              float cL = 1.0 - smoothstep(0.14, 0.24 + 0.06 * rSeed, vUv.x + 0.04 * sin(vUv.y * 5.0));
+              float cR = smoothstep(0.76 - 0.06 * rSeed, 0.86, vUv.x - 0.04 * sin(vUv.y * 5.0));
+              darkGlass = mix(darkGlass, vec3(0.075, 0.095, 0.165), max(cL, cR) * 0.65);
+            } else if (drapeType < 1.5) {
+              float blindTop = smoothstep(0.54 + 0.16 * rSeed, 0.58 + 0.16 * rSeed, vUv.y);
+              float slats = 0.75 + 0.25 * sin(vUv.y * 92.0);
+              darkGlass = mix(darkGlass, vec3(0.070, 0.092, 0.160) * slats, blindTop * 0.62);
+            } else {
+              float sillPot = (1.0 - smoothstep(0.07, 0.11, length((vUv - vec2(0.30 + 0.36 * rSeed, 0.12)) * vec2(1.2, 0.9))));
+              darkGlass = mix(darkGlass, vec3(0.012, 0.018, 0.040), sillPot * 0.72);
+            }
+            float sheenShift = 0.44 + 0.18 * rSeed;
+            float sheenBand = smoothstep(0.17, 0.0, abs((vUv.x * 0.72 + (1.0 - vUv.y) * 0.68) - sheenShift));
+            darkGlass += vec3(0.08, 0.13, 0.22) * sheenBand * 0.42;
             float mullionV = 1.0 - smoothstep(0.012, 0.028, abs(vUv.x - 0.5));
             float mullionH = 1.0 - smoothstep(0.012, 0.028, abs(vUv.y - 0.56));
             float mullion = max(mullionV, mullionH);
@@ -1216,7 +1271,9 @@ export class Scene {
             col = roomTex.rgb * vec3(0.56, 1.05, 0.76);
           } else {
             float breath = 1.0 + 0.04 * sin(uTime * 2.8 + uRoomIndex * 1.5);
-            col = roomTex.rgb * uWarmColor * breath;
+            vec3 tempShift = mix(vec3(1.0, 0.96, 0.88), vec3(1.05, 0.88, 0.74), fract(uRoomIndex * 0.37));
+            float softDrape = max(1.0 - smoothstep(0.06, 0.16, vUv.x), smoothstep(0.84, 0.94, vUv.x));
+            col = roomTex.rgb * uWarmColor * tempShift * breath * (1.0 - 0.18 * softDrape);
           }
 
           col = mix(frameCol, col, frame);
@@ -1418,11 +1475,12 @@ export class Scene {
     if (this.painterly) {
       const u = this.painterly.material.uniforms
       const mobileSoft = coarse && !ultra
-      const baseStrength = level === 0 ? 0.0 : level === 1 ? 0.36 : level === 2 ? 0.42 : 0.44
-      const baseKuwahara = level >= 3 ? 1.18 : level === 2 ? 1.05 : 0.85
-      u.strength.value = level === 0 ? 0.0 : Math.max(0.24, baseStrength - (mobileSoft ? 0.07 : 0))
-      u.uKuwaharaRadius.value = mobileSoft ? baseKuwahara * 0.86 : baseKuwahara
-      if (u.uFastMode) u.uFastMode.value = (level <= 2 && !ultra) ? 1.0 : 0.0
+      const isOil = this._artStyle === 'oil'
+      const baseStrength = level === 0 ? 0.0 : isOil ? 0.58 : (level === 1 ? 0.36 : level === 2 ? 0.42 : 0.44)
+      const baseKuwahara = isOil ? (level >= 2 ? 2.15 : 1.65) : (level >= 3 ? 1.18 : level === 2 ? 1.05 : 0.85)
+      u.strength.value = level === 0 ? 0.0 : Math.max(0.24, baseStrength - (mobileSoft ? 0.06 : 0))
+      u.uKuwaharaRadius.value = mobileSoft ? baseKuwahara * 0.88 : baseKuwahara
+      if (u.uFastMode) u.uFastMode.value = (!isOil && level <= 2 && !ultra) ? 1.0 : 0.0
     }
 
     if (this.mistGroup) {
@@ -2249,26 +2307,43 @@ export class Scene {
     this.scene.add(this.warmLight)
   }
 
-  /** Renders weather-aware SVG portrait for active NPC at dorm steps as live 3D billboard sprite. */
+  /** Renders weather-aware SVG portrait for active NPC at dorm steps at miniature diorama scale. */
   _buildNpcActor() {
     this.npcGroup = new THREE.Group()
-    this.npcGroup.position.set(76, BASE_Y + 42, 126)
+    this.npcGroup.position.set(64, BASE_Y + 24, 118)
+    this.npcGroup.visible = false
     this.scene.add(this.npcGroup)
 
     this.npcSpriteMat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false })
     this.npcSprite = new THREE.Sprite(this.npcSpriteMat)
-    this.npcSprite.scale.set(76, 76, 1)
+    this.npcSprite.scale.set(36, 36, 1)
     this.npcGroup.add(this.npcSprite)
 
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(18, 16),
-      new THREE.MeshBasicMaterial({ color: 0x050914, transparent: true, opacity: 0.45, depthWrite: false })
+      new THREE.CircleGeometry(10, 16),
+      new THREE.MeshBasicMaterial({ color: 0x050914, transparent: true, opacity: 0.42, depthWrite: false })
     )
     shadow.rotation.x = -Math.PI / 2
-    shadow.position.set(0, -39, 0)
+    shadow.position.set(0, -19, 0)
     this.npcGroup.add(shadow)
 
     this._refreshNpcSprite()
+  }
+
+  /** @param {boolean} v */
+  setNpcVisible(v) {
+    if (this.npcGroup) this.npcGroup.visible = Boolean(v)
+  }
+
+  /** @param {'stardew'|'oil'} styleId */
+  setArtStyle(styleId = 'stardew') {
+    this._artStyle = styleId === 'oil' ? 'oil' : 'stardew'
+    if (this.painterly) {
+      setPainterlyStyle(this.painterly, this._artStyle)
+      if (this.painterly.material?.uniforms?.uFastMode && this._artStyle === 'oil') {
+        this.painterly.material.uniforms.uFastMode.value = 0.0
+      }
+    }
   }
 
   _refreshNpcSprite() {
@@ -2332,6 +2407,7 @@ export class Scene {
       : 0xffb347
     this._leafRimColorUniform.value.setHex(rimHex)
     this._syncSnowVisibility()
+    this._syncGrassTint()
     if (this.fireflyMat) {
       const pCol = def.id === 'spring' ? 0xffc6de
         : def.id === 'autumn' ? 0xffb358
@@ -2349,6 +2425,29 @@ export class Scene {
     this._lastShowSnow = showSnow
     for (const mesh of this._snowNodes) mesh.visible = showSnow
     this._bakeShadows()
+  }
+
+  _syncGrassTint() {
+    const isSnowy = this.season === 'winter' || this.weather === 'snow'
+    const snowTint = new THREE.Color(0x9fb5d0)
+    const autumnTint = new THREE.Color(0x6d7d52)
+    const springTint = new THREE.Color(0x6e9e68)
+    for (const mat of this._grassMaterials || []) {
+      if (!mat.color || !mat.userData.baseColor) continue
+      mat.color.copy(mat.userData.baseColor)
+      if (isSnowy) {
+        mat.color.lerp(snowTint, 0.58)
+        mat.roughness = 0.95
+      } else if (this.season === 'autumn') {
+        mat.color.lerp(autumnTint, 0.34)
+      } else if (this.season === 'spring') {
+        mat.color.lerp(springTint, 0.25)
+      }
+    }
+    if (this.groundMat && this._target) {
+      const baseMeadow = isSnowy ? new THREE.Color(0x1f2d44) : new THREE.Color(0x162b22)
+      this.groundMat.uniforms.c1.value.set(this._target.sky[0]).lerp(baseMeadow, 0.52)
+    }
   }
 
   /**
@@ -2695,6 +2794,18 @@ export class Scene {
       this.setWindowState(w, WINDOW_STATES.GLIMMER)
       w.expiresAt = 0
     }
+    // Ensure 5F on the 30-window grad dorm also shares warm community glimmer before 5F runs accumulate
+    const has5F = this.windows.some(w => w.roomId >= 501)
+    const lit5F = this.windows.some(w => w.roomId >= 501 && w.state !== WINDOW_STATES.DARK)
+    if (has5F && !lit5F) {
+      for (const rid of [502, 505]) {
+        const w5 = this.windows.find(x => x.roomId === rid)
+        if (w5 && w5.state === WINDOW_STATES.DARK) {
+          this.setWindowState(w5, WINDOW_STATES.GLIMMER)
+          w5.expiresAt = 0
+        }
+      }
+    }
     this.setLitCount(this.windows.filter(w => w.state === WINDOW_STATES.LIT).length)
   }
 
@@ -2988,6 +3099,7 @@ export class Scene {
     fog.density = DENSITY[this.weather] !== undefined ? DENSITY[this.weather] : 0.00023
 
     this._syncSnowVisibility()
+    this._syncGrassTint()
     this._refreshNpcSprite()
   }
 

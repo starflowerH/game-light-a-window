@@ -27,7 +27,8 @@ import {
   outfitForEnv
 } from '../shared/constants.js'
 import { RANDOM_EVENTS, pickRandomEvent } from '../src/random-events.js'
-import { buildOfflineDialogue, renderNpcPortraitSvg } from '../src/npc-portraits.js'
+import { buildOfflineDialogue, renderNpcPortraitSvg } from './../src/npc-portraits.js'
+import { buildSpringReunionCards } from '../src/narrative-graph.js'
 
 describe('memory-patrol minigame (sequence & snapshot)', () => {
   it('scales targetCount upward and timing tighter with stage level up to 10 stages', () => {
@@ -200,5 +201,17 @@ describe('v4 nicknames, weather outfits, NPC SVG & random events', () => {
     expect(dlg.choices.length).toBe(2)
     const ev = pickRandomEvent(0, () => 0.1)
     expect(RANDOM_EVENTS.map(e => e.id)).toContain(ev.id)
+  })
+
+  it('builds personalized 5-card Spring Reunion epilogue anchored by 304 grad-school admission', () => {
+    const cards = buildSpringReunionCards({
+      choices: [{ roomId: 304, choiceId: 'A', label: '留幸运灯' }],
+      bondRoomId: 304
+    })
+    expect(cards).toHaveLength(5)
+    expect(cards[0].roomId).toBe(304)
+    expect(cards[0].bonded).toBe(true)
+    expect(cards[0].badge).toContain('上岸')
+    expect(cards[0].story).toContain('23:30')
   })
 })

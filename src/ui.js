@@ -7,6 +7,7 @@
 import { paintIcons } from './icons.js'
 import { fetchLeaderboardWithRank } from './records.js'
 import {
+  ART_STYLES,
   BGM_TRACKS,
   CAMERA_VIEWS,
   DORM_TYPES,
@@ -28,7 +29,7 @@ import {
 } from '../shared/constants.js'
 import { NPC_CATALOG, OUTFIT_LABELS, renderNpcPortraitSvg } from './npc-portraits.js'
 import { renderCatPortraitSvg } from './campus-critters.js'
-import { bondLabel, endingGallery, endingScript } from './narrative-graph.js'
+import { bondLabel, buildSpringReunionCards, endingGallery, endingScript } from './narrative-graph.js'
 import { ReplayPlayer } from './replay.js'
 import { MODE_MAX_STAGE, evaluateRunTier, formatStageMilestone } from '../shared/ranks.js'
 import { MusicDial, mountIcpFooter } from './music-dial.js'
@@ -128,7 +129,7 @@ export class UI {
     this.stopReplay()
     this._cur = null
     this.el.innerHTML = ''
-    for (const id of ['hud', 'hud-v4', 'hub', 'dialogue-box', 'hv4-bottom', 'toast', 'tut-overlay', 'hint-bubble', 'crisis-card', 'replay-dock']) {
+    for (const id of ['hud', 'hud-v4', 'hub', 'dialogue-box', 'hv4-bottom', 'toast', 'tut-overlay', 'hint-bubble', 'crisis-card', 'replay-dock', 'lo-guide-modal']) {
       const node = document.getElementById(id)
       if (node) node.remove()
     }
@@ -194,8 +195,8 @@ export class UI {
       '</div>' +
       '<div class="title-hero">' +
         '<h1 class="title-h1">今晚，亮一盏灯</h1>' +
-        '<p class="title-sub">点亮星夜里的每一扇晚安窗</p>' +
-        '<p class="title-guide">点按或滑动点亮微光窗 · 拖拽可环顾 3D 校园夜色</p>' +
+        '<p class="title-sub">23:30 熄灯铃后 · 灭掉伤眼熬夜屏，留一盏安神晚安灯</p>' +
+        '<p class="title-guide">接住深夜心事 · 劝熬夜窗安心合眼 · 拖拽可环顾 3D 校园夜色</p>' +
         '<div class="title-actions">' +
           '<button class="btn primary" data-act="enter">进入校园夜巡</button>' +
           '<button class="btn ghost" data-act="start">三夜剧情</button>' +
@@ -279,17 +280,22 @@ export class UI {
    * Show dual-portrait weather-outfit RPG dialogue for opening cutscene / dorm intro.
    * @param {{
    *   lines: Array<{ speakerId?: string, npcId?: string, speaker?: string, line: string, mood?: string }>,
+   *   choices?: Array<{ label: string, buffType?: string, buffLabel?: string }>,
+   *   onPickChoice?: (choice: any) => void,
    *   dormType: string, season: string, weather: string, aiSource: string,
    *   onSpeakerChange?: (npcId: string) => void,
    *   onStepSound?: (i: number) => void,
    *   onDone: Function
    * }} opts
    */
-  showDialogue({ lines, dormType: _dormType, season, weather, aiSource, onSpeakerChange, onStepSound, onDone }) {
+  showDialogue({ lines, choices, onPickChoice, dormType: _dormType, season, weather, aiSource, onSpeakerChange, onStepSound, onDone }) {
     this.hideAll()
     const list = Array.isArray(lines) && lines.length ? lines : [
-      { npcId: 'aunt_lin', speaker: '林阿姨', line: '熄灯铃响过喽，今晚的宿舍巡查就拜托你啦。' }
+      { npcId: 'aunt_lin', speaker: '林阿姨', line: '十一点半熄灯铃响过喽！硬拉电闸容易，可心里压着事的孩子摸黑也睡不着。' },
+      { npcId: 'dean_zhou', speaker: '周副校长', line: '今晚咱们温柔巡楼——替刷手机熬夜的寝室关掉刺眼蓝屏，给备考改稿的同学留盏暖心小夜灯。' },
+      { npcId: 'aunt_lin', speaker: '林阿姨', line: '接住心事、劝大家零点前踏实合眼，明早才能精神百倍迎太阳呀！' }
     ]
+    const validChoices = Array.isArray(choices) ? choices.filter(c => c && c.label).slice(0, 2) : []
     const outfitKey = outfitForEnv(weather, season)
     const outfitLabel = OUTFIT_LABELS[outfitKey] || '值班常服'
     const isAi = aiSource === 'ai' || aiSource === 'direct' || aiSource === 'cache'
@@ -307,6 +313,7 @@ export class UI {
           '<span class="ai-radio-pill ' + (isAi ? '' : 'offline') + '"><i class="ai-radio-dot"></i>' + esc(isAi ? 'AI 导演' : '校园剧本') + '</span>' +
         '</div>' +
         '<p class="dlg-text" data-text></p>' +
+        '<div class="dlg-choices" data-dlgchoices style="display:none;"></div>' +
         '<div class="dlg-actions">' +
           '<span class="dlg-step" data-step></span>' +
           '<button class="chip-sm" type="button" data-act="skip">跳过</button>' +
@@ -319,6 +326,7 @@ export class UI {
     const spkEl = qs(box, '[data-spk]')
     const roleEl = qs(box, '[data-role]')
     const textEl = qs(box, '[data-text]')
+    const choicesEl = qs(box, '[data-dlgchoices]')
     const stepEl = qs(box, '[data-step]')
     const nextBtn = qs(box, '[data-act="next"]')
 
@@ -334,6 +342,29 @@ export class UI {
       onDone && onDone()
     }
 
+    const renderChoicesIfLast = () => {
+      if (!choicesEl) return
+      if (idx === list.length - 1 && validChoices.length > 0) {
+        choicesEl.style.display = 'flex'
+        choicesEl.innerHTML = validChoices.map((ch, ci) =>
+          '<button type="button" class="dlg-choice-btn" data-dlgc="' + ci + '">' +
+            '<b>💬 ' + esc(ch.label) + '</b>' +
+            (ch.buffLabel ? '<span>✦ ' + esc(ch.buffLabel) + '</span>' : '') +
+          '</button>'
+        ).join('')
+        for (const btn of qsa(choicesEl, '[data-dlgc]')) {
+          btn.onclick = e => {
+            e.stopPropagation()
+            const cIdx = Number(btn.getAttribute('data-dlgc')) || 0
+            if (onPickChoice && validChoices[cIdx]) onPickChoice(validChoices[cIdx])
+            finish()
+          }
+        }
+      } else {
+        choicesEl.style.display = 'none'
+      }
+    }
+
     const renderLine = () => {
       if (finished) return
       if (idx >= list.length) { finish(); return }
@@ -345,6 +376,7 @@ export class UI {
       roleEl.textContent = npc.role
       stepEl.textContent = `${idx + 1} / ${list.length}`
       nextBtn.textContent = idx === list.length - 1 ? '进入大厅' : '继续'
+      renderChoicesIfLast()
       if (onSpeakerChange) onSpeakerChange(npc.id)
       if (onStepSound) onStepSound(idx)
 
@@ -395,6 +427,8 @@ export class UI {
    * @param {{
    *   nickname: string, dormId: string, season: string, weather: string, viewId: string,
    *   qualityMode?: string, onQualityMode?: (id: string) => void,
+   *   artStyle?: string, onArtStyle?: (id: string) => void,
+   *   dialogueBuff?: any,
    *   gameMode: string, aiSource: string, keyEnabled: boolean,
    *   bgmState?: any, onBgmSelect?: (id: string) => void, onBgmUpload?: (f: File) => void, onMute?: () => boolean,
    *   onDorm: (id: string) => void,
@@ -405,6 +439,7 @@ export class UI {
    *   onLaunchMode: (id: string) => void,
    *   onNicknameChange: (name: string) => void,
    *   onReplayDialogue: Function,
+   *   onOpenSpringReunion?: Function,
    *   onOpenCats?: Function,
    *   onNpcGallery: Function,
    *   onLeaderboard: Function,
@@ -461,6 +496,7 @@ export class UI {
               '</div>' +
               '<div class="ai-radio-pill ' + (aiActive ? '' : 'offline') + '" style="margin:2px 0;"><i class="ai-radio-dot"></i>' + (opts.keyEnabled ? 'DeepSeek 直连' : (aiActive ? '云端 AI' : '校园剧本')) + '</div>' +
               '<button class="chip-sm" data-act="dialogue">💬 开场剧情</button>' +
+              '<button class="chip-sm" data-act="spring-reunion">🌸 春日喜报</button>' +
               '<button class="chip-sm" data-act="cats">🐾 校园小猫</button>' +
               '<button class="chip-sm" data-act="npcs">👘 NPC 图鉴</button>' +
               '<button class="chip-sm" data-act="collection">⭐ 结局线索</button>' +
@@ -507,6 +543,10 @@ export class UI {
               '<button type="button" class="chip-sm on" data-act="open-dial">🎡 旋开音乐转盘</button>' +
               '<label class="chip-sm bgm-upload">📁 导入本地<input type="file" accept="audio/*" data-bgmfile style="display:none"/></label>' +
             '</div>' +
+            '<div class="hub-group-label" style="margin-top:8px;">画风 · Kuwahara 笔触</div>' +
+            '<div class="chip-row">' +
+              ART_STYLES.map(as => '<button class="chip-sm ' + (as.id === (opts.artStyle || 'stardew') ? 'on' : '') + '" data-artstyle="' + esc(as.id) + '" title="' + esc(as.desc) + '">🎨 ' + esc(as.name) + '</button>').join('') +
+            '</div>' +
             '<div class="hub-group-label" style="margin-top:8px;">画质 · ' + esc(qMeta.desc) + '</div>' +
             '<div class="chip-row">' +
               QUALITY_MODES.map(qm => '<button class="chip-sm ' + (qm.id === qMode ? 'on' : '') + '" data-quality="' + esc(qm.id) + '">' + esc(qm.name) + '</button>').join('') +
@@ -526,14 +566,14 @@ export class UI {
             '<div class="chip-row">' + SEASONS.map(s => '<button class="chip-sm ' + (s.id === opts.season ? 'on' : '') + '" data-season="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') + '</div>' +
             '<div class="chip-row">' + WEATHER_CATALOG.map(w => '<button class="chip-sm ' + (w.id === opts.weather ? 'on' : '') + '" data-weather="' + esc(w.id) + '">' + esc(w.name) + '</button>').join('') + '</div>' +
             '<div class="chip-row">' + CAMERA_VIEWS.map(v => '<button class="chip-sm ' + (v.id === opts.viewId ? 'on' : '') + '" data-view="' + esc(v.id) + '">' + esc(v.name) + '</button>').join('') + '</div>' +
-            '<div class="chip-row">' + QUALITY_MODES.map(qm => '<button class="chip-sm ' + (qm.id === qMode ? 'on' : '') + '" data-quality="' + esc(qm.id) + '">' + esc(qm.name) + '</button>').join('') + '</div>' +
+            '<div class="chip-row">' + ART_STYLES.map(as => '<button class="chip-sm ' + (as.id === (opts.artStyle || 'stardew') ? 'on' : '') + '" data-artstyle="' + esc(as.id) + '">🎨 ' + esc(as.name) + '</button>').join('') + QUALITY_MODES.map(qm => '<button class="chip-sm ' + (qm.id === qMode ? 'on' : '') + '" data-quality="' + esc(qm.id) + '">' + esc(qm.name) + '</button>').join('') + '</div>' +
             '<div class="chip-row"><button type="button" class="chip-sm on" data-act="open-dial">🎡 音乐转盘</button><label class="chip-sm bgm-upload">📁 本地<input type="file" accept="audio/*" data-bgmfile style="display:none"/></label></div>' +
           '</div>' +
         '</div>' +
         '<div class="hub-modes">' +
           GAME_MODES.map(m =>
-            '<div class="mode-card ' + (m.id === opts.gameMode ? 'on' : '') + (m.id === 'star_sweep' ? ' hero-mode' : '') + '" data-mode="' + esc(m.id) + '">' +
-              '<div class="mode-card-head"><span class="mode-title-wrap"><b>' + esc(m.shortName) + '</b>' + (m.id === 'star_sweep' ? '<em class="mode-rec-badge">首推</em>' : '') + '</span><button class="mode-play-btn" type="button" data-launch="' + esc(m.id) + '">开始</button></div>' +
+            '<div class="mode-card ' + (m.id === opts.gameMode ? 'on' : '') + (m.id === 'star_sweep' ? ' hero-mode' : '') + (m.highDiff ? ' hard-mode' : '') + '" data-mode="' + esc(m.id) + '">' +
+              '<div class="mode-card-head"><span class="mode-title-wrap"><b>' + esc(m.shortName) + '</b>' + (m.id === 'star_sweep' ? '<em class="mode-rec-badge">首推</em>' : '') + (m.highDiff ? '<em class="mode-hard-badge">🔥高难</em>' : '') + '</span><button class="mode-play-btn" type="button" data-launch="' + esc(m.id) + '">开始</button></div>' +
               '<span class="mc-desc">' + esc(m.desc) + '</span>' +
             '</div>'
           ).join('') +
@@ -646,6 +686,8 @@ export class UI {
     if (opts.onOpenCats) qs(hub, '[data-act="cats"]').onclick = () => opts.onOpenCats()
     qs(hub, '[data-act="npcs"]').onclick = () => opts.onNpcGallery()
     qs(hub, '[data-act="dialogue"]').onclick = () => opts.onReplayDialogue()
+    const srBtn = qs(hub, '[data-act="spring-reunion"]')
+    if (srBtn && opts.onOpenSpringReunion) srBtn.onclick = () => opts.onOpenSpringReunion()
     qs(hub, '[data-act="collection"]').onclick = () => opts.onCollection()
     qs(hub, '[data-act="key"]').onclick = () => opts.onKeyConfig()
     if (opts.onToggleTour) qs(hub, '[data-act="scenic-tour"]').onclick = () => opts.onToggleTour()
@@ -673,6 +715,9 @@ export class UI {
     }
     for (const b of qsa(hub, '[data-view]')) {
       b.onclick = () => opts.onView(b.getAttribute('data-view') || 'stardew')
+    }
+    for (const b of qsa(hub, '[data-artstyle]')) {
+      b.onclick = () => opts.onArtStyle && opts.onArtStyle(b.getAttribute('data-artstyle') || 'stardew')
     }
     for (const b of qsa(hub, '[data-quality]')) {
       b.onclick = () => opts.onQualityMode && opts.onQualityMode(b.getAttribute('data-quality') || 'auto')
@@ -722,7 +767,9 @@ export class UI {
    *   modeMeta: any, dormMeta: any, aiPattern: string,
    *   bgmState?: any, onCycleBgm?: Function,
    *   orbitLocked?: boolean, onToggleOrbit?: Function, onResetView?: Function,
-   *   showHintBtn?: boolean, onHint?: Function, onMute: Function, onExit: Function, muted: boolean,
+   *   showHintBtn?: boolean, hintLabel?: string, onHint?: Function,
+   *   showGuideBtn?: boolean, onGuide?: Function,
+   *   onMute: Function, onExit: Function, muted: boolean,
    *   onViewCycle?: Function
    * }} opts
    */
@@ -731,7 +778,7 @@ export class UI {
     const bgmMeta = bgmTrackDef(opts.bgmState?.mode || 'theme')
     const locked = opts.orbitLocked !== false
     const modeId = opts.modeMeta?.id || 'memory_sequence'
-    const maxStage = MODE_MAX_STAGE[modeId] || 10
+    const maxStage = MODE_MAX_STAGE[modeId] || 12
     const initTier = evaluateRunTier({ gameMode: modeId, score: 0, stageReached: 1, accuracyPct: 100 })
     const bar = document.createElement('div')
     bar.id = 'hud-v4'
@@ -740,6 +787,7 @@ export class UI {
         backBtnHtml('exit', '返回', '返回校园大厅') +
         '<span class="hv4-phase" data-phase>准备中…</span>' +
         '<span style="font-size:12px;color:#dbe4f8;">' + esc(opts.dormMeta.shortName) + ' · <b>' + esc(opts.modeMeta.shortName) + '</b></span>' +
+        (opts.modeMeta?.highDiff ? '<span class="mode-hard-badge">🔥 高难烧脑</span>' : '') +
         '<span class="mode-tag" data-pattern>' + esc(opts.aiPattern || '夜巡模式') + '</span>' +
         '<span class="tier-pill ' + initTier.cssClass + '" data-tier>' + initTier.icon + ' ' + initTier.code + ' · ' + esc(initTier.title) + '</span>' +
       '</div>' +
@@ -752,7 +800,8 @@ export class UI {
         '<span>盾<b data-shield>1</b></span>' +
       '</div>' +
       '<div class="hv4-actions">' +
-        (opts.showHintBtn ? '<button class="chip-sm on" data-act="hint">💡 提示</button>' : '') +
+        (opts.showGuideBtn ? '<button class="chip-sm" data-act="lo-guide">? 十字规则</button>' : '') +
+        (opts.showHintBtn ? '<button class="chip-sm on" data-act="hint" data-hintbtn>' + esc(opts.hintLabel || '💡 提示') + '</button>' : '') +
         (opts.onToggleOrbit ? '<button class="chip-sm ' + (locked ? 'on' : '') + '" data-act="orbit" data-orbitbadge>' + (locked ? '🔒 固定连窗' : '🔄 自由转看') + '</button>' : '') +
         (opts.onResetView ? '<button class="chip-sm" data-act="reset-view" title="回正正面视角">↺ 回正</button>' : '') +
         (opts.onCycleBgm ? '<button class="chip-sm" data-act="bgm" data-bgmbadge>🎵 ' + esc(opts.bgmState?.customTitle || bgmMeta.shortName) + '</button>' : '') +
@@ -782,9 +831,11 @@ export class UI {
       timeWrap: qs(bar, '[data-timewrap]'),
       time: qs(bar, '[data-time]'),
       shield: qs(bar, '[data-shield]'),
+      hintBtn: qs(bar, '[data-hintbtn]'),
       bot
     }
 
+    if (opts.showGuideBtn && opts.onGuide) qs(bar, '[data-act="lo-guide"]').onclick = () => opts.onGuide()
     if (opts.showHintBtn && opts.onHint) qs(bar, '[data-act="hint"]').onclick = () => opts.onHint()
     if (opts.onToggleOrbit) qs(bar, '[data-act="orbit"]').onclick = () => opts.onToggleOrbit()
     if (opts.onResetView) qs(bar, '[data-act="reset-view"]').onclick = () => opts.onResetView()
@@ -797,7 +848,7 @@ export class UI {
     qs(bar, '[data-act="exit"]').onclick = () => opts.onExit()
   }
 
-  /** @param {{ stage?: number, phaseText?: string, aiPattern?: string, score?: number, accuracyPct?: number, correctCount?: number, timeLeftSec?: number|null, shield?: number, bottomText?: string }} p */
+  /** @param {{ stage?: number, phaseText?: string, aiPattern?: string, score?: number, accuracyPct?: number, correctCount?: number, timeLeftSec?: number|null, shield?: number, bottomText?: string, hintLabel?: string }} p */
   updateMinigameHud(p) {
     if (!this._hv4) return
     const h = this._hv4
@@ -805,7 +856,10 @@ export class UI {
     if (p.aiPattern !== undefined) h.pattern.textContent = p.aiPattern
     if (p.stage !== undefined) {
       h.stageNum = Number(p.stage) || 1
-      h.stage.textContent = String(h.stageNum) + '/' + h.maxStage
+      h.stage.textContent = h.stageNum > h.maxStage ? ('∞' + h.stageNum) : (String(h.stageNum) + '/' + h.maxStage)
+    }
+    if (p.hintLabel !== undefined && h.hintBtn) {
+      h.hintBtn.textContent = p.hintLabel
     }
     if (p.correctCount !== undefined) h.correct.textContent = String(p.correctCount)
     if (p.accuracyPct !== undefined) {
@@ -833,6 +887,62 @@ export class UI {
       }
     }
     if (p.bottomText !== undefined && h.bot) h.bot.textContent = p.bottomText
+  }
+
+  hideLightsOutGuide() {
+    const existing = document.getElementById('lo-guide-modal')
+    if (existing) existing.remove()
+  }
+
+  /**
+   * Present an interactive 3x3 cross-toggle visual guide for Lights-Out Puzzle while stage timer is paused.
+   * @param {{ onStart?: () => void }} [opts]
+   */
+  showLightsOutGuide({ onStart } = {}) {
+    this.hideLightsOutGuide()
+    const modal = document.createElement('div')
+    modal.id = 'lo-guide-modal'
+    modal.className = 'lo-guide-backdrop'
+    const crossCells = Array.from({ length: 9 }, (_, i) => {
+      const isCenter = i === 4
+      const isCross = i === 1 || i === 3 || i === 4 || i === 5 || i === 7
+      return '<span class="lo-demo-cell' + (isCross ? ' is-cross' : '') + (isCenter ? ' is-center' : '') + '">' +
+        (isCenter ? '👆' : (isCross ? '✦' : '')) +
+      '</span>'
+    }).join('')
+
+    modal.innerHTML =
+      '<div class="panel glass lo-guide-panel" role="dialog" aria-modal="true" aria-label="十字联动熄灯玩法指南">' +
+        '<div class="lo-guide-head">' +
+          '<span class="mode-hard-badge">🔥 高难烧脑 · 玩法图解</span>' +
+          '<span class="lo-pause-tag">⏱ 阅读时倒计时已暂停</span>' +
+        '</div>' +
+        '<h2 class="h2" style="margin:6px 0 8px;">全楼归眠 · 十字联动熄灯规则</h2>' +
+        '<div class="lo-guide-body">' +
+          '<div class="lo-demo-wrap">' +
+            '<div class="lo-demo-grid" aria-hidden="true">' + crossCells + '</div>' +
+            '<div class="lo-demo-cap">点 <b>1</b> 窗 = 自身 + 上下左右 <b>十字5窗</b> 同时明暗翻转</div>' +
+          '</div>' +
+          '<div class="lo-tips-list">' +
+            '<div class="lo-tip-item"><b>🎯 通关目标</b>：把楼面上<b>所有亮着的窗全部熄灭</b>，助整栋楼准点安睡（共 12 关主线 + ∞ 无尽残局）。</div>' +
+            '<div class="lo-tip-item"><b>🧭 追灯口诀</b>：<b>从上往下逐层追灯</b>——想灭上一排的灯，就点它正下方那一排；同一扇窗点两次等于没点。</div>' +
+            '<div class="lo-tip-item"><b>💡 林阿姨求助</b>：每关赠 <b>2 次免费 GF(2) 最优解提示</b>（用完仍可继续求助过关，不卡关）。</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lo-guide-foot">' +
+          '<button type="button" class="btn primary" data-act="lo-start">我懂啦 · 开始熄灯挑战 ▸</button>' +
+        '</div>' +
+      '</div>'
+    this.el.appendChild(modal)
+
+    const closeAndStart = () => {
+      this.hideLightsOutGuide()
+      if (onStart) onStart()
+    }
+    qs(modal, '[data-act="lo-start"]').onclick = closeAndStart
+    modal.addEventListener('click', e => {
+      if (e.target === modal) closeAndStart()
+    })
   }
 
   /**
@@ -1645,6 +1755,7 @@ export class UI {
           '<div class="tmc-next">' + storyNext + '</div>' +
         '</div>' +
         '<div class="ending-chip"><span class="badge" data-icon="star"></span><span>' + esc(ending.name) + '</span><em>' + esc(run.archetype) + '</em></div>' +
+        '<div class="spring-reunion-host" data-reunionhost></div>' +
         endingProgHtml +
         '<img class="postcard" alt="今晚的明信片" src="' + postcard + '"/>' +
         '<a class="btn ghost" data-act="save" download="light-a-window-' + Date.now() + '.png" href="' + postcard + '"><span data-icon="download"></span>保存明信片</a>' +
@@ -1678,6 +1789,8 @@ export class UI {
       '</div>' +
     '</div>'
     paintIcons(s)
+    const reunionHost = qs(s, '[data-reunionhost]')
+    if (reunionHost) this._mountSpringReunionBox(reunionHost, run)
 
     const picker = qs(s, '[data-picker]')
     let picked = run.bondRoomId || gridWindows[0].roomId
@@ -1975,16 +2088,16 @@ export class UI {
 
   /**
    * Lazily load and present the in-app project specification & player manual modal.
-   * @param {{ initialTab?: 'overview' | 'spec' | 'manual', onClose?: () => void, onEnterGame?: () => void }} [opts]
+   * @param {{ initialTab?: 'overview' | 'spec' | 'manual', onClose?: () => void, onEnterGame?: () => void, onQuickAction?: (act: string) => void }} [opts]
    */
-  async showDocsModal({ initialTab = 'overview', onClose, onEnterGame } = {}) {
+  async showDocsModal({ initialTab = 'overview', onClose, onEnterGame, onQuickAction } = {}) {
     const s = this._layer()
     s.classList.add('docs-screen')
     s.innerHTML = '<div class="panel glass small"><div class="spin"></div><h2 class="h2">正在打开作品说明</h2><p class="lede center">载入评审白皮书与玩家完整手册</p></div>'
     try {
       const { mountDocsModal } = await import('./docs-modal.js')
       if (!s.isConnected) return
-      mountDocsModal({ container: s, initialTab, onClose, onEnterGame })
+      mountDocsModal({ container: s, initialTab, onClose, onEnterGame, onQuickAction })
     } catch {
       if (!s.isConnected) return
       s.innerHTML = '<div class="panel glass small"><h2 class="h2">文档模块载入失败</h2><p class="lede small">请刷新页面后重试。</p><button class="btn ghost" data-act="back">返回</button></div>'
@@ -2646,6 +2759,102 @@ export class UI {
     }, () => {
       cleanup()
     })
+  }
+
+  /**
+   * Mount interactive 5-card "Next Spring · Where Are They Now" reunion storybook.
+   * @param {HTMLElement} host
+   * @param {any} [run]
+   */
+  _mountSpringReunionBox(host, run = {}) {
+    const cards = buildSpringReunionCards(run || {})
+    if (!cards.length) return
+    let idx = 0
+
+    const shortTabs = ['304 知夏考研', '203 小禾金奖', '205 阿澈省台', '301 晨跑团', '102 示范楼']
+    host.innerHTML =
+      '<div class="sr-card">' +
+        '<div class="sr-head">' +
+          '<span class="sr-kicker">🌸 次年春 · 樱花放榜季回访录（告别熬夜后的他们）</span>' +
+          '<span class="sr-step" data-srstep>1 / ' + cards.length + '</span>' +
+        '</div>' +
+        '<div class="sr-tabs">' +
+          cards.map((c, i) => '<button type="button" class="sr-tab' + (i === 0 ? ' on' : '') + '" data-srtab="' + i + '">' + esc(shortTabs[i] || c.title) + (c.bonded ? ' 💛' : '') + '</button>').join('') +
+        '</div>' +
+        '<div class="sr-body" data-srbody></div>' +
+        '<div class="sr-foot">' +
+          '<button type="button" class="chip-sm" data-sract="prev">◂ 上一位</button>' +
+          '<button type="button" class="chip-sm on" data-sract="next">下一位喜报 ▸</button>' +
+        '</div>' +
+      '</div>'
+
+    const bodyEl = qs(host, '[data-srbody]')
+    const stepEl = qs(host, '[data-srstep]')
+
+    const renderPage = () => {
+      const c = cards[idx]
+      if (stepEl) stepEl.textContent = (idx + 1) + ' / ' + cards.length
+      for (const tb of qsa(host, '[data-srtab]')) {
+        tb.classList.toggle('on', Number(tb.getAttribute('data-srtab')) === idx)
+      }
+      const portrait = renderNpcPortraitSvg(c.npcId || 'zhixia', 'clear', 'spring')
+      bodyEl.innerHTML =
+        '<div class="sr-row">' +
+          '<div class="sr-portrait">' + portrait + '</div>' +
+          '<div class="sr-main">' +
+            '<div class="sr-badges">' +
+              '<span class="sr-award">' + esc(c.badge) + '</span>' +
+              (c.bonded ? '<span class="sr-bond-pill">💛 本局深羁绊</span>' : '') +
+            '</div>' +
+            '<div class="sr-who">' + esc(c.title) + '</div>' +
+            '<div class="sr-headline">' + esc(c.headline) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<p class="sr-story">' + esc(c.story) + '</p>' +
+        '<div class="sr-habit">' + esc(c.habitShift) + '</div>'
+    }
+
+    for (const tb of qsa(host, '[data-srtab]')) {
+      tb.onclick = () => {
+        idx = Number(tb.getAttribute('data-srtab')) || 0
+        renderPage()
+      }
+    }
+    qs(host, '[data-sract="prev"]').onclick = () => {
+      idx = (idx - 1 + cards.length) % cards.length
+      renderPage()
+    }
+    qs(host, '[data-sract="next"]').onclick = () => {
+      idx = (idx + 1) % cards.length
+      renderPage()
+    }
+    renderPage()
+  }
+
+  /**
+   * Standalone full-screen Spring Reunion showcase accessible from Campus Hub or Judge Quick-Jump.
+   * @param {{ run?: any, onClose?: () => void }} [opts]
+   */
+  showSpringReunionModal({ run, onClose } = {}) {
+    const s = this._layer()
+    s.innerHTML =
+      '<div class="panel glass wide">' +
+        '<div class="panel-top-nav">' +
+          backBtnHtml('close-sr', '返回', '返回上一级页面') +
+          '<span class="kicker" style="margin:0;">SPRING EPILOGUE · 17号楼春日喜报剧场</span>' +
+        '</div>' +
+        '<h2 class="h2" style="margin:6px 0 4px;">🌸 半年后 · 好好睡觉的他们去哪儿了？</h2>' +
+        '<p class="lede small" style="margin-bottom:10px;">那个冬天放下焦虑、按时熄灯入眠的六间寝室，在次年樱花盛开时迎来了各自的新生。</p>' +
+        '<div data-reunionmodalhost></div>' +
+        '<div class="dialog-actions" style="margin-top:12px;">' +
+          '<button type="button" class="btn primary" data-act="close-sr">收下这份春光 · 返回校园</button>' +
+        '</div>' +
+      '</div>'
+    const host = qs(s, '[data-reunionmodalhost]')
+    if (host) this._mountSpringReunionBox(host, run)
+    for (const b of qsa(s, '[data-act="close-sr"]')) {
+      b.onclick = () => { if (onClose) onClose() }
+    }
   }
 
   setMuted(muted) {

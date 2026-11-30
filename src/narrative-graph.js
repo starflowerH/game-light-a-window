@@ -518,36 +518,36 @@ export function resonanceForNight(nightIndex) {
 export const STORY_CHAPTERS = [
   {
     night: 1,
-    kicker: '第一夜 · CHAPTER I',
-    title: '《是谁半夜偷开 3000W 螺蛳粉小火锅？》',
-    sceneCue: '熄灯铃刚响，一股霸道酸笋香混着六神花露水味从三楼直冲值班室，总电表开始蹦迪！',
+    kicker: '第一夜 · CHAPTER I · 告别报复性熬夜',
+    title: '《23:30 不肯灭的窗：是谁半夜偷开小火锅？》',
+    sceneCue: '熄灯铃响过半小时，有人改毕设焦虑难眠，有人靠重油夜宵报复性熬夜——硬拉电闸睡不着，得先接住心事！',
     beats: [
-      { speakerId: 'aunt_lin', line: '林阿姨飞快按住抽屉里「周副校长穿粉睡衣取错外卖」的社死截图：「小夜巡员救场！明天全楼就要换超 300W 秒断电的智能电表，今晚楼上那帮小兔崽子全在疯狂整活，老周已经拎着巡查板杀上来了！」' },
-      { speakerId: 'uncle_wang', line: '「我刚给老线路接好防跳闸土法分流，」王师傅啃着烤肠乐呵呵说，「你只管点/划亮微光窗稳住电压——碰上红金信标就点开吃大瓜，星轨双窗拖连或先后点击都能直接接通！」' }
+      { speakerId: 'aunt_lin', line: '林阿姨按住抽屉里「周副校长穿粉睡衣取错外卖」的截图压低声音：「硬断电容易，可心里压着事的孩子摸黑更睡不着！明早换智能电表前，快陪我去接住楼上那几间熬夜窗的心事，劝他们早点歇！」' },
+      { speakerId: 'uncle_wang', line: '「我刚把老线路稳住防跳闸，」王师傅乐呵呵递过手账，「点/划亮微光小夜灯安抚焦虑——碰上红金信标就点开解心结，星轨双窗拖连或先后点击就能让两屋互相陪伴！」' }
     ],
-    cliffhanger: '……第 1 夜的螺蛳粉味刚压下去，205 广播站的红灯居然忘了关！喇叭里突然传出一阵全楼社死的求复合通话，紧接着楼下周副校长的脸刷地红到了耳根——明天夜里，全楼吃瓜修罗场正式引爆！'
+    cliffhanger: '……第 1 夜的焦躁刚平复，205 广播站的红灯居然忘了关！喇叭里传出全楼吃瓜通话，304 二战考研的知夏学姐还在台灯下发呆——明晚，解开全楼失眠症结！'
   },
   {
     night: 2,
-    kicker: '第二夜 · CHAPTER II',
-    title: '《麦忘关了！全楼社死与校长黑历史大曝光》',
-    sceneCue: '全楼突陷限电危机，广播站错播周副校长大四跑调情歌，三楼胖橘猫竟亮出“招财”御赐铜牌！',
+    kicker: '第二夜 · CHAPTER II · 卸下深夜紧绷',
+    title: '《麦忘关了！全楼吃瓜与三楼考研台灯》',
+    sceneCue: '广播站错播周副校长大四跑调情歌，三楼胖橘猫亮出“招财”铜牌，替紧绷了一整天的考研学姐松开眉头！',
     beats: [
-      { speakerId: 'dean_zhou', line: '周副校长背着手强装镇定，耳朵却通红：「咳！刚才喇叭里那段五音不全的录音纯属恶意剪辑！……对了，听说 304 窗台那只胖橘猫脖子上挂着铜牌，你巡楼时顺便帮我确认下它最近胖没胖。」' },
-      { speakerId: 'aunt_lin', line: '林阿姨憋笑拍拍你肩膀：「今晚不仅有前任发错群、七人偷吃火锅摸黑夹脚趾，还能挖出老周当年藏在天台的绝版球星卡——接住红金信标和跨窗星轨，把全楼的大瓜连成片！」' }
+      { speakerId: 'dean_zhou', line: '周副校长耳朵通红却放轻了脚步：「咳！刚才那段跑调录音不许外传……听说 304 备考的知夏每晚熬到两点，我走丢三年的肥橘“招财”正在她窗台陪读，今晚别吓着孩子，温柔巡楼！」' },
+      { speakerId: 'aunt_lin', line: '林阿姨笑着拍拍你肩膀：「把孤独熬夜变成全楼彼此照应的暖意——接住红金信标和跨窗星轨，让大家笑一笑把紧绷的肩膀松下来！」' }
     ],
-    cliffhanger: '……周副校长找回走丢三年的肥橘“招财”和绝版球星卡，竟然当场和林阿姨、王师傅达成停火协议！明早六点正式换装新电表——最后一夜，全楼获得史上唯一一次「校长假装老花眼」的终极放飞晚安夜！'
+    cliffhanger: '……周副校长找回肥橘“招财”，全楼紧绷的备考与毕设焦虑终于化作笑声！明早六点换装新电表——第三夜，让我们在零点前完成全楼『准时好眠』大共鸣，见证次年春天的蜕变喜报！'
   },
   {
     night: 3,
-    kicker: '第三夜 · FINALE CHAPTER',
-    title: '《明早换智能电表前，全楼最后的放飞晚安夜》',
-    sceneCue: '林阿姨端出五大锅绿豆汤，周校长假装老花眼，406 望远镜总算对准了真正的双子座流星！',
+    kicker: '第三夜 · FINALE CHAPTER · 零点好眠共鸣',
+    title: '《换表前最后一夜：留一盏晚安灯，换整栋楼好梦》',
+    sceneCue: '林阿姨端出温热的莲子绿豆汤，406 望远镜对准双子座流星——最后 15 秒将迎来「23:59 全楼晚安大共鸣」！',
     beats: [
-      { speakerId: 'aunt_lin', line: '林阿姨把五大锅冰糖绿豆汤排在门廊：「明天换了限电表，这帮孩子可就得老老实实早睡喽！今晚最后陪大家疯完这 75 秒，让每间屋子都笑完再安心关灯！」' },
-      { speakerId: 'dean_zhou', line: '周副校长难得收起严肃查房夹板，抱着肥橘招财抬头望向整面窗墙：「不催拉闸……今晚让我看着 17 号楼亮满一次，大伙笑完早点钻被窝！」' }
+      { speakerId: 'aunt_lin', line: '林阿姨把温汤摆在门廊：「明天起全楼十一点半准时熄大灯护作息！今晚陪大家走完最后 75 秒，让每间屋子放下手机和焦虑，舒舒服服睡个好觉！」' },
+      { speakerId: 'dean_zhou', line: '周副校长抱着肥橘招财望向满楼星灯：「今晚好好睡一觉，明年开春，我等着听 304 考研上岸、203 毕设拿奖的好消息！」' }
     ],
-    cliffhanger: '三夜整活夜巡圆满收官——住户们连夜写给你的搞笑又暖心小纸条，已经塞进门缝啦！'
+    cliffhanger: '零点钟声轻响，整栋楼终于安稳入眠……而半年后的樱花季，一封封来自 17 号楼的春日喜报正飞向你！'
   }
 ]
 
@@ -942,6 +942,80 @@ export function deepestBondRoom(bonds, choices) {
     if (score > bestScore) { bestScore = score; best = roomId }
   }
   return best
+}
+
+/**
+ * Build the illustrated "Next Spring · Where Are They Now" reunion cards
+ * showcasing how healthy sleep & emotional warmth transformed each resident's future.
+ *
+ * @param {{ choices?: Array<{ roomId: number, choiceId?: string, label?: string }>, residentBonds?: Record<string, number>, bondRoomId?: number }} [run]
+ * @returns {Array<{ roomId: number, npcId: string, title: string, badge: string, headline: string, story: string, habitShift: string, bonded: boolean }>}
+ */
+export function buildSpringReunionCards(run = {}) {
+  const choices = Array.isArray(run.choices) ? run.choices : []
+  const bonds = run.residentBonds || {}
+  const topRoom = run.bondRoomId || deepestBondRoom(bonds, choices)
+  const pickedRoom = (rm) => choices.some(c => Number(c.roomId) === rm)
+
+  const cards = [
+    {
+      roomId: 304,
+      npcId: 'zhixia',
+      title: '304 室 · 知夏（考研二战学姐）',
+      badge: '🌸 拟录取红榜 · 一志愿第一名上岸！',
+      headline: '「按时睡觉，真的能考上研究生！」',
+      story: pickedRoom(304)
+        ? '那天雪夜听你的劝，没再硬熬到凌晨三点死磕错题——考前最后半个月，我每天 23:30 准时合书睡觉，进考场时脑子清醒得像开了挂！今天一志愿拟录取红榜出来啦，专业第一上岸！我特意抱了一整箱三文鱼猫条回来谢胖橘「招财」，把幸运小夜灯留给下届学妹，便签第一行写着：别靠熬夜感动自己，睡饱觉才能赢！'
+        : '换上新电表后，304 的台灯每晚十一点半准时熄灭。不再靠透支睡眠硬扛焦虑的知夏，在次年三月以初复试双第一的成绩成功考上理想院校研究生！胖橘「招财」正式获封本楼荣誉陪读学长。',
+      habitShift: '🌙 作息蜕变：凌晨 2:30 焦虑失眠 ➔ 23:30 踏实好眠 · 一战成硕',
+      bonded: topRoom === 304
+    },
+    {
+      roomId: 203,
+      npcId: 'xiaohe',
+      title: '203 室 · 小禾（插画系毕业生）',
+      badge: '🎨 学院毕设金奖 · 独立绘本画师',
+      headline: '「不靠通宵改稿，白天的灵感反而翻了倍！」',
+      story: pickedRoom(203)
+        ? '还记得我改第 18 版毕设差点崩溃的夜晚吗？后来那幅画满全楼暖窗的《晚安众生相》拿下了学院年度金奖！现在我去心仪的绘本工作室上班啦，手机设了雷打不动的 23:00 睡眠免打扰。告别报复性熬夜后，黑眼圈没了，清晨画速写的色彩比以前透亮十倍！'
+        : '把甲方财神贴纸折成纸飞机送走后，小禾那幅记录宿舍夜灯的毕业长卷斩获学院金奖。如今她养成了十一点关屏早睡、清晨七点画晨光速写的健康习惯。',
+      habitShift: '🌙 作息蜕变：通宵改稿精神内耗 ➔ 23:00 关屏早睡 · 满血创作',
+      bonded: topRoom === 203
+    },
+    {
+      roomId: 205,
+      npcId: 'ache',
+      title: '205 室 · 阿澈（校园广播站主播）',
+      badge: '🎧 省电台正式录用 · 助眠栏目主理人',
+      headline: '「从社死公放麦，变成全校的 23:20 催睡铃！」',
+      story: '忘关公放那晚之后，我干脆把午夜脱口秀改版成了每晚 23:20 准时开播的《十五分钟晚安白噪音》，专门劝舍不得放手机的同学闭眼听雨声睡觉。没想到节目让全校平均熄灯时间提前了半小时，上周我也顺利拿到了省广播电台的录用通知！',
+      habitShift: '🌙 作息蜕变：深夜亢奋刷手机 ➔ 伴全校准点摘耳机入眠',
+      bonded: topRoom === 205
+    },
+    {
+      roomId: 301,
+      npcId: 'aman',
+      title: '301 室 · 阿满与室友（原深夜火锅组）',
+      badge: '🏃 毕业体检全绿 · 早八阳光晨跑团',
+      headline: '「戒掉半夜重油夜宵，早起的肉包香多了！」',
+      story: '自从那口 3000W 螺蛳粉小电锅寄回家退役，我们四个居然奇迹般戒掉了半夜暴饮暴食和通宵开黑！一整个春天连着打卡六十天早七点操场晨跑，抢食堂第一笼热腾腾的鲜肉包，毕业体检指标全员健康绿灯，下周就要骑行去青海湖看日出啦！',
+      habitShift: '🌙 作息蜕变：半夜夜宵开黑伤身 ➔ 清晨七点元气晨跑',
+      bonded: topRoom === 301
+    },
+    {
+      roomId: 102,
+      npcId: 'aunt_lin',
+      title: '406 星野 & 102 林阿姨、周副校长',
+      badge: '🏅 全校「健康好眠示范楼」第一名',
+      headline: '「每一盏按时熄灭的灯，都在替明天蓄满力气」',
+      story: '406 的星野顺利保研进入天文研究所，临行前和小禾联名画了一本《屋顶星图》留在值班室；今年春天，咱们楼拿下了全校『健康作息文明楼栋』流动小红旗，白天课堂犯困的人少了一大半！周副校长每天傍晚拎着猫粮来樱花树下散步——谢谢你点亮的晚安灯，愿屏幕前的你也放下疲惫，今夜好眠。',
+      habitShift: '🌸 致每一位夜巡人：今晚早点休息，明天的春光正等着你',
+      bonded: topRoom === 102 || topRoom === 406
+    }
+  ]
+
+  // Keep 304 Zhixia's grad-school triumph first as the emotional anchor, or highlight deepest bond right after if different
+  return cards
 }
 
 export { ENDING_BY_ID, ENDINGS, MOOD_TOKENS, INDEX_TO_ROOM }

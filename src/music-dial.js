@@ -236,6 +236,12 @@ export class MusicDial {
         removeEventListener('pointerup', finishPillPtr, true)
         removeEventListener('pointercancel', finishPillPtr, true)
       }
+      if (e.type === 'pointercancel') {
+        if (moved) this._saveTopPct(this._pillTopPct)
+        this.root.classList.remove('pill-dragging')
+        this._suppressPillClickUntil = 0
+        return
+      }
       if (moved) {
         this.root.classList.remove('pill-dragging')
         this._saveTopPct(this._pillTopPct)
@@ -294,6 +300,8 @@ export class MusicDial {
 
     this._wheel.addEventListener('click', e => {
       if (performance.now() < this._wheelSuppressClickUntil) {
+        const target = e.target
+        if (!(target instanceof Element) || !target.closest('.md-slot')) return
         e.preventDefault()
         e.stopPropagation()
       }
@@ -329,6 +337,15 @@ export class MusicDial {
         removeEventListener('pointermove', onWheelMove, true)
         removeEventListener('pointerup', finishWheelPtr, true)
         removeEventListener('pointercancel', finishWheelPtr, true)
+      }
+      if (e.type === 'pointercancel') {
+        this._isWheelDragging = false
+        this.root.classList.remove('is-dragging')
+        this._dragSlotDelta = 0
+        this._wheelSuppressClickUntil = 0
+        if (this._vinylEl) this._vinylEl.style.transform = ''
+        this._layoutWheel(0)
+        return
       }
       if (wasDrag) {
         this._isWheelDragging = false
