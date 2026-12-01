@@ -316,16 +316,16 @@ function buildOverviewTab() {
   const ctaBarHtml =
     '<div class="docs-quick-jump">' +
       '<div class="dqj-copy">' +
-        '<b>🎯 评审一键实机体验传送门 · 点击即刻验证核心亮点</b>' +
-        '<span>无需翻找菜单，点击下方任一胶囊即可自动切入对应 3D 场景或核心系统；也可切换上方标签查阅 F1–F12 代码级白皮书。</span>' +
+        '<b>评审一键实机体验传送门</b>' +
+        '<span>无需翻找菜单，点击下方任一入口即可直接切入对应 3D 场景或核心玩法；也可切换上方标签查阅 F1–F12 代码级白皮书。</span>' +
       '</div>' +
       '<div class="dqj-btns">' +
-        '<button type="button" class="chip-btn" data-quickact="lights_out">🔥 试玩高难十字熄灯</button>' +
-        '<button type="button" class="chip-btn" data-quickact="spring_reunion">🌸 速览考研上岸春日终章</button>' +
-        '<button type="button" class="chip-btn" data-quickact="cats">🐾 体验雪夜撸猫面板</button>' +
-        '<button type="button" class="chip-btn" data-quickact="tour_music">✨ 四季巡礼+黑胶转盘</button>' +
-        '<button type="button" class="chip-btn" data-quickact="ai_key">🔑 验证 DeepSeek 直连</button>' +
-        '<button type="button" class="chip-btn" data-switchtab="spec">阅读 F1–F12 白皮书 ▸</button>' +
+        '<button type="button" class="dqj-pill hard" data-quickact="lights_out"><span class="dqj-dot"></span>试玩高难十字熄灯</button>' +
+        '<button type="button" class="dqj-pill sakura" data-quickact="spring_reunion"><span class="dqj-dot"></span>速览考研上岸春日终章</button>' +
+        '<button type="button" class="dqj-pill" data-quickact="cats"><span class="dqj-dot"></span>体验雪夜撸猫面板</button>' +
+        '<button type="button" class="dqj-pill" data-quickact="tour_music"><span class="dqj-dot"></span>四季巡礼与黑胶转盘</button>' +
+        '<button type="button" class="dqj-pill" data-quickact="ai_key"><span class="dqj-dot"></span>验证 DeepSeek 直连</button>' +
+        '<button type="button" class="dqj-pill ghost" data-switchtab="spec">阅读 F1–F12 白皮书 ▸</button>' +
       '</div>' +
     '</div>'
 

@@ -47,6 +47,58 @@ const backBtnHtml = (act = 'back', label = '返回', aria = '返回上一级页�
 
 const MOOD_ICONS = ['umbrella', 'headphones', 'quilt', 'bulb']
 
+/** Bespoke warm-lantern line-art SVG emblems for the 5 gameplay modes. */
+const MODE_ICON_SVG = {
+  memory_sequence: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="13" width="5" height="8" rx="1.2"/><rect x="9.5" y="8" width="5" height="13" rx="1.2"/><rect x="16" y="4" width="5" height="17" rx="1.2"/><circle cx="18.5" cy="2.2" r="1" fill="currentColor" stroke="none"/></svg>',
+  memory_snapshot: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M12 8v8M8 12h8"/></svg>',
+  patrol_reflex: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 9-11h-6l0-7z"/></svg>',
+  lights_out_puzzle: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" fill-opacity="0.28"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/></svg>',
+  star_sweep: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17.5H6.5A2.5 2.5 0 0 1 4 18V5.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v17.5h5.5A2.5 2.5 0 0 0 20 18V5.5z"/><circle cx="16" cy="8.5" r="1.4" fill="currentColor" stroke="none"/></svg>'
+}
+
+const MODE_SHORT_TAB = {
+  memory_sequence: '依次',
+  memory_snapshot: '快照',
+  patrol_reflex: '查寝',
+  lights_out_puzzle: '熄灯',
+  star_sweep: '剧情'
+}
+
+const MODE_STAGE_META = {
+  memory_sequence: '12关 + ∞',
+  memory_snapshot: '12关 + ∞',
+  patrol_reflex: '45秒冲刺',
+  lights_out_puzzle: '12关 + ∞',
+  star_sweep: '三夜终章'
+}
+
+const SR_SEAL_STAMP = [
+  { top: '拟录取', bottom: '第一名' },
+  { top: '全国金奖', bottom: '插画系' },
+  { top: '省台录用', bottom: '深夜声' },
+  { top: '晨跑达标', bottom: '全员好眠' },
+  { top: '健康作息', bottom: '示范楼' }
+]
+
+const SR_SAKURA_SVG =
+  '<svg class="sr-sakura-art" viewBox="0 0 220 110" fill="none" aria-hidden="true">' +
+    '<path d="M224 14C186 24 150 40 114 38C82 36 58 24 28 32" stroke="#8b5a50" stroke-opacity="0.34" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M162 32C146 48 134 62 112 72" stroke="#8b5a50" stroke-opacity="0.26" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<g fill="#e98aa6" fill-opacity="0.58">' +
+      '<circle cx="176" cy="24" r="7"/><circle cx="184" cy="30" r="6"/><circle cx="171" cy="33" r="5.5"/>' +
+      '<circle cx="122" cy="36" r="6"/><circle cx="130" cy="42" r="5"/><circle cx="116" cy="44" r="5"/>' +
+      '<circle cx="110" cy="70" r="5.5"/><circle cx="118" cy="74" r="4.5"/><circle cx="76" cy="28" r="4.8"/>' +
+    '</g>' +
+    '<g fill="#f5b8ca" fill-opacity="0.72">' +
+      '<ellipse cx="52" cy="58" rx="4.5" ry="2.5" transform="rotate(-24 52 58)"/>' +
+      '<ellipse cx="154" cy="64" rx="4" ry="2.2" transform="rotate(18 154 64)"/>' +
+      '<ellipse cx="196" cy="54" rx="4.2" ry="2.3" transform="rotate(-32 196 54)"/>' +
+      '<ellipse cx="88" cy="84" rx="3.5" ry="2" transform="rotate(28 88 84)"/>' +
+    '</g>' +
+    '<circle cx="177" cy="29" r="2.2" fill="#d97b43" fill-opacity="0.72"/>' +
+    '<circle cx="123" cy="41" r="1.9" fill="#d97b43" fill-opacity="0.72"/>' +
+  '</svg>'
+
 export class UI {
   /** @param {HTMLElement} root */
   constructor(root) {
@@ -349,8 +401,12 @@ export class UI {
         choicesEl.style.display = 'flex'
         choicesEl.innerHTML = validChoices.map((ch, ci) =>
           '<button type="button" class="dlg-choice-btn" data-dlgc="' + ci + '">' +
-            '<b>💬 ' + esc(ch.label) + '</b>' +
-            (ch.buffLabel ? '<span>✦ ' + esc(ch.buffLabel) + '</span>' : '') +
+            '<span class="dlg-choice-num">' + (ci === 0 ? 'Ⅰ' : 'Ⅱ') + '</span>' +
+            '<span class="dlg-choice-copy">' +
+              '<b>' + esc(ch.label) + '</b>' +
+              (ch.buffLabel ? '<em>' + esc(ch.buffLabel) + '</em>' : '') +
+            '</span>' +
+            '<span class="dlg-choice-go" aria-hidden="true">▸</span>' +
           '</button>'
         ).join('')
         for (const btn of qsa(choicesEl, '[data-dlgc]')) {
@@ -558,24 +614,62 @@ export class UI {
 
       '<div class="hub-bottom">' +
         '<div class="hub-mobile-dormbar" data-mobiledock>' +
-          '<div class="mob-dorm-row">' +
-            '<span class="mob-lab">🏢 楼栋</span>' +
-            DORM_TYPES.map(d => '<button class="chip-sm ' + (d.id === opts.dormId ? 'on' : '') + '" data-dorm="' + esc(d.id) + '">' + esc(d.shortName) + '·' + d.windowCount + '窗</button>').join('') +
-            '<button class="chip-sm on" data-act="mob-env-toggle">🌦 景音 ▾</button>' +
+          '<div class="mob-drawer-stack">' +
+            '<div class="mob-dorm-drawer" data-mobdorm>' +
+              '<div class="mob-drawer-title">选择巡查宿舍楼栋</div>' +
+              '<div class="chip-row">' +
+                DORM_TYPES.map(d => '<button class="chip-sm ' + (d.id === opts.dormId ? 'on' : '') + '" data-dorm="' + esc(d.id) + '">' + esc(d.shortName) + ' · ' + d.windowCount + '窗</button>').join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="mob-env-drawer" data-mobenv>' +
+              '<div class="chip-row">' + SEASONS.map(s => '<button class="chip-sm ' + (s.id === opts.season ? 'on' : '') + '" data-season="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') + '</div>' +
+              '<div class="chip-row">' + WEATHER_CATALOG.map(w => '<button class="chip-sm ' + (w.id === opts.weather ? 'on' : '') + '" data-weather="' + esc(w.id) + '">' + esc(w.name) + '</button>').join('') + '</div>' +
+              '<div class="chip-row">' + CAMERA_VIEWS.map(v => '<button class="chip-sm ' + (v.id === opts.viewId ? 'on' : '') + '" data-view="' + esc(v.id) + '">' + esc(v.name) + '</button>').join('') + '</div>' +
+              '<div class="chip-row">' + ART_STYLES.map(as => '<button class="chip-sm ' + (as.id === (opts.artStyle || 'stardew') ? 'on' : '') + '" data-artstyle="' + esc(as.id) + '">' + esc(as.name) + '</button>').join('') + QUALITY_MODES.map(qm => '<button class="chip-sm ' + (qm.id === qMode ? 'on' : '') + '" data-quality="' + esc(qm.id) + '">' + esc(qm.name) + '</button>').join('') + '</div>' +
+              '<div class="chip-row"><button type="button" class="chip-sm on" data-act="open-dial">黑胶转盘</button><label class="chip-sm bgm-upload">导入本地<input type="file" accept="audio/*" data-bgmfile style="display:none"/></label></div>' +
+            '</div>' +
           '</div>' +
-          '<div class="mob-env-drawer" data-mobenv>' +
-            '<div class="chip-row">' + SEASONS.map(s => '<button class="chip-sm ' + (s.id === opts.season ? 'on' : '') + '" data-season="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') + '</div>' +
-            '<div class="chip-row">' + WEATHER_CATALOG.map(w => '<button class="chip-sm ' + (w.id === opts.weather ? 'on' : '') + '" data-weather="' + esc(w.id) + '">' + esc(w.name) + '</button>').join('') + '</div>' +
-            '<div class="chip-row">' + CAMERA_VIEWS.map(v => '<button class="chip-sm ' + (v.id === opts.viewId ? 'on' : '') + '" data-view="' + esc(v.id) + '">' + esc(v.name) + '</button>').join('') + '</div>' +
-            '<div class="chip-row">' + ART_STYLES.map(as => '<button class="chip-sm ' + (as.id === (opts.artStyle || 'stardew') ? 'on' : '') + '" data-artstyle="' + esc(as.id) + '">🎨 ' + esc(as.name) + '</button>').join('') + QUALITY_MODES.map(qm => '<button class="chip-sm ' + (qm.id === qMode ? 'on' : '') + '" data-quality="' + esc(qm.id) + '">' + esc(qm.name) + '</button>').join('') + '</div>' +
-            '<div class="chip-row"><button type="button" class="chip-sm on" data-act="open-dial">🎡 音乐转盘</button><label class="chip-sm bgm-upload">📁 本地<input type="file" accept="audio/*" data-bgmfile style="display:none"/></label></div>' +
+          '<div class="mob-quick-bar">' +
+            '<button type="button" class="mob-quick-pill" data-act="mob-dorm-toggle">' +
+              '<span class="mqp-label" data-mobdormlabel>' + esc(dorm.shortName) + ' · ' + dorm.windowCount + '窗</span>' +
+              '<span class="mqp-caret">▾</span>' +
+            '</button>' +
+            '<button type="button" class="mob-quick-pill accent" data-act="mob-env-toggle">' +
+              '<span class="mqp-label" data-mobenvlabel>' + esc(season.name.split(' · ').pop() || season.name) + ' · ' + esc(weatherMeta.name) + '</span>' +
+              '<span class="mqp-caret">▾</span>' +
+            '</button>' +
           '</div>' +
         '</div>' +
+
+        '<div class="mob-mode-dock" data-mobmodedock>' +
+          '<div class="mob-mode-tabs" role="tablist" aria-label="选择夜巡玩法">' +
+            GAME_MODES.map(m =>
+              '<button type="button" role="tab" class="mob-mode-tab' + (m.id === opts.gameMode ? ' on' : '') + (m.highDiff ? ' is-hard' : '') + (m.id === 'star_sweep' ? ' is-hero' : '') + '" data-mobtab="' + esc(m.id) + '" aria-selected="' + (m.id === opts.gameMode ? 'true' : 'false') + '">' +
+                '<span class="mmt-ico">' + (MODE_ICON_SVG[m.id] || '') + '</span>' +
+                '<span class="mmt-txt">' + esc(MODE_SHORT_TAB[m.id] || m.shortName) + '</span>' +
+                (m.highDiff ? '<i class="mmt-pip hard" title="高难"></i>' : (m.id === 'star_sweep' ? '<i class="mmt-pip hero" title="主线"></i>' : '')) +
+              '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="mob-mode-spotlight" data-mobspotlight></div>' +
+        '</div>' +
+
         '<div class="hub-modes">' +
           GAME_MODES.map(m =>
             '<div class="mode-card ' + (m.id === opts.gameMode ? 'on' : '') + (m.id === 'star_sweep' ? ' hero-mode' : '') + (m.highDiff ? ' hard-mode' : '') + '" data-mode="' + esc(m.id) + '">' +
-              '<div class="mode-card-head"><span class="mode-title-wrap"><b>' + esc(m.shortName) + '</b>' + (m.id === 'star_sweep' ? '<em class="mode-rec-badge">首推</em>' : '') + (m.highDiff ? '<em class="mode-hard-badge">🔥高难</em>' : '') + '</span><button class="mode-play-btn" type="button" data-launch="' + esc(m.id) + '">开始</button></div>' +
+              '<div class="mode-card-head">' +
+                '<span class="mode-title-wrap">' +
+                  '<span class="mode-ico">' + (MODE_ICON_SVG[m.id] || '') + '</span>' +
+                  '<b>' + esc(m.shortName) + '</b>' +
+                  (m.id === 'star_sweep' ? '<em class="mode-rec-badge">主线</em>' : '') +
+                  (m.highDiff ? '<em class="mode-hard-badge">高难</em>' : '') +
+                '</span>' +
+              '</div>' +
               '<span class="mc-desc">' + esc(m.desc) + '</span>' +
+              '<div class="mode-card-foot">' +
+                '<span class="mc-meta">' + esc(MODE_STAGE_META[m.id] || '12关 + ∞') + '</span>' +
+                '<button class="mode-play-btn" type="button" data-launch="' + esc(m.id) + '">开始 ▸</button>' +
+              '</div>' +
             '</div>'
           ).join('') +
         '</div>' +
@@ -635,14 +729,36 @@ export class UI {
       }
     }
 
+    const mobDormBtn = qs(hub, '[data-act="mob-dorm-toggle"]')
+    const mobDormDrawer = qs(hub, '[data-mobdorm]')
     const mobEnvBtn = qs(hub, '[data-act="mob-env-toggle"]')
     const mobEnvDrawer = qs(hub, '[data-mobenv]')
-    if (mobEnvBtn && mobEnvDrawer) {
-      mobEnvBtn.onclick = () => {
-        const open = mobEnvDrawer.classList.toggle('open')
-        mobEnvBtn.textContent = open ? '🌦 收起 ▴' : '🌦 天气/视角/🎵 ▾'
+    if (mobDormBtn && mobDormDrawer) {
+      mobDormBtn.onclick = e => {
+        e.stopPropagation()
+        if (mobEnvDrawer) mobEnvDrawer.classList.remove('open')
+        if (mobEnvBtn) mobEnvBtn.classList.remove('open')
+        const open = mobDormDrawer.classList.toggle('open')
+        mobDormBtn.classList.toggle('open', open)
       }
     }
+    if (mobEnvBtn && mobEnvDrawer) {
+      mobEnvBtn.onclick = e => {
+        e.stopPropagation()
+        if (mobDormDrawer) mobDormDrawer.classList.remove('open')
+        if (mobDormBtn) mobDormBtn.classList.remove('open')
+        const open = mobEnvDrawer.classList.toggle('open')
+        mobEnvBtn.classList.toggle('open', open)
+      }
+    }
+    if (mobDormDrawer) mobDormDrawer.addEventListener('click', e => e.stopPropagation())
+    if (mobEnvDrawer) mobEnvDrawer.addEventListener('click', e => e.stopPropagation())
+    hub.addEventListener('click', () => {
+      if (mobDormDrawer) mobDormDrawer.classList.remove('open')
+      if (mobDormBtn) mobDormBtn.classList.remove('open')
+      if (mobEnvDrawer) mobEnvDrawer.classList.remove('open')
+      if (mobEnvBtn) mobEnvBtn.classList.remove('open')
+    })
 
     const nickInput = /** @type {HTMLInputElement} */ (qs(hub, 'input[data-nick]'))
     nickInput.onchange = () => opts.onNicknameChange(nickInput.value)
@@ -723,10 +839,16 @@ export class UI {
     for (const b of qsa(hub, '[data-quality]')) {
       b.onclick = () => opts.onQualityMode && opts.onQualityMode(b.getAttribute('data-quality') || 'auto')
     }
+    this._hubOnLaunchMode = opts.onLaunchMode
+    this._renderMobileSpotlight(hub, opts.gameMode)
+
     for (const card of qsa(hub, '.mode-card')) {
       card.onclick = () => opts.onSelectMode(card.getAttribute('data-mode') || 'memory_sequence')
     }
-    for (const btn of qsa(hub, '[data-launch]')) {
+    for (const tab of qsa(hub, '[data-mobtab]')) {
+      tab.onclick = () => opts.onSelectMode(tab.getAttribute('data-mobtab') || 'memory_sequence')
+    }
+    for (const btn of qsa(hub, '.hub-modes [data-launch]')) {
       btn.onclick = e => {
         e.stopPropagation()
         opts.onLaunchMode(btn.getAttribute('data-launch') || 'memory_sequence')
@@ -735,30 +857,108 @@ export class UI {
   }
 
   /**
-   * Update Hub chips & brand in-place during scenic tour without DOM teardown flicker.
-   * @param {{ dormMeta?: any, season?: string, weather?: string, viewId?: string, tourActive?: boolean }} [opts]
+   * Render the active mode spotlight card for portrait mobile layouts in-place.
+   * @param {HTMLElement} hub
+   * @param {string} modeId
    */
-  syncHubTourState({ dormMeta, season, weather, viewId, tourActive } = {}) {
+  _renderMobileSpotlight(hub, modeId) {
+    const slot = hub.querySelector('[data-mobspotlight]')
+    if (!slot) return
+    const m = gameModeDef(modeId)
+    const stageTag = MODE_STAGE_META[m.id] || '12关 + ∞'
+    const badgeHtml = m.highDiff
+      ? '<em class="mode-hard-badge">高难烧脑</em>'
+      : (m.id === 'star_sweep' ? '<em class="mode-rec-badge">剧情首推</em>' : '<em class="mms-stage-pill">' + esc(stageTag) + '</em>')
+    slot.className = 'mob-mode-spotlight' + (m.highDiff ? ' is-hard' : (m.id === 'star_sweep' ? ' is-hero' : ''))
+    slot.innerHTML =
+      '<div class="mms-left">' +
+        '<div class="mms-top">' +
+          '<span class="mms-ico">' + (MODE_ICON_SVG[m.id] || '') + '</span>' +
+          '<b class="mms-title">' + esc(m.shortName) + '</b>' +
+          badgeHtml +
+        '</div>' +
+        '<p class="mms-desc">' + esc(m.desc) + (m.highDiff || m.id === 'star_sweep' ? ' · ' + esc(stageTag) : '') + '</p>' +
+      '</div>' +
+      '<button type="button" class="mms-launch-btn" data-launch="' + esc(m.id) + '" data-moblaunch>开始夜巡 ▸</button>'
+    const btn = slot.querySelector('[data-moblaunch]')
+    if (btn) {
+      btn.addEventListener('click', e => {
+        e.stopPropagation()
+        if (this._hubOnLaunchMode) this._hubOnLaunchMode(m.id)
+      })
+    }
+  }
+
+  /**
+   * Update Hub chips, brand, active mode & mobile spotlight in-place without DOM teardown or scroll reset.
+   * @param {{
+   *   dormId?: string, dormMeta?: any, season?: string, weather?: string, viewId?: string,
+   *   artStyle?: string, qualityMode?: string, gameMode?: string, tourActive?: boolean
+   * }} [opts]
+   */
+  syncHubState(opts = {}) {
     const hub = document.getElementById('hub')
     if (!hub) return
-    const sDef = seasonDef(season)
-    const wMeta = WEATHER_CATALOG.find(w => w.id === weather) || WEATHER_CATALOG[0]
-    const brandSpan = hub.querySelector('.hub-brand span')
-    if (brandSpan) {
-      brandSpan.textContent = (sDef.name.split(' · ').pop() || sDef.name) + ' · ' + wMeta.name
+    if (opts.dormId) {
+      for (const b of qsa(hub, '[data-dorm]')) b.classList.toggle('on', b.getAttribute('data-dorm') === opts.dormId)
     }
+    const dormMeta = opts.dormMeta || (opts.dormId ? dormDef(opts.dormId) : null)
     if (dormMeta) {
       const brandTitle = hub.querySelector('.hub-brand b')
       if (brandTitle) brandTitle.textContent = dormMeta.name
+      const mobDormLab = hub.querySelector('[data-mobdormlabel]')
+      if (mobDormLab) mobDormLab.textContent = dormMeta.shortName + ' · ' + dormMeta.windowCount + '窗'
     }
-    for (const b of qsa(hub, '[data-season]')) b.classList.toggle('on', b.getAttribute('data-season') === season)
-    for (const b of qsa(hub, '[data-weather]')) b.classList.toggle('on', b.getAttribute('data-weather') === weather)
-    for (const b of qsa(hub, '[data-view]')) b.classList.toggle('on', b.getAttribute('data-view') === viewId)
+    if (opts.season !== undefined) {
+      for (const b of qsa(hub, '[data-season]')) b.classList.toggle('on', b.getAttribute('data-season') === opts.season)
+    }
+    if (opts.weather !== undefined) {
+      for (const b of qsa(hub, '[data-weather]')) b.classList.toggle('on', b.getAttribute('data-weather') === opts.weather)
+    }
+    if (opts.season !== undefined || opts.weather !== undefined) {
+      const curSeasonBtn = hub.querySelector('[data-season].on')
+      const curWeatherBtn = hub.querySelector('[data-weather].on')
+      const sId = opts.season || curSeasonBtn?.getAttribute('data-season') || 'autumn'
+      const wId = opts.weather || curWeatherBtn?.getAttribute('data-weather') || 'clear'
+      const sDef = seasonDef(sId)
+      const wMeta = WEATHER_CATALOG.find(w => w.id === wId) || WEATHER_CATALOG[0]
+      const envText = (sDef.name.split(' · ').pop() || sDef.name) + ' · ' + wMeta.name
+      const brandSpan = hub.querySelector('.hub-brand span')
+      if (brandSpan) brandSpan.textContent = envText
+      const mobEnvLab = hub.querySelector('[data-mobenvlabel]')
+      if (mobEnvLab) mobEnvLab.textContent = envText
+    }
+    if (opts.viewId !== undefined) {
+      for (const b of qsa(hub, '[data-view]')) b.classList.toggle('on', b.getAttribute('data-view') === opts.viewId)
+    }
+    if (opts.artStyle !== undefined) {
+      for (const b of qsa(hub, '[data-artstyle]')) b.classList.toggle('on', b.getAttribute('data-artstyle') === opts.artStyle)
+    }
+    if (opts.qualityMode !== undefined) {
+      for (const b of qsa(hub, '[data-quality]')) b.classList.toggle('on', b.getAttribute('data-quality') === opts.qualityMode)
+    }
+    if (opts.gameMode !== undefined) {
+      for (const c of qsa(hub, '.mode-card')) c.classList.toggle('on', c.getAttribute('data-mode') === opts.gameMode)
+      for (const t of qsa(hub, '[data-mobtab]')) {
+        const isOn = t.getAttribute('data-mobtab') === opts.gameMode
+        t.classList.toggle('on', isOn)
+        t.setAttribute('aria-selected', isOn ? 'true' : 'false')
+      }
+      this._renderMobileSpotlight(hub, opts.gameMode)
+    }
     const tourBtn = hub.querySelector('[data-act="scenic-tour"]')
-    if (tourBtn && tourActive !== undefined) {
-      tourBtn.classList.toggle('on', Boolean(tourActive))
-      tourBtn.textContent = tourActive ? '⏸ 停止' : '✨ 巡礼'
+    if (tourBtn && opts.tourActive !== undefined) {
+      tourBtn.classList.toggle('on', Boolean(opts.tourActive))
+      tourBtn.textContent = opts.tourActive ? '⏸ 停止' : '✨ 巡礼'
     }
+  }
+
+  /**
+   * Update Hub chips & brand in-place during scenic tour without DOM teardown flicker.
+   * @param {{ dormMeta?: any, season?: string, weather?: string, viewId?: string, tourActive?: boolean }} [opts]
+   */
+  syncHubTourState(opts = {}) {
+    this.syncHubState(opts)
   }
 
   // ------------------------------------------------------------- Minigame HUD (v4)
@@ -896,7 +1096,8 @@ export class UI {
   }
 
   /**
-   * Present an interactive 3x3 cross-toggle visual guide for Lights-Out Puzzle while stage timer is paused.
+   * Present an interactive 3x3 cross-toggle miniature dorm facade blueprint while stage timer is paused.
+   * Players can tap any of the 9 miniature windows right inside the guide to feel the cross-flip mechanic.
    * @param {{ onStart?: () => void }} [opts]
    */
   showLightsOutGuide({ onStart } = {}) {
@@ -904,37 +1105,97 @@ export class UI {
     const modal = document.createElement('div')
     modal.id = 'lo-guide-modal'
     modal.className = 'lo-guide-backdrop'
-    const crossCells = Array.from({ length: 9 }, (_, i) => {
+
+    // Start with the center cross lit so one tap on the center window extinguishes all 5!
+    const demoState = [0, 1, 0, 1, 1, 1, 0, 1, 0]
+    let userTouched = false
+
+    const cellsHtml = demoState.map((lit, i) => {
       const isCenter = i === 4
       const isCross = i === 1 || i === 3 || i === 4 || i === 5 || i === 7
-      return '<span class="lo-demo-cell' + (isCross ? ' is-cross' : '') + (isCenter ? ' is-center' : '') + '">' +
-        (isCenter ? '👆' : (isCross ? '✦' : '')) +
-      '</span>'
+      return '<button type="button" class="lo-demo-cell' +
+        (lit ? ' is-lit' : '') +
+        (isCross ? ' is-auto-cross' : '') +
+        (isCenter ? ' is-center' : '') +
+        '" data-democell="' + i + '" aria-label="试玩第 ' + (i + 1) + ' 扇演示窗">' +
+          '<span class="lo-pane-mullion" aria-hidden="true"></span>' +
+          (isCenter ? '<span class="lo-tap-ring" aria-hidden="true"></span>' : '') +
+        '</button>'
     }).join('')
 
     modal.innerHTML =
-      '<div class="panel glass lo-guide-panel" role="dialog" aria-modal="true" aria-label="十字联动熄灯玩法指南">' +
+      '<div class="panel lo-guide-panel" role="dialog" aria-modal="true" aria-label="十字联动熄灯玩法图解">' +
         '<div class="lo-guide-head">' +
-          '<span class="mode-hard-badge">🔥 高难烧脑 · 玩法图解</span>' +
-          '<span class="lo-pause-tag">⏱ 阅读时倒计时已暂停</span>' +
+          '<span class="lo-guide-badge"><span class="lo-badge-dot"></span>高难烧脑 · 熄灯图解</span>' +
+          '<span class="lo-pause-tag"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.4l2.2 1.4"/></svg>阅读时倒计时已暂停</span>' +
         '</div>' +
-        '<h2 class="h2" style="margin:6px 0 8px;">全楼归眠 · 十字联动熄灯规则</h2>' +
+        '<h2 class="lo-guide-title">全楼归眠 · 十字联动规则</h2>' +
         '<div class="lo-guide-body">' +
-          '<div class="lo-demo-wrap">' +
-            '<div class="lo-demo-grid" aria-hidden="true">' + crossCells + '</div>' +
-            '<div class="lo-demo-cap">点 <b>1</b> 窗 = 自身 + 上下左右 <b>十字5窗</b> 同时明暗翻转</div>' +
+          '<div class="lo-demo-facade">' +
+            '<div class="lo-facade-roof" aria-hidden="true"><span></span></div>' +
+            '<div class="lo-demo-grid" data-demogrid>' + cellsHtml + '</div>' +
+            '<div class="lo-facade-sill" aria-hidden="true"></div>' +
+            '<div class="lo-demo-cap" data-democap>试着轻触中间窗：<b>1 窗 = 十字 5 窗</b> 同步明暗翻转</div>' +
           '</div>' +
           '<div class="lo-tips-list">' +
-            '<div class="lo-tip-item"><b>🎯 通关目标</b>：把楼面上<b>所有亮着的窗全部熄灭</b>，助整栋楼准点安睡（共 12 关主线 + ∞ 无尽残局）。</div>' +
-            '<div class="lo-tip-item"><b>🧭 追灯口诀</b>：<b>从上往下逐层追灯</b>——想灭上一排的灯，就点它正下方那一排；同一扇窗点两次等于没点。</div>' +
-            '<div class="lo-tip-item"><b>💡 林阿姨求助</b>：每关赠 <b>2 次免费 GF(2) 最优解提示</b>（用完仍可继续求助过关，不卡关）。</div>' +
+            '<div class="lo-tip-item">' +
+              '<span class="lo-tip-idx">01</span>' +
+              '<div class="lo-tip-txt"><b>通关目标</b><span>将楼面所有长明亮窗全部熄灭，助整栋楼按时安睡（12 关主线 + ∞ 无尽残局）。</span></div>' +
+            '</div>' +
+            '<div class="lo-tip-item">' +
+              '<span class="lo-tip-idx">02</span>' +
+              '<div class="lo-tip-txt"><b>追灯口诀</b><span>从上往下逐层追灯——想灭上一排的灯，就点它正下方那一排；同窗点两次等于复原。</span></div>' +
+            '</div>' +
+            '<div class="lo-tip-item">' +
+              '<span class="lo-tip-idx">03</span>' +
+              '<div class="lo-tip-txt"><b>最优指引</b><span>每关赠送 2 次免费 GF(2) 最优解提示，卡关时点顶部「提示」可随时续借过关。</span></div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="lo-guide-foot">' +
-          '<button type="button" class="btn primary" data-act="lo-start">我懂啦 · 开始熄灯挑战 ▸</button>' +
+          '<button type="button" class="btn primary lo-start-btn" data-act="lo-start">我懂啦 · 开始熄灯挑战 ▸</button>' +
         '</div>' +
       '</div>'
     this.root.appendChild(modal)
+
+    const gridEl = qs(modal, '[data-demogrid]')
+    const capEl = qs(modal, '[data-democap]')
+    const repaintDemo = (tappedIdx) => {
+      const buttons = qsa(gridEl, '[data-democell]')
+      buttons.forEach((btn, idx) => {
+        btn.classList.remove('is-auto-cross')
+        btn.classList.toggle('is-lit', demoState[idx] === 1)
+        btn.classList.toggle('is-just-tapped', idx === tappedIdx)
+      })
+      const litLeft = demoState.reduce((a, b) => a + b, 0)
+      if (capEl) {
+        capEl.innerHTML = litLeft === 0
+          ? '<b>全楼熄灭！</b>你已经掌握十字联动了，可以开始挑战'
+          : '已翻转十字联动（剩余 <b>' + litLeft + '</b> 扇亮窗）· 可继续试点'
+      }
+    }
+
+    for (const btn of qsa(gridEl, '[data-democell]')) {
+      btn.addEventListener('click', e => {
+        e.stopPropagation()
+        const idx = Number(btn.getAttribute('data-democell'))
+        const r = Math.floor(idx / 3)
+        const c = idx % 3
+        if (!userTouched) {
+          userTouched = true
+          // Remove center pulse ring once user begins testing manually
+          const ring = gridEl.querySelector('.lo-tap-ring')
+          if (ring) ring.remove()
+        }
+        const neighbors = [idx]
+        if (r > 0) neighbors.push(idx - 3)
+        if (r < 2) neighbors.push(idx + 3)
+        if (c > 0) neighbors.push(idx - 1)
+        if (c < 2) neighbors.push(idx + 1)
+        for (const n of neighbors) demoState[n] = demoState[n] ? 0 : 1
+        repaintDemo(idx)
+      })
+    }
 
     const closeAndStart = () => {
       this.hideLightsOutGuide()
@@ -2763,7 +3024,7 @@ export class UI {
   }
 
   /**
-   * Mount interactive 5-card "Next Spring · Where Are They Now" reunion storybook.
+   * Mount interactive 5-card "Next Spring · Where Are They Now" rice-paper admission keepsake storybook.
    * @param {HTMLElement} host
    * @param {any} [run]
    */
@@ -2772,20 +3033,21 @@ export class UI {
     if (!cards.length) return
     let idx = 0
 
-    const shortTabs = ['304 知夏考研', '203 小禾金奖', '205 阿澈省台', '301 晨跑团', '102 示范楼']
+    const shortTabs = ['304 知夏', '203 小禾', '205 阿澈', '301 晨跑', '102 示范']
     host.innerHTML =
-      '<div class="sr-card">' +
+      '<div class="sr-card sr-paper-card">' +
+        SR_SAKURA_SVG +
         '<div class="sr-head">' +
-          '<span class="sr-kicker">🌸 次年春 · 樱花放榜季回访录（告别熬夜后的他们）</span>' +
-          '<span class="sr-step" data-srstep>1 / ' + cards.length + '</span>' +
+          '<span class="sr-kicker">次年春 · 樱花放榜季回访信笺</span>' +
+          '<span class="sr-step" data-srstep>01 / 0' + cards.length + '</span>' +
         '</div>' +
-        '<div class="sr-tabs">' +
-          cards.map((c, i) => '<button type="button" class="sr-tab' + (i === 0 ? ' on' : '') + '" data-srtab="' + i + '">' + esc(shortTabs[i] || c.title) + (c.bonded ? ' 💛' : '') + '</button>').join('') +
+        '<div class="sr-tabs" role="tablist">' +
+          cards.map((c, i) => '<button type="button" role="tab" class="sr-tab' + (i === 0 ? ' on' : '') + '" data-srtab="' + i + '">' + esc(shortTabs[i] || c.title) + (c.bonded ? '<i class="sr-tab-dot" aria-hidden="true"></i>' : '') + '</button>').join('') +
         '</div>' +
         '<div class="sr-body" data-srbody></div>' +
         '<div class="sr-foot">' +
-          '<button type="button" class="chip-sm" data-sract="prev">◂ 上一位</button>' +
-          '<button type="button" class="chip-sm on" data-sract="next">下一位喜报 ▸</button>' +
+          '<button type="button" class="sr-nav-btn" data-sract="prev">◂ 上一封</button>' +
+          '<button type="button" class="sr-nav-btn primary" data-sract="next">下一封喜报 ▸</button>' +
         '</div>' +
       '</div>'
 
@@ -2794,25 +3056,38 @@ export class UI {
 
     const renderPage = () => {
       const c = cards[idx]
-      if (stepEl) stepEl.textContent = (idx + 1) + ' / ' + cards.length
+      const stamp = SR_SEAL_STAMP[idx] || SR_SEAL_STAMP[0]
+      if (stepEl) stepEl.textContent = '0' + (idx + 1) + ' / 0' + cards.length
       for (const tb of qsa(host, '[data-srtab]')) {
         tb.classList.toggle('on', Number(tb.getAttribute('data-srtab')) === idx)
       }
       const portrait = renderNpcPortraitSvg(c.npcId || 'zhixia', 'clear', 'spring')
+      const cleanHabit = String(c.habitShift || '').replace(/^🌙\s*/, '')
+      const cleanBadge = String(c.badge || '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').trim()
       bodyEl.innerHTML =
-        '<div class="sr-row">' +
-          '<div class="sr-portrait">' + portrait + '</div>' +
+        '<div class="sr-letter-top">' +
+          '<div class="sr-portrait-frame">' +
+            '<div class="sr-portrait">' + portrait + '</div>' +
+            '<span class="sr-portrait-cap">' + esc(c.roomId ? (c.roomId + ' 室') : '17 号楼') + '</span>' +
+          '</div>' +
           '<div class="sr-main">' +
             '<div class="sr-badges">' +
-              '<span class="sr-award">' + esc(c.badge) + '</span>' +
-              (c.bonded ? '<span class="sr-bond-pill">💛 本局深羁绊</span>' : '') +
+              '<span class="sr-award">' + esc(cleanBadge) + '</span>' +
+              (c.bonded ? '<span class="sr-bond-pill">本局深羁绊</span>' : '') +
             '</div>' +
             '<div class="sr-who">' + esc(c.title) + '</div>' +
-            '<div class="sr-headline">' + esc(c.headline) + '</div>' +
+            '<h3 class="sr-headline">' + esc(c.headline) + '</h3>' +
+          '</div>' +
+          '<div class="sr-seal-stamp" aria-hidden="true">' +
+            '<b>' + esc(stamp.top) + '</b>' +
+            '<span>' + esc(stamp.bottom) + '</span>' +
           '</div>' +
         '</div>' +
         '<p class="sr-story">' + esc(c.story) + '</p>' +
-        '<div class="sr-habit">' + esc(c.habitShift) + '</div>'
+        '<div class="sr-habit">' +
+          '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13.5 11.2A5.8 5.8 0 0 1 6.8 4.5a5.8 5.8 0 1 0 6.7 6.7z"/></svg>' +
+          '<span>' + esc(cleanHabit) + '</span>' +
+        '</div>'
     }
 
     for (const tb of qsa(host, '[data-srtab]')) {
@@ -2839,15 +3114,15 @@ export class UI {
   showSpringReunionModal({ run, onClose } = {}) {
     const s = this._layer()
     s.innerHTML =
-      '<div class="panel glass wide">' +
+      '<div class="panel glass wide sr-modal-shell">' +
         '<div class="panel-top-nav">' +
           backBtnHtml('close-sr', '返回', '返回上一级页面') +
-          '<span class="kicker" style="margin:0;">SPRING EPILOGUE · 17号楼春日喜报剧场</span>' +
+          '<span class="sr-modal-subtag">17号楼春日喜报剧场</span>' +
         '</div>' +
-        '<h2 class="h2" style="margin:6px 0 4px;">🌸 半年后 · 好好睡觉的他们去哪儿了？</h2>' +
-        '<p class="lede small" style="margin-bottom:10px;">那个冬天放下焦虑、按时熄灯入眠的六间寝室，在次年樱花盛开时迎来了各自的新生。</p>' +
+        '<h2 class="sr-modal-title">半年后 · 好好睡觉的他们去哪儿了？</h2>' +
+        '<p class="sr-modal-lede">那个冬天放下焦虑、按时熄灯入眠的六间寝室，在次年樱花盛开时迎来了各自的新生。</p>' +
         '<div data-reunionmodalhost></div>' +
-        '<div class="dialog-actions" style="margin-top:12px;">' +
+        '<div class="dialog-actions" style="margin-top:14px;justify-content:flex-end;">' +
           '<button type="button" class="btn primary" data-act="close-sr">收下这份春光 · 返回校园</button>' +
         '</div>' +
       '</div>'

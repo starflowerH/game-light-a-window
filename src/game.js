@@ -605,7 +605,12 @@ export class Game {
       onView: id => this.changeView(id),
       onQualityMode: id => this.changeQualityMode(id),
       onArtStyle: id => this.changeArtStyle(id),
-      onSelectMode: id => { this.gameMode = id; this.records.preferredMode = id; saveRecords(this.records); this.showHub() },
+      onSelectMode: id => {
+        this.gameMode = id
+        this.records.preferredMode = id
+        saveRecords(this.records)
+        if (this.ui && this.ui.syncHubState) this.ui.syncHubState({ gameMode: id })
+      },
       onLaunchMode: id => this.launchGame(id),
       onReplayDialogue: () => this.replayDialogue(),
       onOpenSpringReunion: () => this.openSpringReunion(),
@@ -794,7 +799,7 @@ export class Game {
     if (this.scene.setArtStyle) this.scene.setArtStyle(this.artStyle)
     const label = this.artStyle === 'oil' ? '厚涂油画 · Kuwahara 大笔触团块已增强' : '清透绘本 · 细腻砖瓦与柔光墨线'
     this.ui.toast('🎨 渲染画风已切换', label)
-    if (this.state === 'hub') this.showHub()
+    if (this.state === 'hub' && this.ui.syncHubState) this.ui.syncHubState({ artStyle: this.artStyle })
   }
 
   async changeDorm(dormId) {
@@ -804,7 +809,9 @@ export class Game {
     saveRecords(this.records)
     this.ui.toast(`正在前往 ${dormDef(this.dormId).shortName}…`, '')
     await this.scene.switchDorm(this.dormId, false)
-    if (this.state === 'hub') this.showHub()
+    if (this.state === 'hub' && this.ui.syncHubState) {
+      this.ui.syncHubState({ dormId: this.dormId, dormMeta: dormDef(this.dormId) })
+    }
   }
 
   changeSeason(seasonId) {
@@ -813,7 +820,7 @@ export class Game {
     this.records.preferredSeason = seasonId
     saveRecords(this.records)
     this.scene.setSeason(seasonId)
-    if (this.state === 'hub') this.showHub()
+    if (this.state === 'hub' && this.ui.syncHubState) this.ui.syncHubState({ season: this.season })
   }
 
   changeWeather(weatherId) {
@@ -823,13 +830,13 @@ export class Game {
     saveRecords(this.records)
     this.scene.setWeatherFx(weatherId)
     if (this.audio) this.audio.setWeather(weatherId)
-    if (this.state === 'hub') this.showHub()
+    if (this.state === 'hub' && this.ui.syncHubState) this.ui.syncHubState({ weather: this.weather })
   }
 
   changeView(viewId) {
     this.viewId = CAMERA_VIEW_IDS.includes(viewId) ? viewId : 'stardew'
     this.scene.setCameraView(this.viewId, false)
-    if (this.state === 'hub') this.showHub()
+    if (this.state === 'hub' && this.ui.syncHubState) this.ui.syncHubState({ viewId: this.viewId })
   }
 
   changeQualityMode(modeId) {
@@ -840,7 +847,7 @@ export class Game {
     if (this.scene.setQualityMode) this.scene.setQualityMode(this.qualityMode)
     const label = this.qualityMode === 'ultra' ? '极致原画 · 已解锁 2.0x 超清' : this.qualityMode === 'eco' ? '极速畅玩 · 直出稳 60+ 帧' : '智能 60帧 · 自动满血优化'
     this.ui.toast('渲染画质已切换', label)
-    if (this.state === 'hub') this.showHub()
+    if (this.state === 'hub' && this.ui.syncHubState) this.ui.syncHubState({ qualityMode: this.qualityMode })
   }
 
   openNpcGallery(onClose) {
