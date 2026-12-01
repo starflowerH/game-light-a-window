@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { createPainterlyPass, setPainterlyStyle } from './painterly.js'
 import { CampusCritterSystem } from './campus-critters.js'
-import { CampusBotanicalSystem, CAMPUS_TREE_SPECS } from './campus-trees.js'
+import { CampusBotanicalSystem, CAMPUS_TREE_SPECS, DORM_FLANK_TREE_SPECS } from './campus-trees.js'
 import { createStardewTextureKit } from './textures-procedural.js'
 import { renderNpcPortraitSvg } from './npc-portraits.js'
 import { VfxPool } from './vfx-pool.js'
@@ -992,22 +992,26 @@ export class Scene {
 
   /**
    * Strip ONLY the old blocky tree-blob snow caps from Season_Snow_Merged_Mat_Snow_Cap
-   * so gazebo roofs & clocktower spires keep their snow while our new multi-branch winter trees render clean frost ridges.
+   * so roofs, balconies, gazebos & clocktower spires keep their snow while our new multi-branch winter trees render clean frost ridges.
    * @param {THREE.Mesh} mesh
+   * @param {Array<{ x: number, z: number }>} [treeSpecs]
+   * @param {number} [radius]
+   * @param {number} [minY]
+   * @param {number} [maxY]
    */
-  _stripTreeSnowCaps(mesh) {
+  _stripTreeSnowCaps(mesh, treeSpecs = CAMPUS_TREE_SPECS, radius = 52, minY = -95, maxY = 25) {
     const geom = mesh.geometry
-    if (!geom || !geom.attributes.position) return
+    if (!geom || !geom.attributes.position || !treeSpecs.length) return
     const pos = geom.attributes.position
     const idx = geom.index
     mesh.updateWorldMatrix(true, false)
     const m = mesh.matrixWorld
     const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3()
     const isTreeCap = (cx, cy, cz) => {
-      if (cy < -95 || cy > 20) return false
-      for (let i = 0; i < CAMPUS_TREE_SPECS.length; i++) {
-        const sp = CAMPUS_TREE_SPECS[i]
-        if (Math.hypot(cx - sp.x, cz - sp.z) < 52) return true
+      if (cy < minY || cy > maxY) return false
+      for (let i = 0; i < treeSpecs.length; i++) {
+        const sp = treeSpecs[i]
+        if (Math.hypot(cx - sp.x, cz - sp.z) < radius) return true
       }
       return false
     }
@@ -1022,6 +1026,45 @@ export class Scene {
         const cy = (vA.y + vB.y + vC.y) / 3
         const cz = (vA.z + vB.z + vC.z) / 3
         if (!isTreeCap(cx, cy, cz)) kept.push(a, b, c)
+      }
+      const nextGeo = geom.clone()
+      nextGeo.setIndex(kept)
+      mesh.geometry = nextGeo
+    }
+  }
+
+  /**
+   * Strip ONLY blocky flanking tree geometry around `treeSpecs` from merged dorm meshes,
+   * preserving small entrance flower planters and porch woodwork untouched.
+   * @param {THREE.Mesh} mesh
+   * @param {Array<{ x: number, z: number }>} treeSpecs
+   * @param {number} [radius]
+   */
+  _stripTreeGeometry(mesh, treeSpecs, radius = 74) {
+    const geom = mesh.geometry
+    if (!geom || !geom.attributes.position || !treeSpecs.length) return
+    const pos = geom.attributes.position
+    const idx = geom.index
+    mesh.updateWorldMatrix(true, false)
+    const m = mesh.matrixWorld
+    const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3()
+    const inTreeZone = (cx, cz) => {
+      for (let i = 0; i < treeSpecs.length; i++) {
+        const sp = treeSpecs[i]
+        if (Math.hypot(cx - sp.x, cz - sp.z) < radius) return true
+      }
+      return false
+    }
+    if (idx) {
+      const kept = []
+      for (let i = 0; i < idx.count; i += 3) {
+        const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2)
+        vA.fromBufferAttribute(pos, a).applyMatrix4(m)
+        vB.fromBufferAttribute(pos, b).applyMatrix4(m)
+        vC.fromBufferAttribute(pos, c).applyMatrix4(m)
+        const cx = (vA.x + vB.x + vC.x) / 3
+        const cz = (vA.z + vB.z + vC.z) / 3
+        if (!inTreeZone(cx, cz)) kept.push(a, b, c)
       }
       const nextGeo = geom.clone()
       nextGeo.setIndex(kept)
@@ -1109,11 +1152,25 @@ export class Scene {
 
     const glb = sceneSrc.clone(true)
     this._styleGlbHierarchy(glb, false)
+    const flankTrees = DORM_FLANK_TREE_SPECS[dormId] || []
     glb.traverse(o => {
+      const mesh = /** @type {THREE.Mesh} */ (o)
       if (o.name && o.name.startsWith('Season_Snow_')) o.userData.isDormSnow = true
       const m = /** @type {any} */ (o).material
       if (m && m.userData && m.userData.leafRole) m.userData.isDormLeaf = true
+      if (mesh.isMesh && flankTrees.length) {
+        if (
+          mesh.name === 'Static_Merged_Mat_Trunk' ||
+          mesh.name === 'Static_Merged_Mat_Leaf_Main' ||
+          mesh.name === 'Static_Merged_Mat_Leaf_Accent'
+        ) {
+          this._stripTreeGeometry(mesh, flankTrees, 74)
+        } else if (mesh.name === 'Season_Snow_Merged_Mat_Snow_Cap') {
+          this._stripTreeSnowCaps(mesh, flankTrees, 62, -90, 26)
+        }
+      }
     })
+    if (this.botanical) this.botanical.setDormStyle(dormId)
     this.dorm.add(glb)
 
     const gridIds = buildWindowIds(def.rows, def.cols)

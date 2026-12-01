@@ -26,6 +26,24 @@ export const CAMPUS_TREE_SPECS = [
   { x: 1007, z: -479, scale: 1.24, seed: 179, hero: false }
 ]
 
+/**
+ * Exact world positions of the tall deciduous flanking trees embedded inside individual dorm_*.glb files.
+ * Stripped from the GLBs on mount and replaced here with sculptural multi-branch seasonal trees.
+ */
+export const DORM_FLANK_TREE_SPECS = {
+  grad: [
+    { x: -274, z: 38, scale: 1.34, seed: 307, hero: true },
+    { x: 274, z: 38, scale: 1.38, seed: 313, hero: true }
+  ],
+  university: [],
+  highschool: [
+    { x: -259, z: 36, scale: 1.12, seed: 331, hero: true }
+  ],
+  staff: [
+    { x: 254, z: 29, scale: 1.14, seed: 347, hero: true }
+  ]
+}
+
 /** Deterministic PRNG so every tree's branching & foliage stays artistically balanced. */
 function mulberry32(seed) {
   let a = seed >>> 0
@@ -255,10 +273,22 @@ export class CampusBotanicalSystem {
 
     /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} */
     this._leafSlots = []
+    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} */
+    this._dormLeafSlots = []
     /** @type {Array<{ x: number, y: number, z: number, vx: number, vy: number, vz: number, rx: number, ry: number, rz: number, spinX: number, spinY: number, spinZ: number, phase: number, size: number, treeIdx: number, colorSlot: number }>} */
     this._fallingLeaves = []
     /** @type {Array<{ x: number, y: number, z: number, r: number }>} */
     this._canopyAnchors = []
+    /** @type {Array<{ x: number, y: number, z: number, r: number }>} */
+    this._dormCanopyAnchors = []
+
+    this._dormFlankGroup = new THREE.Group()
+    this._dormFlankGroup.name = 'DormFlankBotanicalTrees'
+    this.root.add(this._dormFlankGroup)
+    this._dormId = 'grad'
+    this._dormBranchMesh = null
+    this._dormFrostMesh = null
+    this._dormLeafMesh = null
 
     this._dummy = new THREE.Object3D()
     this._tmpColor = new THREE.Color()
@@ -266,19 +296,28 @@ export class CampusBotanicalSystem {
     this._buildTrees()
     this._buildFallingLeaves()
     this._buildGroundScatter()
+    this.setDormStyle('grad')
     this.setSeason(this.season)
   }
 
-  _buildTrees() {
+  /**
+   * Procedurally generate trunk, forked boughs, fine twigs, frost ridges & foliage cluster slots for a list of trees.
+   * @param {Array<{ x: number, z: number, scale: number, seed: number, hero: boolean }>} specs
+   */
+  _generateTreeGeometryData(specs) {
     /** @type {THREE.Matrix4[]} */
     const branchMatrices = []
     /** @type {THREE.Matrix4[]} */
     const frostMatrices = []
+    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} */
+    const leafSlots = []
+    /** @type {Array<{ x: number, y: number, z: number, r: number }>} */
+    const canopyAnchors = []
     const mat4 = new THREE.Matrix4()
     const up = new THREE.Vector3(0, 1, 0)
 
-    for (let ti = 0; ti < CAMPUS_TREE_SPECS.length; ti++) {
-      const spec = CAMPUS_TREE_SPECS[ti]
+    for (let ti = 0; ti < specs.length; ti++) {
+      const spec = specs[ti]
       const rand = mulberry32(spec.seed * 7919)
       const s = spec.scale
       const base = new THREE.Vector3(spec.x, BASE_Y - 1, spec.z)
@@ -303,7 +342,7 @@ export class CampusBotanicalSystem {
       makeBranchMatrix(trunkMid, trunkTop, 4.1 * s, mat4)
       branchMatrices.push(mat4.clone())
 
-      this._canopyAnchors.push({ x: trunkTop.x, y: trunkTop.y + 34 * s, z: trunkTop.z, r: 46 * s })
+      canopyAnchors.push({ x: trunkTop.x, y: trunkTop.y + 34 * s, z: trunkTop.z, r: 46 * s })
 
       // 3. Primary boughs (4 for hero trees, 3 for background grove)
       const boughCount = spec.hero ? 4 : 3
@@ -376,7 +415,7 @@ export class CampusBotanicalSystem {
               rand() * Math.PI * 2,
               (rand() - 0.5) * 0.5
             ))
-            this._leafSlots.push({
+            leafSlots.push({
               basePos: cPos,
               baseQuat: q,
               baseScale: (0.76 + rand() * 0.54) * s,
@@ -403,7 +442,7 @@ export class CampusBotanicalSystem {
           rand() * Math.PI * 2,
           (rand() - 0.5) * 0.4
         ))
-        this._leafSlots.push({
+        leafSlots.push({
           basePos: cPos,
           baseQuat: q,
           baseScale: (0.85 + rand() * 0.55) * s,
@@ -414,42 +453,50 @@ export class CampusBotanicalSystem {
       }
     }
 
-    // Shared tapered bark cylinder InstancedMesh
-    const cylGeo = new THREE.CylinderGeometry(0.68, 1.0, 1.0, 7, 1)
-    const barkMat = new THREE.MeshStandardMaterial({
-      color: 0x5c4639,
+    return { branchMatrices, frostMatrices, leafSlots, canopyAnchors }
+  }
+
+  _buildTrees() {
+    const data = this._generateTreeGeometryData(CAMPUS_TREE_SPECS)
+    this._leafSlots = data.leafSlots
+    this._canopyAnchors = data.canopyAnchors
+
+    // Shared tapered bark cylinder geometry & material
+    this._cylGeo = new THREE.CylinderGeometry(0.68, 1.0, 1.0, 7, 1)
+    this._barkMat = new THREE.MeshStandardMaterial({
+      color: 0x685042,
       map: this._barkTex,
-      roughness: 0.92,
+      roughness: 0.90,
       metalness: 0.02
     })
-    this._injectBranchWind(barkMat, 0.28)
-    this.branchMesh = new THREE.InstancedMesh(cylGeo, barkMat, branchMatrices.length)
+    this._injectBranchWind(this._barkMat, 0.28)
+    this.branchMesh = new THREE.InstancedMesh(this._cylGeo, this._barkMat, data.branchMatrices.length)
     this.branchMesh.castShadow = true
     this.branchMesh.receiveShadow = true
-    for (let i = 0; i < branchMatrices.length; i++) {
-      this.branchMesh.setMatrixAt(i, branchMatrices[i])
+    for (let i = 0; i < data.branchMatrices.length; i++) {
+      this.branchMesh.setMatrixAt(i, data.branchMatrices[i])
     }
     this.branchMesh.instanceMatrix.needsUpdate = true
     this.root.add(this.branchMesh)
 
-    // Snow/rime frost ridge InstancedMesh resting on top of bare limbs
-    const frostGeo = new THREE.CylinderGeometry(0.55, 0.85, 0.96, 5, 1)
-    const frostMat = new THREE.MeshStandardMaterial({
-      color: 0xd4e2f4,
-      roughness: 0.92,
+    // Snow/rime frost ridge geometry & material resting on top of bare limbs
+    this._frostGeo = new THREE.CylinderGeometry(0.55, 0.85, 0.96, 5, 1)
+    this._frostMat = new THREE.MeshStandardMaterial({
+      color: 0xdbe8f8,
+      roughness: 0.90,
       metalness: 0.02
     })
-    this._injectBranchWind(frostMat, 0.28)
-    this.frostMesh = new THREE.InstancedMesh(frostGeo, frostMat, frostMatrices.length)
-    for (let i = 0; i < frostMatrices.length; i++) {
-      this.frostMesh.setMatrixAt(i, frostMatrices[i])
+    this._injectBranchWind(this._frostMat, 0.28)
+    this.frostMesh = new THREE.InstancedMesh(this._frostGeo, this._frostMat, data.frostMatrices.length)
+    for (let i = 0; i < data.frostMatrices.length; i++) {
+      this.frostMesh.setMatrixAt(i, data.frostMatrices[i])
     }
     this.frostMesh.instanceMatrix.needsUpdate = true
     this.frostMesh.visible = false
     this.root.add(this.frostMesh)
 
     // Wind-swaying layered foliage clusters InstancedMesh
-    const tuftGeo = createLeafTuftGeometry()
+    this._tuftGeo = createLeafTuftGeometry()
     this.leafMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: this._leafTex,
@@ -459,10 +506,55 @@ export class CampusBotanicalSystem {
       metalness: 0.0
     })
     this._injectFoliageWind(this.leafMat)
-    this.leafMesh = new THREE.InstancedMesh(tuftGeo, this.leafMat, this._leafSlots.length)
+    this.leafMesh = new THREE.InstancedMesh(this._tuftGeo, this.leafMat, this._leafSlots.length)
     this.leafMesh.castShadow = true
     this.leafMesh.receiveShadow = true
     this.root.add(this.leafMesh)
+  }
+
+  /** Swap fine multi-branch flanking trees matching the active dormitory building. @param {string} dormId */
+  setDormStyle(dormId) {
+    this._dormId = dormId || 'grad'
+    // Clear previous dorm-flank meshes (geometries & materials are shared, so just remove from group)
+    while (this._dormFlankGroup.children.length > 0) {
+      this._dormFlankGroup.remove(this._dormFlankGroup.children[0])
+    }
+    this._dormBranchMesh = null
+    this._dormFrostMesh = null
+    this._dormLeafMesh = null
+    this._dormLeafSlots = []
+    this._dormCanopyAnchors = []
+
+    const specs = DORM_FLANK_TREE_SPECS[this._dormId] || []
+    if (!specs.length) return
+
+    const data = this._generateTreeGeometryData(specs)
+    this._dormLeafSlots = data.leafSlots
+    this._dormCanopyAnchors = data.canopyAnchors
+
+    this._dormBranchMesh = new THREE.InstancedMesh(this._cylGeo, this._barkMat, data.branchMatrices.length)
+    this._dormBranchMesh.castShadow = true
+    this._dormBranchMesh.receiveShadow = true
+    for (let i = 0; i < data.branchMatrices.length; i++) {
+      this._dormBranchMesh.setMatrixAt(i, data.branchMatrices[i])
+    }
+    this._dormBranchMesh.instanceMatrix.needsUpdate = true
+    this._dormFlankGroup.add(this._dormBranchMesh)
+
+    this._dormFrostMesh = new THREE.InstancedMesh(this._frostGeo, this._frostMat, data.frostMatrices.length)
+    for (let i = 0; i < data.frostMatrices.length; i++) {
+      this._dormFrostMesh.setMatrixAt(i, data.frostMatrices[i])
+    }
+    this._dormFrostMesh.instanceMatrix.needsUpdate = true
+    this._dormFrostMesh.visible = this.season === 'winter' || this.weather === 'snow'
+    this._dormFlankGroup.add(this._dormFrostMesh)
+
+    this._dormLeafMesh = new THREE.InstancedMesh(this._tuftGeo, this.leafMat, this._dormLeafSlots.length)
+    this._dormLeafMesh.castShadow = true
+    this._dormLeafMesh.receiveShadow = true
+    this._dormFlankGroup.add(this._dormLeafMesh)
+
+    this._applySeasonToLeafSet(this._dormLeafMesh, this._dormLeafSlots, SEASON_PALETTES[this.season] || SEASON_PALETTES.autumn)
   }
 
   _injectBranchWind(mat, amp = 0.28) {
@@ -596,18 +688,19 @@ export class CampusBotanicalSystem {
     this.root.add(this.scatterMesh)
   }
 
-  /** @param {string} seasonId */
-  setSeason(seasonId) {
-    this.season = SEASON_PALETTES[seasonId] ? seasonId : 'autumn'
-    const pal = SEASON_PALETTES[this.season]
-    this._rimColU.value.setHex(pal.rim)
-
-    // Update foliage density (true bare withered winter trees!) & per-cluster color palette
-    for (let i = 0; i < this._leafSlots.length; i++) {
-      const slot = this._leafSlots[i]
+  /**
+   * Apply seasonal leaf scale (true bare winter trees!) and per-cluster color palette to a foliage InstancedMesh.
+   * @param {THREE.InstancedMesh | null} mesh
+   * @param {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} slots
+   * @param {typeof SEASON_PALETTES.autumn} pal
+   */
+  _applySeasonToLeafSet(mesh, slots, pal) {
+    if (!mesh || !slots.length) return
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i]
       let sc = slot.baseScale
       if (this.season === 'winter') {
-        sc = slot.winterKeep ? slot.baseScale * 0.44 : 0.0001
+        sc = slot.winterKeep ? slot.baseScale * 0.42 : 0.0001
       } else if (this.season === 'autumn') {
         sc = slot.baseScale * 0.96
       }
@@ -615,14 +708,24 @@ export class CampusBotanicalSystem {
       this._dummy.quaternion.copy(slot.baseQuat)
       this._dummy.scale.setScalar(sc)
       this._dummy.updateMatrix()
-      this.leafMesh.setMatrixAt(i, this._dummy.matrix)
+      mesh.setMatrixAt(i, this._dummy.matrix)
 
       const hex = pal.main[slot.colorSlot % pal.main.length]
       this._tmpColor.setHex(hex)
-      this.leafMesh.setColorAt(i, this._tmpColor)
+      mesh.setColorAt(i, this._tmpColor)
     }
-    this.leafMesh.instanceMatrix.needsUpdate = true
-    if (this.leafMesh.instanceColor) this.leafMesh.instanceColor.needsUpdate = true
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }
+
+  /** @param {string} seasonId */
+  setSeason(seasonId) {
+    this.season = SEASON_PALETTES[seasonId] ? seasonId : 'autumn'
+    const pal = SEASON_PALETTES[this.season]
+    this._rimColU.value.setHex(pal.rim)
+
+    this._applySeasonToLeafSet(this.leafMesh, this._leafSlots, pal)
+    this._applySeasonToLeafSet(this._dormLeafMesh, this._dormLeafSlots, pal)
 
     // Color falling leaves for current season
     for (let i = 0; i < this._fallingLeaves.length; i++) {
@@ -653,9 +756,9 @@ export class CampusBotanicalSystem {
   }
 
   _syncFrost() {
-    if (this.frostMesh) {
-      this.frostMesh.visible = this.season === 'winter' || this.weather === 'snow'
-    }
+    const showFrost = this.season === 'winter' || this.weather === 'snow'
+    if (this.frostMesh) this.frostMesh.visible = showFrost
+    if (this._dormFrostMesh) this._dormFrostMesh.visible = showFrost
   }
 
   /** @param {number} t @param {number} dt @param {number} windStrength */
@@ -667,6 +770,7 @@ export class CampusBotanicalSystem {
     const windBoost = this.weather === 'wind' ? 1.0 : 0.0
     const activeRatio = Math.min(1, pal.fallRate + windBoost * 0.55)
     const activeCount = Math.round(this._fallingLeaves.length * activeRatio)
+    const flankAnchors = this._dormCanopyAnchors
 
     for (let i = 0; i < this._fallingLeaves.length; i++) {
       const fl = this._fallingLeaves[i]
@@ -688,7 +792,10 @@ export class CampusBotanicalSystem {
       fl.rz += fl.spinZ * dt
 
       if (fl.y < BASE_Y + 2) {
-        const anc = this._canopyAnchors[fl.treeIdx] || { x: -372, y: -100, z: 115, r: 44 }
+        const useFlank = flankAnchors.length > 0 && (i % 3 === 0)
+        const anc = useFlank
+          ? flankAnchors[i % flankAnchors.length]
+          : (this._canopyAnchors[fl.treeIdx] || { x: -372, y: -100, z: 115, r: 44 })
         const a = (t * 2.1 + i * 1.37) % (Math.PI * 2)
         const rr = ((i * 37) % 100) / 100 * anc.r
         fl.x = anc.x + Math.cos(a) * rr
@@ -706,9 +813,12 @@ export class CampusBotanicalSystem {
   }
 
   dispose() {
-    if (this.branchMesh) { this.branchMesh.geometry.dispose(); /** @type {any} */ (this.branchMesh.material).dispose() }
-    if (this.frostMesh) { this.frostMesh.geometry.dispose(); /** @type {any} */ (this.frostMesh.material).dispose() }
-    if (this.leafMesh) { this.leafMesh.geometry.dispose(); this.leafMat.dispose() }
+    if (this._cylGeo) this._cylGeo.dispose()
+    if (this._barkMat) this._barkMat.dispose()
+    if (this._frostGeo) this._frostGeo.dispose()
+    if (this._frostMat) this._frostMat.dispose()
+    if (this._tuftGeo) this._tuftGeo.dispose()
+    if (this.leafMat) this.leafMat.dispose()
     if (this.fallMesh) { this.fallMesh.geometry.dispose(); /** @type {any} */ (this.fallMesh.material).dispose() }
     if (this.scatterMesh) { this.scatterMesh.geometry.dispose(); this.scatterMat.dispose() }
     if (this._barkTex) this._barkTex.dispose()

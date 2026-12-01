@@ -7,7 +7,7 @@ import {
   CampusCritterSystem,
   renderCatPortraitSvg
 } from '../src/campus-critters.js'
-import { CAMPUS_TREE_SPECS } from '../src/campus-trees.js'
+import { CAMPUS_TREE_SPECS, DORM_FLANK_TREE_SPECS } from '../src/campus-trees.js'
 import { RANDOM_EVENTS } from '../src/random-events.js'
 import { loadRecords } from '../src/records.js'
 import { renderNationalEmblemSvg } from '../src/music-dial.js'
@@ -20,6 +20,10 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     expect(COUPLE_BENCH_INFO.inscription).toBe('寒风凄微，庚子年冬，临别依依')
     expect(COUPLE_BENCH_INFO.lines).toHaveLength(5)
     expect(CAMPUS_TREE_SPECS).toHaveLength(14)
+    expect(DORM_FLANK_TREE_SPECS.grad).toHaveLength(2)
+    expect(DORM_FLANK_TREE_SPECS.highschool).toHaveLength(1)
+    expect(DORM_FLANK_TREE_SPECS.staff).toHaveLength(1)
+    expect(DORM_FLANK_TREE_SPECS.university).toHaveLength(0)
     for (const c of CAMPUS_CATS) {
       const svg = renderCatPortraitSvg(c.id)
       expect(svg).toContain('<svg')
