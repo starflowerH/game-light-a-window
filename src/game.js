@@ -8,6 +8,7 @@
 //   - Random Events, Visible AI Agents & Rank-Aware Settlement + Postcard
 
 import { PALETTES } from './scene.js'
+import { COUPLE_BENCH_INFO } from './campus-critters.js'
 import { TutorialStateMachine, TUTORIAL_STATES } from './tutorial.js'
 import { DifficultyDirector } from './difficulty.js'
 import { CrisisManager } from './crisis.js'
@@ -87,7 +88,11 @@ export class Game {
     this.gameMode = this.records.preferredMode || 'memory_sequence'
     this.qualityMode = this.records.preferredQuality || 'auto'
     this.artStyle = this.records.preferredArtStyle || 'stardew'
+    this.moonlight = typeof this.records.preferredMoonlight === 'number' ? this.records.preferredMoonlight : 0.5
     this._dialogueBuff = null
+    this._ambientRaf = 0
+    this._lastAmbientMs = 0
+    this._pedQuoteIdx = new Map()
 
     // v3 story run state
     this.moodToken = 'lamp'
@@ -214,8 +219,51 @@ export class Game {
     }, 3600)
   }
 
+  _stopAmbientBubbles() {
+    if (this._ambientRaf) {
+      cancelAnimationFrame(this._ambientRaf)
+      this._ambientRaf = 0
+    }
+    if (this.ui && this.ui.clearAmbientBubbles) this.ui.clearAmbientBubbles()
+  }
+
+  _startAmbientBubbles() {
+    this._stopAmbientBubbles()
+    const loop = () => {
+      if (this.state !== 'hub' && this.state !== 'title') {
+        this._stopAmbientBubbles()
+        return
+      }
+      const now = performance.now()
+      if (now - this._lastAmbientMs >= 48) {
+        this._lastAmbientMs = now
+        const hasModal = typeof document !== 'undefined' && (
+          document.querySelector('.screen:not(.title-screen)') ||
+          document.getElementById('lo-guide-modal')
+        )
+        if (hasModal) {
+          if (this.ui && this.ui.clearAmbientBubbles) this.ui.clearAmbientBubbles()
+        } else if (this.scene && this.scene.critters && this.scene.critters.getAmbientBubbles && this.scene.worldToScreen) {
+          const tSec = (now - (this.scene._t0 || now)) / 1000
+          const raw = this.scene.critters.getAmbientBubbles(tSec)
+          const projected = []
+          for (const item of raw) {
+            const pt = this.scene.worldToScreen(item.worldPos)
+            if (pt) projected.push({ ...item, x: pt.x, y: pt.y })
+          }
+          if (this.ui && this.ui.syncAmbientBubbles) {
+            this.ui.syncAmbientBubbles(projected, () => this.openCouplePosterModal())
+          }
+        }
+      }
+      this._ambientRaf = requestAnimationFrame(loop)
+    }
+    this._ambientRaf = requestAnimationFrame(loop)
+  }
+
   _clearMinigame() {
     this._stopHubLife()
+    this._stopAmbientBubbles()
     for (const id of this._mgTimers) clearTimeout(id)
     this._mgTimers.clear()
     cancelAnimationFrame(this._raf)
@@ -270,6 +318,7 @@ export class Game {
     ])
     if (this.scene.setQualityMode) this.scene.setQualityMode(this.qualityMode)
     if (this.scene.setArtStyle) this.scene.setArtStyle(this.artStyle)
+    if (this.scene.setMoonlight) this.scene.setMoonlight(this.moonlight)
     this.scene.setSeason(this.season)
     this.scene.setWeatherFx(this.weather)
     if (this.dormId !== this.scene.dormId) await this.scene.switchDorm(this.dormId, true)
@@ -448,6 +497,8 @@ export class Game {
       stats: this.community.stats,
       keyStatus: getUserApiKeyStatus(),
       aiSource: this.aiSource,
+      moonlight: this.moonlight,
+      onMoonlight: v => this.changeMoonlight(v),
       nickname: this.nickname,
       bgmState: this.getBgmState(),
       onBgmSelect: id => this.setBgmTrack(id),
@@ -468,10 +519,12 @@ export class Game {
       })
     })
     this._scheduleMusicCoach()
+    this._startAmbientBubbles()
   }
 
   async enterCampus() {
     this._clearMusicCoachTimer()
+    this._stopAmbientBubbles()
     if (this.ui) this.ui.hideMusicCoach()
     if (this.audio) this.audio.unlock()
     if (this.records && this.records.seenOpening) {
@@ -590,6 +643,7 @@ export class Game {
       viewId: this.viewId,
       qualityMode: this.qualityMode,
       artStyle: this.artStyle,
+      moonlight: this.moonlight,
       dialogueBuff: this._dialogueBuff,
       gameMode: this.gameMode,
       aiSource: this.aiSource,
@@ -605,6 +659,8 @@ export class Game {
       onView: id => this.changeView(id),
       onQualityMode: id => this.changeQualityMode(id),
       onArtStyle: id => this.changeArtStyle(id),
+      onMoonlight: v => this.changeMoonlight(v),
+      onOpenCouplePoster: () => this.openCouplePosterModal(),
       onSelectMode: id => {
         this.gameMode = id
         this.records.preferredMode = id
@@ -634,6 +690,7 @@ export class Game {
       onTitle: () => this.showTitle()
     })
     this._scheduleMusicCoach()
+    this._startAmbientBubbles()
   }
 
   stopScenicTour() {
@@ -860,10 +917,47 @@ export class Game {
     })
   }
 
-  /** Handle direct 3D clicks on campus cats and strolling winter pedestrians. */
+  changeMoonlight(level) {
+    const v = Math.max(0, Math.min(1, Number.isFinite(Number(level)) ? Number(level) : 0.5))
+    this.moonlight = Math.round(v * 100) / 100
+    this.records.preferredMoonlight = this.moonlight
+    saveRecords(this.records)
+    if (this.scene && this.scene.setMoonlight) this.scene.setMoonlight(this.moonlight)
+    if (this.ui && this.ui.syncMoonlight) this.ui.syncMoonlight(this.moonlight)
+  }
+
+  /** Open the exclusive keepsake oil-wash poster & story modal for Jasper & Cynthia. */
+  openCouplePosterModal() {
+    if (this.audio) {
+      this.audio.unlock()
+      if (this.audio.cue) this.audio.cue(5)
+    }
+    this.stopScenicTour()
+    this._stopAmbientBubbles()
+    const prevState = this.state
+    if (this.scene && this.scene.vfx && this.scene.critters && this.scene.critters.couple) {
+      this.scene.vfx.emitBurst(this.scene.critters.couple.anchorWorld, 0xffe0aa, 16, 1)
+    }
+    this.ui.hideAll()
+    this.ui.showCouplePosterModal({
+      info: COUPLE_BENCH_INFO,
+      onClose: () => {
+        if (prevState === 'title') this.showTitle()
+        else if (prevState === 'hub') this.showHub()
+        else this.ui.hideAll()
+      }
+    })
+  }
+
+  /** Handle direct 3D clicks on campus cats, entrance bench couple, and strolling winter pedestrians. */
   onCritterTap(hit) {
     if (!hit) return
     if (this.audio) this.audio.unlock()
+    if (hit.kind === 'couple') {
+      if (this.state === 'night' || this.state === 'minigame') return
+      this.openCouplePosterModal()
+      return
+    }
     if (hit.kind === 'cat') {
       this.openCatModal(hit.id)
       return
@@ -872,7 +966,11 @@ export class Game {
       const info = this.scene.critters.getPedestrianInfo(hit.id)
       if (info) {
         if (this.audio && this.audio.cue) this.audio.cue(4)
-        this.ui.toast(`🚶 ${info.name}`, info.quote)
+        const lines = Array.isArray(info.lines) && info.lines.length ? info.lines : [info.quote]
+        const curIdx = this._pedQuoteIdx.get(info.id) || 0
+        const msg = lines[curIdx % lines.length]
+        this._pedQuoteIdx.set(info.id, curIdx + 1)
+        this.ui.toast(`🚶 ${info.name}`, `「${msg}」`)
       }
     }
   }

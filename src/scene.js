@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { createPainterlyPass, setPainterlyStyle } from './painterly.js'
 import { CampusCritterSystem } from './campus-critters.js'
+import { CampusBotanicalSystem, CAMPUS_TREE_SPECS } from './campus-trees.js'
 import { createStardewTextureKit } from './textures-procedural.js'
 import { renderNpcPortraitSvg } from './npc-portraits.js'
 import { VfxPool } from './vfx-pool.js'
@@ -595,6 +596,9 @@ export class Scene {
     this._leafRimColorUniform = { value: new THREE.Color(0xffb347) }
     this._waterSkyUniform = { value: new THREE.Color(0x6a86c4) }
     this._waterWarmUniform = { value: new THREE.Color(0xffc06a) }
+    this.moonlightLevel = 0.5
+    this._moonLiftUniform = { value: 0.5 }
+    this._moonBaseExposure = 1.04
     this._roofCatTail = null
     this._cutscene = null
     this._resonance = null
@@ -705,12 +709,14 @@ export class Scene {
     this._buildComposer()
 
     this.vfx = new VfxPool(this.scene, { max: 1024 })
+    this.botanical = new CampusBotanicalSystem(this.scene)
     this.critters = new CampusCritterSystem(this.scene, { vfx: this.vfx })
     this.roofCat = this.critters.getRooftopCatGroup()
 
     this.applyTheme('warm_blue', true)
     this.setSeason(this.season)
     this.setWeatherFx(this.weather)
+    this.setMoonlight(this.moonlightLevel)
     this.setCameraView(this.cameraView, true)
     this._resize()
     this._onResize = () => {
@@ -890,22 +896,23 @@ export class Scene {
 
   /** @param {THREE.Material} mat */
   _injectArchAoShader(mat) {
-    mat.customProgramCacheKey = () => 'stardew_arch_ao_v1'
+    mat.customProgramCacheKey = () => 'stardew_arch_ao_v2'
     mat.onBeforeCompile = shader => {
+      shader.uniforms.uMoonLift = this._moonLiftUniform
       shader.vertexShader = 'varying vec3 vArchWorldPos;\n' + shader.vertexShader
       shader.vertexShader = shader.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nvArchWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n'
       )
-      shader.fragmentShader = 'varying vec3 vArchWorldPos;\n' + shader.fragmentShader
+      shader.fragmentShader = 'uniform float uMoonLift;\nvarying vec3 vArchWorldPos;\n' + shader.fragmentShader
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         '#include <opaque_fragment>\n' +
-        'float groundAo = 0.75 + 0.25 * smoothstep(-212.0, -148.0, vArchWorldPos.y);\n' +
+        'float groundAo = 0.76 + 0.24 * smoothstep(-212.0, -148.0, vArchWorldPos.y);\n' +
         'float roofLift = smoothstep(-40.0, 210.0, vArchWorldPos.y);\n' +
         'float upDot = clamp(normalize(vNormal).y, 0.0, 1.0);\n' +
         'gl_FragColor.rgb *= groundAo;\n' +
-        'gl_FragColor.rgb += vec3(0.16, 0.22, 0.36) * roofLift * upDot * 0.14;\n'
+        'gl_FragColor.rgb += vec3(0.18, 0.25, 0.42) * roofLift * upDot * (0.08 + uMoonLift * 0.22);\n'
       )
     }
   }
@@ -983,6 +990,45 @@ export class Scene {
     }
   }
 
+  /**
+   * Strip ONLY the old blocky tree-blob snow caps from Season_Snow_Merged_Mat_Snow_Cap
+   * so gazebo roofs & clocktower spires keep their snow while our new multi-branch winter trees render clean frost ridges.
+   * @param {THREE.Mesh} mesh
+   */
+  _stripTreeSnowCaps(mesh) {
+    const geom = mesh.geometry
+    if (!geom || !geom.attributes.position) return
+    const pos = geom.attributes.position
+    const idx = geom.index
+    mesh.updateWorldMatrix(true, false)
+    const m = mesh.matrixWorld
+    const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3()
+    const isTreeCap = (cx, cy, cz) => {
+      if (cy < -95 || cy > 20) return false
+      for (let i = 0; i < CAMPUS_TREE_SPECS.length; i++) {
+        const sp = CAMPUS_TREE_SPECS[i]
+        if (Math.hypot(cx - sp.x, cz - sp.z) < 52) return true
+      }
+      return false
+    }
+    if (idx) {
+      const kept = []
+      for (let i = 0; i < idx.count; i += 3) {
+        const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2)
+        vA.fromBufferAttribute(pos, a).applyMatrix4(m)
+        vB.fromBufferAttribute(pos, b).applyMatrix4(m)
+        vC.fromBufferAttribute(pos, c).applyMatrix4(m)
+        const cx = (vA.x + vB.x + vC.x) / 3
+        const cy = (vA.y + vB.y + vC.y) / 3
+        const cz = (vA.z + vB.z + vC.z) / 3
+        if (!isTreeCap(cx, cy, cz)) kept.push(a, b, c)
+      }
+      const nextGeo = geom.clone()
+      nextGeo.setIndex(kept)
+      mesh.geometry = nextGeo
+    }
+  }
+
   /** @param {THREE.Object3D} sceneClone */
   _mountGroundsGlb(sceneClone) {
     this._clearGroup(this.groundsGroup)
@@ -990,6 +1036,21 @@ export class Scene {
     this._grassMaterials = []
     this.groundsRoot = sceneClone.clone(true)
     this._styleGlbHierarchy(this.groundsRoot, true)
+    // Replace old merged blocky deciduous tree blobs with our fine multi-branch CampusBotanicalSystem
+    this.groundsRoot.traverse(obj => {
+      const mesh = /** @type {THREE.Mesh} */ (obj)
+      if (!mesh.isMesh) return
+      if (
+        mesh.name === 'Static_Merged_Mat_Trunk' ||
+        mesh.name === 'Static_Merged_Mat_Leaf_Main' ||
+        mesh.name === 'Static_Merged_Mat_Leaf_Accent'
+      ) {
+        mesh.visible = false
+        mesh.castShadow = false
+      } else if (mesh.name === 'Season_Snow_Merged_Mat_Snow_Cap') {
+        this._stripTreeSnowCaps(mesh)
+      }
+    })
     this.groundsGroup.add(this.groundsRoot)
     this._syncGrassTint()
     // Add crisp additive glow halos over the 4 foreground boulevard lamps + garden pavilion & bridge lanterns
@@ -1897,10 +1958,15 @@ export class Scene {
   _buildSky() {
     this.skyMat = new THREE.ShaderMaterial({
       depthWrite: false, side: THREE.BackSide,
-      uniforms: { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, bot: { value: new THREE.Color() } },
+      uniforms: {
+        top: { value: new THREE.Color() },
+        mid: { value: new THREE.Color() },
+        bot: { value: new THREE.Color() },
+        uMoonLift: this._moonLiftUniform
+      },
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader:
-        'varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 bot;\n' +
+        'varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform float uMoonLift;\n' +
         'float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
         'float n2(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);\n' +
         '  return mix(mix(h2(i),h2(i+vec2(1.0,0.0)),u.x), mix(h2(i+vec2(0.0,1.0)),h2(i+vec2(1.0,1.0)),u.x), u.y); }\n' +
@@ -1913,6 +1979,8 @@ export class Scene {
         '  c += mix(vec3(0.14, 0.20, 0.38), vec3(0.26, 0.22, 0.42), neb) * milky * 0.32;\n' +
         '  float horiz = exp(-abs(h - 0.02) * 14.0);\n' +
         '  c += mix(mid, vec3(0.55, 0.42, 0.34), 0.35) * horiz * 0.16;\n' +
+        '  float moonGain = 0.80 + uMoonLift * 0.52;\n' +
+        '  c = c * moonGain + vec3(0.035, 0.055, 0.105) * max(0.0, uMoonLift - 0.35) * (0.45 + 0.55 * smoothstep(-0.1, 0.6, h));\n' +
         '  gl_FragColor = vec4(c, 1.0);\n' +
         '}'
     })
@@ -1961,6 +2029,7 @@ export class Scene {
     }))
     crisp.scale.setScalar(68)
     crisp.position.z = 2
+    this.moonCrisp = crisp
     this.moonGroup.add(crisp)
     this.moonGroup.position.set(430, 340, -900)
     this.scene.add(this.moonGroup)
@@ -2391,10 +2460,70 @@ export class Scene {
     this._refreshNpcSprite()
   }
 
+  /**
+   * Adjust global nocturnal moonlight & comfortable night luminance range (0.0 = deep midnight .. 1.0 = bright silver full moon).
+   * Never washes out into daytime; preserves warm lantern/window contrast across the whole curve.
+   * @param {number} level
+   */
+  setMoonlight(level = 0.5) {
+    const t = Math.max(0, Math.min(1, Number.isFinite(Number(level)) ? Number(level) : 0.5))
+    this.moonlightLevel = t
+    this._moonLiftUniform.value = t
+    this._moonBaseExposure = 0.84 + t * 0.44
+
+    if (this.moonLight) {
+      this.moonLight.intensity = 0.58 + t * 1.32
+      this.moonLight.color.setHex(0x96b2e8).lerp(new THREE.Color(0xeaf2ff), t)
+    }
+    if (this.amb) {
+      this.amb.intensity = 0.30 + t * 0.60
+    }
+    if (this.hemi) {
+      this.hemi.intensity = 0.42 + t * 0.78
+    }
+    if (this.fillLight) {
+      this.fillLight.intensity = 0.18 + t * 0.40
+    }
+    if (this.scene) {
+      this.scene.environmentIntensity = 0.10 + t * 0.24
+    }
+    if (this.moonSprite) {
+      this.moonSprite.scale.setScalar(116 + t * 116)
+      this.moonSprite.material.opacity = 0.58 + t * 0.42
+    }
+    if (this.moonCrisp) {
+      this.moonCrisp.scale.setScalar(50 + t * 44)
+      this.moonCrisp.material.opacity = 0.64 + t * 0.36
+    }
+    if (this.starMat && this.starMat.uniforms && this.starMat.uniforms.opacity) {
+      this.starMat.uniforms.opacity.value = 1.0 - t * 0.24
+    }
+    if (this.botanical) {
+      this.botanical.setMoonlight(t)
+    }
+  }
+
+  getMoonlight() {
+    return this.moonlightLevel
+  }
+
+  /** Project a 3D world point to 2D viewport pixel coordinates (or null if behind camera). @param {THREE.Vector3} worldPos */
+  worldToScreen(worldPos) {
+    if (!worldPos || !this.camera) return null
+    const v = this._tmpProj.copy(worldPos).project(this.camera)
+    if (v.z > 1 || v.z < -1) return null
+    const r = this._getRect()
+    return {
+      x: (v.x * 0.5 + 0.5) * r.width + r.left,
+      y: (-v.y * 0.5 + 0.5) * r.height + r.top
+    }
+  }
+
   /** @param {string} seasonId */
   setSeason(seasonId) {
     const def = seasonDef(seasonId)
     this.season = def.id
+    if (this.botanical) this.botanical.setSeason(def.id)
     const mainCol = new THREE.Color(def.leafMain)
     const accCol = new THREE.Color(def.leafAccent)
     for (const mat of this._leafMaterials) {
@@ -2821,7 +2950,7 @@ export class Scene {
     if (this.doorGlow) this.doorGlow.material.opacity = 0.05 + p * 0.22
     if (this.doorLight) this.doorLight.intensity = 14 + p * 34
     this.bloom.strength = 0.45 + p * 0.17
-    this.renderer.toneMappingExposure = 1.18 + p * 0.10
+    this.renderer.toneMappingExposure = (this._moonBaseExposure || 1.04) + p * 0.12
     if (this.painterly) this.painterly.material.uniforms.uExposure.value = this.renderer.toneMappingExposure
     this._syncSpillDecals()
   }
@@ -3100,6 +3229,7 @@ export class Scene {
 
     this._syncSnowVisibility()
     this._syncGrassTint()
+    if (this.botanical) this.botanical.setWeather(this.weather)
     this._refreshNpcSprite()
   }
 
@@ -3342,7 +3472,7 @@ export class Scene {
     }
     const pLit = litWins / totalWins
     const targetBloom = 0.20 + 0.14 * pLit
-    const targetExposure = 0.94 + 0.12 * pLit
+    const targetExposure = (this._moonBaseExposure || 1.04) + 0.12 * pLit
     if (this.bloom && this.bloom.enabled) {
       this.bloom.strength += (targetBloom - this.bloom.strength) * Math.min(1, dt * 2.5)
     }
@@ -3354,6 +3484,9 @@ export class Scene {
     }
     if (this.puddleUniforms) {
       this.puddleUniforms.uWarmGlow.value += (pLit - this.puddleUniforms.uWarmGlow.value) * Math.min(1, dt * 2.5)
+    }
+    if (this.botanical) {
+      this.botanical.update(t, dt, this._windStrength)
     }
     if (this.critters) {
       this.critters.update(t, this.paused)
@@ -3645,6 +3778,7 @@ export class Scene {
     if (this._onResize) removeEventListener('resize', this._onResize)
     document.removeEventListener('visibilitychange', this._onVis)
     if (this.controls) this.controls.dispose()
+    if (this.botanical) this.botanical.dispose()
     if (this.critters) this.critters.dispose()
     if (this.vfx) this.vfx.dispose()
     this.renderer.dispose()

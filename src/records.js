@@ -31,6 +31,7 @@ function emptyRecords() {
     preferredWeather: 'snow',
     preferredMode: 'memory_sequence',
     preferredQuality: 'auto',
+    preferredMoonlight: 0.5,
     seenOpening: false,
     snowDefaultV52: true,
     dormDefaultGradV53: true

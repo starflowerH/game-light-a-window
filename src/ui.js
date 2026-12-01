@@ -47,6 +47,35 @@ const backBtnHtml = (act = 'back', label = '返回', aria = '返回上一级页�
 
 const MOOD_ICONS = ['umbrella', 'headphones', 'quilt', 'bulb']
 
+/** Map 0..1 moonlight level onto poetic nocturnal comfort tier labels. @param {number} level */
+function moonlightLabel(level) {
+  const v = Math.max(0, Math.min(1, Number.isFinite(Number(level)) ? Number(level) : 0.5))
+  if (v <= 0.25) return '深邃静夜'
+  if (v <= 0.60) return '温柔月色'
+  if (v <= 0.85) return '皎洁朗月'
+  return '满月清辉'
+}
+
+/** Build reusable Moonlight Luminance range slider block. @param {number} level @param {boolean} [compact] */
+function moonlightSliderHtml(level, compact = false) {
+  const v = Math.max(0, Math.min(1, Number.isFinite(Number(level)) ? Number(level) : 0.5))
+  const pct = Math.round(v * 100)
+  return (
+    '<div class="moon-control' + (compact ? ' compact' : '') + '">' +
+      '<div class="moon-ctrl-head">' +
+        '<span class="moon-ctrl-title"><svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13.5 11.2A5.8 5.8 0 0 1 6.8 4.5a5.8 5.8 0 1 0 6.7 6.7z"/></svg>月光明暗</span>' +
+        '<span class="moon-ctrl-val" data-moonlabel>' + esc(moonlightLabel(v)) + ' · ' + pct + '%</span>' +
+      '</div>' +
+      '<input type="range" class="moon-range" data-moonrange min="0" max="100" step="1" value="' + pct + '" aria-label="调节月光明暗度" />' +
+      '<div class="moon-presets">' +
+        '<button type="button" class="moon-preset-btn' + (pct <= 25 ? ' on' : '') + '" data-moonpreset="0.12">深邃静夜</button>' +
+        '<button type="button" class="moon-preset-btn' + (pct > 25 && pct <= 65 ? ' on' : '') + '" data-moonpreset="0.50">温柔月色</button>' +
+        '<button type="button" class="moon-preset-btn' + (pct > 65 ? ' on' : '') + '" data-moonpreset="0.88">皎洁朗月</button>' +
+      '</div>' +
+    '</div>'
+  )
+}
+
 /** Bespoke warm-lantern line-art SVG emblems for the 5 gameplay modes. */
 const MODE_ICON_SVG = {
   memory_sequence: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="13" width="5" height="8" rx="1.2"/><rect x="9.5" y="8" width="5" height="13" rx="1.2"/><rect x="16" y="4" width="5" height="17" rx="1.2"/><circle cx="18.5" cy="2.2" r="1" fill="currentColor" stroke="none"/></svg>',
@@ -121,6 +150,13 @@ export class UI {
       this.tagsEl.id = 'tags'
       root.appendChild(this.tagsEl)
     }
+    this.ambientEl = document.getElementById('ambient-bubbles')
+    if (!this.ambientEl) {
+      this.ambientEl = document.createElement('div')
+      this.ambientEl.id = 'ambient-bubbles'
+      root.appendChild(this.ambientEl)
+    }
+    /** @type {Map<string, HTMLElement>} */ this._ambientNodes = new Map()
     this._tutOverlayEl = null
     this._tutGestureRaf = 0
     this._tutSvgKey = ''
@@ -176,6 +212,7 @@ export class UI {
     this.hideHintBubble()
     this.hideMusicCoach()
     this.clearWindowTags()
+    this.clearAmbientBubbles()
     this.hideCrisisPrompt(true)
     this.hideEncounterDock()
     this.stopReplay()
@@ -210,12 +247,13 @@ export class UI {
   // ---------------------------------------------------------------- title
 
   /**
-   * @param {{ records: any, whispers: any[], stats: any, keyStatus: any, aiSource?: string, nickname: string,
+   * @param {{ records: any, whispers: any[], stats: any, keyStatus: any, aiSource?: string,
+   *   moonlight?: number, onMoonlight?: (v: number) => void, nickname: string,
    *   bgmState?: any, onBgmSelect?: Function, onBgmUpload?: Function, onMute?: Function,
    *   onEnterCampus?: Function, onStart: Function, onCollection: Function, onLeaderboard: Function,
    *   onWhisperWall: Function, onKeyConfig: Function, onNpcGallery?: Function, onDocs?: Function, onNicknameChange?: (name: string) => void }} opts
    */
-  showTitle({ records, whispers, stats, keyStatus, aiSource, nickname, bgmState, onBgmSelect, onBgmUpload, onMute, onEnterCampus, onStart, onCollection, onLeaderboard, onWhisperWall, onKeyConfig, onNpcGallery, onDocs, onNicknameChange }) {
+  showTitle({ records, whispers, stats, keyStatus, aiSource, moonlight = 0.5, onMoonlight, nickname, bgmState, onBgmSelect, onBgmUpload, onMute, onEnterCampus, onStart, onCollection, onLeaderboard, onWhisperWall, onKeyConfig, onNpcGallery, onDocs, onNicknameChange }) {
     this.hideAll()
     this._onStart = onStart
     const unlocked = (records && records.unlockedEndings) ? records.unlockedEndings.length : 0
@@ -242,6 +280,10 @@ export class UI {
           '</span>' +
         '</div>' +
         '<div class="title-top-group">' +
+          '<div class="moon-pop-wrap">' +
+            '<button type="button" class="chip-btn" data-act="moon-toggle" title="调节夜晚月光明暗">🌙 月光</button>' +
+            '<div class="moon-popover" data-moonpop>' + moonlightSliderHtml(moonlight, true) + '</div>' +
+          '</div>' +
           '<button type="button" class="chip-btn" data-act="bgm-toggle"><span data-bgmbadge>🎵 ' + esc(bgmState?.customTitle || curTrack.shortName) + '</span> ▾</button>' +
           '<button type="button" class="chip-btn" data-act="mute" title="静音切换">' + (bgmState && bgmState.muted ? '🔇' : '🔊') + '</button>' +
         '</div>' +
@@ -285,6 +327,7 @@ export class UI {
         muteBtn.textContent = m ? '🔇' : '🔊'
       }
     }
+    this._bindMoonlightControls(s, onMoonlight)
 
     const nickInput = /** @type {HTMLInputElement} */ (qs(s, 'input[data-nick]'))
     nickInput.onchange = () => { if (onNicknameChange) onNicknameChange(nickInput.value) }
@@ -485,6 +528,8 @@ export class UI {
    *   nickname: string, dormId: string, season: string, weather: string, viewId: string,
    *   qualityMode?: string, onQualityMode?: (id: string) => void,
    *   artStyle?: string, onArtStyle?: (id: string) => void,
+   *   moonlight?: number, onMoonlight?: (v: number) => void,
+   *   onOpenCouplePoster?: Function,
    *   dialogueBuff?: any,
    *   gameMode: string, aiSource: string, keyEnabled: boolean,
    *   bgmState?: any, onBgmSelect?: (id: string) => void, onBgmUpload?: (f: File) => void, onMute?: () => boolean,
@@ -539,6 +584,10 @@ export class UI {
         '</div>' +
         '<div class="hub-top-actions">' +
           '<button class="chip-btn ' + (panelOpen ? 'on' : '') + '" data-act="panel-toggle">' + (panelOpen ? '🎛 收起' : '🎛 场景') + '</button>' +
+          '<div class="moon-pop-wrap">' +
+            '<button type="button" class="chip-btn" data-act="moon-toggle" title="调节月光明暗">🌙 月光</button>' +
+            '<div class="moon-popover" data-moonpop>' + moonlightSliderHtml(opts.moonlight ?? 0.5, true) + '</div>' +
+          '</div>' +
           '<button class="chip-btn ' + (opts.tourActive ? 'on' : '') + '" data-act="scenic-tour">' + (opts.tourActive ? '⏸ 停止' : '✨ 巡礼') + '</button>' +
           '<button class="chip-btn" data-act="postcard">📸 留影</button>' +
           '<button class="chip-btn" data-act="bgm-cycle" data-bgmbadge>🎵 ' + esc(opts.bgmState?.customTitle || bgmMeta.shortName) + '</button>' +
@@ -553,6 +602,7 @@ export class UI {
               '</div>' +
               '<div class="ai-radio-pill ' + (aiActive ? '' : 'offline') + '" style="margin:2px 0;"><i class="ai-radio-dot"></i>' + (opts.keyEnabled ? 'DeepSeek 直连' : (aiActive ? '云端 AI' : '校园剧本')) + '</div>' +
               '<button class="chip-sm" data-act="dialogue">💬 开场剧情</button>' +
+              '<button class="chip-sm" data-act="couple-poster">❄️ 长椅冬夜画作</button>' +
               '<button class="chip-sm" data-act="spring-reunion">🌸 春日喜报</button>' +
               '<button class="chip-sm" data-act="cats">🐾 校园小猫</button>' +
               '<button class="chip-sm" data-act="npcs">👘 NPC 图鉴</button>' +
@@ -589,6 +639,7 @@ export class UI {
             '<div class="chip-row">' +
               WEATHER_CATALOG.map(w => '<button class="chip-sm ' + (w.id === opts.weather ? 'on' : '') + '" data-weather="' + esc(w.id) + '">' + esc(w.name) + '</button>').join('') +
             '</div>' +
+            '<div style="margin-top:10px;">' + moonlightSliderHtml(opts.moonlight ?? 0.5, false) + '</div>' +
           '</div>' +
           '<div class="hub-tab-pane ' + (activeTab === 'av' ? 'on' : '') + '" data-pane="av">' +
             '<div class="hub-group-label">视角</div>' +
@@ -622,6 +673,7 @@ export class UI {
               '</div>' +
             '</div>' +
             '<div class="mob-env-drawer" data-mobenv>' +
+              moonlightSliderHtml(opts.moonlight ?? 0.5, true) +
               '<div class="chip-row">' + SEASONS.map(s => '<button class="chip-sm ' + (s.id === opts.season ? 'on' : '') + '" data-season="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') + '</div>' +
               '<div class="chip-row">' + WEATHER_CATALOG.map(w => '<button class="chip-sm ' + (w.id === opts.weather ? 'on' : '') + '" data-weather="' + esc(w.id) + '">' + esc(w.name) + '</button>').join('') + '</div>' +
               '<div class="chip-row">' + CAMERA_VIEWS.map(v => '<button class="chip-sm ' + (v.id === opts.viewId ? 'on' : '') + '" data-view="' + esc(v.id) + '">' + esc(v.name) + '</button>').join('') + '</div>' +
@@ -803,8 +855,11 @@ export class UI {
     if (opts.onOpenCats) qs(hub, '[data-act="cats"]').onclick = () => opts.onOpenCats()
     qs(hub, '[data-act="npcs"]').onclick = () => opts.onNpcGallery()
     qs(hub, '[data-act="dialogue"]').onclick = () => opts.onReplayDialogue()
+    const cpBtn = qs(hub, '[data-act="couple-poster"]')
+    if (cpBtn && opts.onOpenCouplePoster) cpBtn.onclick = () => opts.onOpenCouplePoster()
     const srBtn = qs(hub, '[data-act="spring-reunion"]')
     if (srBtn && opts.onOpenSpringReunion) srBtn.onclick = () => opts.onOpenSpringReunion()
+    this._bindMoonlightControls(hub, opts.onMoonlight)
     qs(hub, '[data-act="collection"]').onclick = () => opts.onCollection()
     qs(hub, '[data-act="key"]').onclick = () => opts.onKeyConfig()
     if (opts.onToggleTour) qs(hub, '[data-act="scenic-tour"]').onclick = () => opts.onToggleTour()
@@ -3131,6 +3186,245 @@ export class UI {
     for (const b of qsa(s, '[data-act="close-sr"]')) {
       b.onclick = () => { if (onClose) onClose() }
     }
+  }
+
+  /**
+   * Bind moonlight toggle popovers, range sliders & preset buttons inside a container.
+   * @param {HTMLElement} rootEl
+   * @param {(v: number) => void} [onMoonlight]
+   */
+  _bindMoonlightControls(rootEl, onMoonlight) {
+    if (!rootEl) return
+    const moonBtn = qs(rootEl, '[data-act="moon-toggle"]')
+    const moonPop = qs(rootEl, '[data-moonpop]')
+    const positionMoonPop = () => {
+      if (!moonBtn || !moonPop) return
+      const r = moonBtn.getBoundingClientRect()
+      const vw = window.innerWidth || 390
+      const pw = Math.min(254, vw - 24)
+      const left = Math.max(12, Math.min(vw - pw - 12, Math.round(r.right - pw)))
+      moonPop.style.position = 'fixed'
+      moonPop.style.left = left + 'px'
+      moonPop.style.right = 'auto'
+      moonPop.style.top = Math.round(r.bottom + 8) + 'px'
+      moonPop.style.width = pw + 'px'
+    }
+    if (moonBtn && moonPop) {
+      moonBtn.onclick = e => {
+        e.stopPropagation()
+        const opening = !moonPop.classList.contains('open')
+        moonPop.classList.toggle('open', opening)
+        moonBtn.classList.toggle('on', opening)
+        if (opening) positionMoonPop()
+      }
+      moonPop.addEventListener('click', e => e.stopPropagation())
+      rootEl.addEventListener('click', () => {
+        moonPop.classList.remove('open')
+        moonBtn.classList.remove('on')
+      })
+    }
+
+    for (const inp of qsa(rootEl, '[data-moonrange]')) {
+      const el = /** @type {HTMLInputElement} */ (inp)
+      el.oninput = () => {
+        const v = Math.max(0, Math.min(1, Number(el.value) / 100))
+        if (onMoonlight) onMoonlight(v)
+      }
+    }
+    for (const btn of qsa(rootEl, '[data-moonpreset]')) {
+      btn.onclick = e => {
+        e.stopPropagation()
+        const v = Number(btn.getAttribute('data-moonpreset'))
+        if (Number.isFinite(v) && onMoonlight) onMoonlight(v)
+      }
+    }
+  }
+
+  /** Sync every visible moonlight range slider, tier label & preset state in-place. @param {number} level */
+  syncMoonlight(level) {
+    const v = Math.max(0, Math.min(1, Number.isFinite(Number(level)) ? Number(level) : 0.5))
+    const pct = Math.round(v * 100)
+    const labelText = moonlightLabel(v) + ' · ' + pct + '%'
+    for (const inp of document.querySelectorAll('[data-moonrange]')) {
+      const el = /** @type {HTMLInputElement} */ (inp)
+      if (el.value !== String(pct)) el.value = String(pct)
+    }
+    for (const lab of document.querySelectorAll('[data-moonlabel]')) {
+      lab.textContent = labelText
+    }
+    for (const btn of document.querySelectorAll('[data-moonpreset]')) {
+      const pv = Number(btn.getAttribute('data-moonpreset'))
+      const active = (pv <= 0.25 && pct <= 25) || (pv > 0.25 && pv <= 0.65 && pct > 25 && pct <= 65) || (pv > 0.65 && pct > 65)
+      btn.classList.toggle('on', active)
+    }
+  }
+
+  /** Remove all ambient floating speech/thought bubbles cleanly. */
+  clearAmbientBubbles() {
+    if (this._ambientNodes) {
+      for (const el of this._ambientNodes.values()) el.remove()
+      this._ambientNodes.clear()
+    }
+    if (this.ambientEl) this.ambientEl.innerHTML = ''
+  }
+
+  /**
+   * Project live world-space speech/thought bubbles for Jasper & Cynthia and strolling students.
+   * Reuses DOM nodes across frames with zero layout thrash and clamps cleanly inside safe viewport bounds.
+   * @param {Array<{ id: string, kind: 'couple'|'pedestrian', speaker: string, mood?: string, text: string, x: number, y: number }>} items
+   * @param {() => void} [onCoupleClick]
+   */
+  syncAmbientBubbles(items, onCoupleClick) {
+    if (!this.ambientEl) return
+    const vw = window.innerWidth || 390
+    const vh = window.innerHeight || 844
+    const isMobile = vw <= 640
+    const seen = new Set()
+
+    for (const item of items || []) {
+      // Skip if completely outside viewport
+      if (item.x < -80 || item.x > vw + 80 || item.y < 30 || item.y > vh - 80) continue
+      seen.add(item.id)
+
+      let el = this._ambientNodes.get(item.id)
+      if (!el) {
+        el = document.createElement('div')
+        el.className = 'campus-bubble ' + (item.kind === 'couple' ? 'is-couple' : 'is-ped')
+        el.innerHTML =
+          '<div class="cb-head"><span class="cb-speaker" data-cbs></span>' +
+          (item.kind === 'couple' ? '<span class="cb-cta">点击看冬夜画作 ▸</span>' : '') +
+          '</div>' +
+          '<div class="cb-body" data-cbb></div>'
+        if (item.kind === 'couple' && onCoupleClick) {
+          el.setAttribute('role', 'button')
+          el.setAttribute('tabindex', '0')
+          el.setAttribute('aria-label', '点击查看 Jasper 与 Cynthia 的冬夜油画故事')
+          el.onclick = e => {
+            e.stopPropagation()
+            onCoupleClick()
+          }
+          el.onkeydown = e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              onCoupleClick()
+            }
+          }
+        }
+        this.ambientEl.appendChild(el)
+        this._ambientNodes.set(item.id, el)
+      }
+
+      const key = item.speaker + '|' + item.text
+      if (el.dataset.key !== key) {
+        el.dataset.key = key
+        const spk = qs(el, '[data-cbs]')
+        const body = qs(el, '[data-cbb]')
+        if (spk) spk.textContent = item.speaker
+        if (body) body.textContent = '「' + item.text + '」'
+        el.classList.toggle('mood-boy', item.mood === 'boy')
+        el.classList.toggle('mood-girl', item.mood === 'girl')
+      }
+
+      const halfW = isMobile ? 108 : 132
+      const safeX = Math.max(halfW + 10, Math.min(vw - halfW - 10, item.x))
+      const topPad = isMobile ? 106 : 74
+      const botPad = isMobile ? 210 : 148
+      const safeY = Math.max(topPad, Math.min(vh - botPad, item.y))
+      el.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -100%)`
+    }
+
+    for (const [id, el] of this._ambientNodes.entries()) {
+      if (!seen.has(id)) {
+        el.remove()
+        this._ambientNodes.delete(id)
+      }
+    }
+  }
+
+  /**
+   * Museum-grade Keepsake Painting & Story Modal for the entrance bench couple (Jasper & Cynthia).
+   * Features the bespoke light-wash campus illustration alongside the poetic inscription & side story.
+   * @param {{ info: any, onClose?: () => void }} opts
+   */
+  showCouplePosterModal({ info, onClose }) {
+    if (!info) return
+    const posters = Array.isArray(info.posters) && info.posters.length
+      ? info.posters
+      : [{ id: 'main', label: '淡彩剧场版', url: './art/jasper_cynthia_poster_main.webp' }]
+    let activeIdx = 0
+
+    const s = this._layer()
+    s.classList.add('couple-poster-screen')
+    s.innerHTML =
+      '<div class="panel glass couple-poster-panel" role="dialog" aria-modal="true" aria-label="冬夜长椅彩蛋 · Jasper 与 Cynthia">' +
+        '<div class="panel-top-nav cp-nav">' +
+          backBtnHtml('close-cp', '返回', '返回校园') +
+          '<span class="cp-nav-kicker">CAMPUS KEEPSAKE · 宿舍楼下的彩蛋</span>' +
+          '<div class="cp-ver-tabs">' +
+            posters.map((p, i) => '<button type="button" class="chip-sm' + (i === 0 ? ' on' : '') + '" data-cpver="' + i + '">' + esc(p.label) + '</button>').join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="cp-grid">' +
+          '<div class="cp-art-stage">' +
+            '<div class="cp-frame">' +
+              '<img class="cp-img" data-cpimg src="' + esc(posters[0].url) + '" alt="Jasper 与 Cynthia 在宿舍楼前冬夜长椅相依的淡彩油画海报" />' +
+            '</div>' +
+            '<div class="cp-art-foot">' +
+              '<span>Jasper &amp; Cynthia · 冬夜淡彩手绘纪念画</span>' +
+              '<a class="cp-dl-link" data-cpdl href="' + esc(posters[0].url) + '" download="jasper-cynthia-winter-campus.webp">💾 保存高清纪念画</a>' +
+            '</div>' +
+          '</div>' +
+          '<aside class="cp-story-card">' +
+            '<div class="cp-story-head">' +
+              '<span class="cp-story-tag">彩蛋故事 · 宿舍门前木长椅</span>' +
+              '<span class="cp-seal-mini" aria-hidden="true">庚子冬</span>' +
+            '</div>' +
+            '<h2 class="cp-inscription">' + esc(info.inscription || '寒风凄微，庚子年冬，临别依依') + '</h2>' +
+            '<p class="cp-subtitle">' + esc(info.subtitle || '') + '</p>' +
+            '<p class="cp-story-text">' + esc(info.story || '') + '</p>' +
+            '<div class="cp-whispers">' +
+              '<div class="cp-whisper-row boy"><b>Jasper · 内心</b><span>「她睡着了吗，好可爱。」「她会不会感冒呀？」</span></div>' +
+              '<div class="cp-whisper-row girl"><b>Cynthia · 内心</b><span>「好冷啊，但是好暖和……是不是假装睡着，就能一直躺在他怀里了？」「他会不会觉得我太黏人了？」</span></div>' +
+              '<div class="cp-whisper-row shared"><b>长椅微风</b><span>「真希望能一直这样，永远永远……」</span></div>' +
+            '</div>' +
+            '<div class="cp-story-foot">' +
+              '<button type="button" class="btn primary" data-act="close-cp">悄悄离开 · 不打扰他们</button>' +
+            '</div>' +
+          '</aside>' +
+        '</div>' +
+      '</div>'
+
+    const imgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-cpimg]'))
+    const dlEl = /** @type {HTMLAnchorElement|null} */ (qs(s, '[data-cpdl]'))
+    for (const tb of qsa(s, '[data-cpver]')) {
+      tb.onclick = () => {
+        activeIdx = Number(tb.getAttribute('data-cpver')) || 0
+        const cur = posters[activeIdx] || posters[0]
+        if (imgEl) imgEl.src = cur.url
+        if (dlEl) {
+          dlEl.href = cur.url
+          dlEl.download = `jasper-cynthia-${cur.id}.webp`
+        }
+        for (const o of qsa(s, '[data-cpver]')) o.classList.toggle('on', Number(o.getAttribute('data-cpver')) === activeIdx)
+      }
+    }
+
+    const close = () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (onClose) onClose()
+    }
+    /** @param {KeyboardEvent} e */
+    const onKeyDown = e => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        close()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    s.addEventListener('click', e => {
+      if (e.target === s) close()
+    })
+    for (const b of qsa(s, '[data-act="close-cp"]')) b.onclick = close
   }
 
   setMuted(muted) {
