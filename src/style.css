@@ -4037,6 +4037,12 @@ body.is-gameplay .md-coach.step-1 {
 }
 
 /* Exclusive Keepsake Poster Modal (Jasper & Cynthia) */
+body.couple-poster-open .music-dial,
+body.couple-poster-open #icp-footer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
 .couple-poster-screen {
   z-index: 72;
   padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));

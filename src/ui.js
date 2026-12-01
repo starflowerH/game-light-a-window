@@ -191,6 +191,7 @@ export class UI {
   }
 
   _layer() {
+    document.body.classList.remove('couple-poster-open')
     this.hideCoach()
     this.hideHintBubble()
     this.hideMusicCoach()
@@ -202,6 +203,7 @@ export class UI {
   }
 
   hideAll() {
+    document.body.classList.remove('couple-poster-open')
     clearTimeout(this._dlgTimer)
     clearTimeout(this._toastTimer)
     for (const n of qsa(this.el, '.screen')) n.remove()
@@ -3359,6 +3361,7 @@ export class UI {
 
     const s = this._layer()
     s.classList.add('couple-poster-screen')
+    document.body.classList.add('couple-poster-open')
     s.innerHTML =
       '<div class="panel glass couple-poster-panel" role="dialog" aria-modal="true" aria-label="冬夜长椅彩蛋 · Jasper 与 Cynthia">' +
         '<div class="panel-top-nav cp-nav">' +
@@ -3463,6 +3466,7 @@ export class UI {
     }
 
     const close = () => {
+      document.body.classList.remove('couple-poster-open')
       window.removeEventListener('keydown', onKeyDown)
       if (onClose) onClose()
     }
