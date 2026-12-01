@@ -1035,57 +1035,65 @@ export class CampusCritterSystem {
   }
 
   /**
-   * Return live world-space anchors + rotating speech/thought lines for ambient floating bubbles:
-   *  - 1 warm tender bubble above Jasper & Cynthia on the entrance bench
-   *  - 1 rotating late-night student bubble above a strolling foreground pedestrian
+   * Return lightweight world-space anchor markers for subtle click-to-reveal thought clouds
+   * (couple on entrance bench, nearby strolling student, and plaza cat — no unsolicited text clutter).
    * @param {number} t seconds since start
    */
   getAmbientBubbles(t = 0) {
-    /** @type {Array<{ id: string, kind: 'couple'|'pedestrian', speaker: string, mood?: string, text: string, worldPos: THREE.Vector3 }>} */
+    /** @type {Array<{ id: string, kind: 'couple'|'pedestrian'|'cat', targetId: string, speaker: string, mood?: string, text: string, worldPos: THREE.Vector3 }>} */
     const out = []
 
     if (this.couple && COUPLE_BENCH_INFO.lines.length) {
       const cycle = Math.floor(t / 7.5) % COUPLE_BENCH_INFO.lines.length
-      const phaseInSlot = (t % 7.5) / 7.5
-      if (phaseInSlot < 0.84) {
-        const line = COUPLE_BENCH_INFO.lines[cycle]
-        this.couple.anchorWorld.set(
-          this.couple.root.position.x + (line.mood === 'girl' ? 5 : line.mood === 'boy' ? -6 : 0),
-          this.couple.root.position.y + 24.5,
-          this.couple.root.position.z + 2
-        )
+      const line = COUPLE_BENCH_INFO.lines[cycle]
+      this.couple.anchorWorld.set(
+        this.couple.root.position.x,
+        this.couple.root.position.y + 24.5,
+        this.couple.root.position.z + 2
+      )
+      out.push({
+        id: 'couple_bubble',
+        kind: 'couple',
+        targetId: COUPLE_BENCH_INFO.id,
+        speaker: line.speaker,
+        mood: line.mood,
+        text: line.text,
+        worldPos: this.couple.anchorWorld
+      })
+    }
+
+    if (this.pedestrians.length) {
+      const slotDur = 11.0
+      const slotIdx = Math.floor((t + 2.4) / slotDur)
+      const p = this.pedestrians[slotIdx % this.pedestrians.length]
+      const lines = p.def.lines || [p.def.quote]
+      const lineText = lines[Math.floor(slotIdx / this.pedestrians.length) % lines.length]
+      if (!p._anchorWorld) p._anchorWorld = new THREE.Vector3()
+      p._anchorWorld.set(p.root.position.x, p.root.position.y + 33 * p.def.heightScale, p.root.position.z)
+      if (Math.abs(p.root.position.x) < 360) {
         out.push({
-          id: 'couple_bubble',
-          kind: 'couple',
-          speaker: line.speaker,
-          mood: line.mood,
-          text: line.text,
-          worldPos: this.couple.anchorWorld
+          id: 'ped_' + p.def.id,
+          kind: 'pedestrian',
+          targetId: p.def.id,
+          speaker: p.def.name,
+          text: lineText,
+          worldPos: p._anchorWorld
         })
       }
     }
 
-    if (this.pedestrians.length) {
-      const slotDur = 8.2
-      const slotIdx = Math.floor((t + 3.4) / slotDur)
-      const phaseInSlot = ((t + 3.4) % slotDur) / slotDur
-      if (phaseInSlot < 0.78) {
-        const p = this.pedestrians[slotIdx % this.pedestrians.length]
-        const lines = p.def.lines || [p.def.quote]
-        const lineText = lines[Math.floor(slotIdx / this.pedestrians.length) % lines.length]
-        if (!p._anchorWorld) p._anchorWorld = new THREE.Vector3()
-        p._anchorWorld.set(p.root.position.x, p.root.position.y + 33 * p.def.heightScale, p.root.position.z)
-        // Only show when pedestrian is reasonably near the central campus plaza view
-        if (Math.abs(p.root.position.x) < 390) {
-          out.push({
-            id: 'ped_bubble',
-            kind: 'pedestrian',
-            speaker: p.def.name,
-            text: lineText,
-            worldPos: p._anchorWorld
-          })
-        }
-      }
+    const mochi = this.cats.find(c => c.def.id === 'mochi')
+    if (mochi) {
+      if (!mochi._anchorWorld) mochi._anchorWorld = new THREE.Vector3()
+      mochi._anchorWorld.set(mochi.root.position.x, mochi.root.position.y + 15.5, mochi.root.position.z)
+      out.push({
+        id: 'cat_mochi',
+        kind: 'cat',
+        targetId: 'mochi',
+        speaker: mochi.def.name,
+        text: mochi.def.bio,
+        worldPos: mochi._anchorWorld
+      })
     }
 
     return out

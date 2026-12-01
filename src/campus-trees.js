@@ -28,23 +28,22 @@ export const CAMPUS_TREE_SPECS = [
 
 /**
  * Exact world positions of the tall deciduous flanking trees embedded inside individual dorm_*.glb files.
- * Stripped from the GLBs on mount and replaced here with sculptural multi-branch seasonal trees.
+ * Stripped from the GLBs on mount and replaced here with poster-matched soft painterly cloud-canopy trees.
  */
 export const DORM_FLANK_TREE_SPECS = {
   grad: [
-    { x: -274, z: 38, scale: 1.34, seed: 307, hero: true },
-    { x: 274, z: 38, scale: 1.38, seed: 313, hero: true }
+    { x: -274, z: 38, scale: 1.26, seed: 307, hero: true },
+    { x: 274, z: 38, scale: 1.30, seed: 313, hero: true }
   ],
   university: [],
   highschool: [
-    { x: -259, z: 36, scale: 1.12, seed: 331, hero: true }
+    { x: -259, z: 36, scale: 1.10, seed: 331, hero: true }
   ],
   staff: [
-    { x: 254, z: 29, scale: 1.14, seed: 347, hero: true }
+    { x: 254, z: 29, scale: 1.12, seed: 347, hero: true }
   ]
 }
 
-/** Deterministic PRNG so every tree's branching & foliage stays artistically balanced. */
 function mulberry32(seed) {
   let a = seed >>> 0
   return () => {
@@ -56,26 +55,21 @@ function mulberry32(seed) {
   }
 }
 
-/** Procedural vertical ribbed bark texture for fine trunks & forked limbs. */
+/** Smooth watercolor-ink bark texture matching the soft anime poster linework. */
 function createBarkTexture() {
   const c = document.createElement('canvas')
   c.width = 128
   c.height = 256
   const g = c.getContext('2d')
   if (g) {
-    g.fillStyle = '#4e3b30'
+    g.fillStyle = '#4f4448'
     g.fillRect(0, 0, 128, 256)
     const rand = mulberry32(90210)
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 64; i++) {
       const x = rand() * 128
-      const w = 1.5 + rand() * 4.5
-      const shade = rand() > 0.45 ? 'rgba(34,24,18,0.48)' : 'rgba(116,92,76,0.26)'
-      g.fillStyle = shade
+      const w = 2 + rand() * 5
+      g.fillStyle = rand() > 0.45 ? 'rgba(34,29,36,0.34)' : 'rgba(116,104,112,0.22)'
       g.fillRect(x, 0, w, 256)
-    }
-    for (let i = 0; i < 65; i++) {
-      g.fillStyle = 'rgba(26,18,14,0.34)'
-      g.fillRect(rand() * 128, rand() * 256, 6 + rand() * 14, 1.8)
     }
   }
   const tex = new THREE.CanvasTexture(c)
@@ -84,53 +78,37 @@ function createBarkTexture() {
   return tex
 }
 
-/** Hand-painted painterly foliage cluster card (scalloped ginkgo/blossom silhouette). */
-function createLeafClusterTexture() {
+/** Soft gouache mottled brushstroke texture for sculpted canopy billows (zero jagged alpha edges!). */
+function createCanopyGouacheTexture() {
   const c = document.createElement('canvas')
   c.width = 256
   c.height = 256
   const g = c.getContext('2d')
   if (g) {
-    g.clearRect(0, 0, 256, 256)
-    const rand = mulberry32(4242)
-    // Paint 22 overlapping painterly leaf blades arranged in an airy organic spray
-    for (let i = 0; i < 24; i++) {
-      const ang = (i / 24) * Math.PI * 2 + (rand() - 0.5) * 0.45
-      const dist = 16 + rand() * 68
-      const cx = 128 + Math.cos(ang) * dist
-      const cy = 128 + Math.sin(ang) * dist
-      const rx = 20 + rand() * 18
-      const ry = 13 + rand() * 11
-      const rot = ang + (rand() - 0.5) * 0.9
-      const light = 212 + Math.round(rand() * 43)
-      g.save()
-      g.translate(cx, cy)
-      g.rotate(rot)
-      g.fillStyle = `rgb(${light},${light},${light})`
+    g.fillStyle = '#e6e6e8'
+    g.fillRect(0, 0, 256, 256)
+    const rand = mulberry32(5150)
+    for (let i = 0; i < 160; i++) {
+      const x = rand() * 256
+      const y = rand() * 256
+      const r = 10 + rand() * 26
+      const v = 198 + Math.round(rand() * 55)
+      const grad = g.createRadialGradient(x, y, 2, x, y, r)
+      grad.addColorStop(0, `rgba(${v},${v},${v},0.34)`)
+      grad.addColorStop(1, `rgba(${v},${v},${v},0)`)
+      g.fillStyle = grad
       g.beginPath()
-      g.moveTo(-rx * 0.7, 0)
-      g.quadraticCurveTo(0, -ry * 1.15, rx, -ry * 0.25)
-      g.quadraticCurveTo(rx * 0.65, 0, rx, ry * 0.25)
-      g.quadraticCurveTo(0, ry * 1.15, -rx * 0.7, 0)
+      g.arc(x, y, r, 0, Math.PI * 2)
       g.fill()
-      g.restore()
     }
-    // Soft center fill so cluster reads plush from a distance without harsh holes
-    const rad = g.createRadialGradient(128, 128, 8, 128, 128, 72)
-    rad.addColorStop(0, 'rgba(242,242,242,0.96)')
-    rad.addColorStop(0.65, 'rgba(222,222,222,0.78)')
-    rad.addColorStop(1, 'rgba(210,210,210,0)')
-    g.fillStyle = rad
-    g.beginPath()
-    g.arc(128, 128, 72, 0, Math.PI * 2)
-    g.fill()
   }
   const tex = new THREE.CanvasTexture(c)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
 }
 
-/** Single tumbling 3D falling leaf blade texture (fan/maple silhouette). */
+/** Single tumbling 3D falling leaf / sakura petal blade texture. */
 function createSingleLeafTexture() {
   const c = document.createElement('canvas')
   c.width = 64
@@ -140,62 +118,40 @@ function createSingleLeafTexture() {
     g.clearRect(0, 0, 64, 64)
     g.fillStyle = '#ffffff'
     g.beginPath()
-    g.moveTo(32, 56)
-    g.quadraticCurveTo(10, 38, 10, 20)
-    g.quadraticCurveTo(22, 6, 32, 16)
-    g.quadraticCurveTo(42, 6, 54, 20)
-    g.quadraticCurveTo(54, 38, 32, 56)
+    g.moveTo(32, 54)
+    g.quadraticCurveTo(12, 36, 12, 20)
+    g.quadraticCurveTo(22, 8, 32, 16)
+    g.quadraticCurveTo(42, 8, 52, 20)
+    g.quadraticCurveTo(52, 36, 32, 54)
     g.fill()
-    g.strokeStyle = 'rgba(180,140,90,0.45)'
-    g.lineWidth = 2
-    g.beginPath()
-    g.moveTo(32, 56)
-    g.lineTo(32, 20)
-    g.stroke()
   }
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
 }
 
-/** Build a crossed 2-plane botanical tuft geometry for rich volumetric foliage from every camera angle. */
-function createLeafTuftGeometry() {
-  const g1 = new THREE.PlaneGeometry(34, 34)
-  const g2 = new THREE.PlaneGeometry(34, 34)
-  g2.rotateY(Math.PI * 0.5)
-  const g3 = new THREE.PlaneGeometry(32, 32)
-  g3.rotateX(Math.PI * 0.42)
-
-  const parts = [g1, g2, g3]
-  const pos = []
-  const norm = []
-  const uv = []
-  const idx = []
-  let vOff = 0
-  for (const g of parts) {
-    const p = g.attributes.position
-    const n = g.attributes.normal
-    const u = g.attributes.uv
-    for (let i = 0; i < p.count; i++) {
-      pos.push(p.getX(i), p.getY(i), p.getZ(i))
-      norm.push(n.getX(i), n.getY(i), n.getZ(i))
-      uv.push(u.getX(i), u.getY(i))
-    }
-    if (g.index) {
-      for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + vOff)
-    }
-    vOff += p.count
-    g.dispose()
+/**
+ * Build a soft, organic sculpted canopy billow mesh (like hand-painted Ghibli / anime poster cloud-foliage).
+ * Gently undulating organic lobes with smooth vertex normals — ZERO jagged edges and ZERO faceted poly look!
+ */
+function createPainterlyBillowGeometry() {
+  const geo = new THREE.IcosahedronGeometry(1.0, 3)
+  const pos = geo.attributes.position
+  const v = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i)
+    const nx = v.x, ny = v.y, nz = v.z
+    // Soft multi-lobe organic puff deformation (slightly fuller & gently flattened underneath like storybook tree crowns)
+    const lobe1 = Math.sin(nx * 2.8 + ny * 1.9) * Math.cos(nz * 2.6 - ny * 1.4) * 0.13
+    const lobe2 = Math.sin(nx * 5.2 - nz * 4.4) * Math.cos(ny * 4.8) * 0.055
+    const r = 1.0 + lobe1 + lobe2
+    const yScale = ny < 0 ? 0.72 : 0.88
+    pos.setXYZ(i, nx * r, ny * r * yScale, nz * r)
   }
-  const merged = new THREE.BufferGeometry()
-  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  merged.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3))
-  merged.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  merged.setIndex(idx)
-  return merged
+  geo.computeVertexNormals()
+  return geo
 }
 
-/** Helper to orient a unit-Y cylinder segment from point A to point B with tapered radius. */
 function makeBranchMatrix(a, b, radiusBottom, outMatrix) {
   const dir = new THREE.Vector3().subVectors(b, a)
   const len = dir.length()
@@ -206,50 +162,57 @@ function makeBranchMatrix(a, b, radiusBottom, outMatrix) {
 
 const SEASON_PALETTES = {
   spring: {
-    main: [0xf7bed2, 0xfcd7e4, 0xf2a4bf, 0xffeef4],
+    main: [0xe6a8be, 0xf2c2d4, 0xd894ae, 0xf5d4e2],
+    shadow: 0x5c3e5a,
+    topTint: 0xffeef6,
+    topMix: 0.24,
+    rim: 0xffcce0,
     fall: [0xffcde0, 0xf7a8c4, 0xffe8f0],
-    rim: 0xffbfd6,
-    density: 1.0,
-    fallRate: 0.92,
-    groundScatterOpacity: 0.42,
+    fallRate: 0.88,
+    groundScatterOpacity: 0.36,
     groundScatterColor: 0xf4b2c8
   },
   summer: {
-    main: [0x2e7246, 0x3e8855, 0x4f9b63, 0x245a38],
+    main: [0x396c52, 0x477d60, 0x2f5c46, 0x568d6c],
+    shadow: 0x1a3034,
+    topTint: 0x86ba98,
+    topMix: 0.20,
+    rim: 0x9edcb0,
     fall: [0x6bb878, 0x4b9459, 0x89ce8e],
-    rim: 0x9ef0a4,
-    density: 1.0,
-    fallRate: 0.24,
+    fallRate: 0.18,
     groundScatterOpacity: 0.0,
     groundScatterColor: 0x3c7e4e
   },
   autumn: {
-    main: [0xe6a13c, 0xd87634, 0xf0be54, 0xc85434],
+    main: [0xd98f46, 0xc8703b, 0xe8ab5c, 0xb85838],
+    shadow: 0x4e2d34,
+    topTint: 0xf6cf86,
+    topMix: 0.22,
+    rim: 0xffc66e,
     fall: [0xf2bc4e, 0xe08434, 0xd25534, 0xf7d070],
-    rim: 0xffbc58,
-    density: 0.96,
-    fallRate: 1.0,
-    groundScatterOpacity: 0.85,
+    fallRate: 0.92,
+    groundScatterOpacity: 0.72,
     groundScatterColor: 0xd98a38
   },
   winter: {
-    // True seasonal bare/withered trees: ~92% shed leaves, revealing sculptural frost-rimmed branches
-    main: [0x7e6450, 0x947962, 0x6a5547, 0xa88f76],
-    fall: [0xa6896e, 0x8f745c, 0xc2aa90],
-    rim: 0xd8ecff,
-    density: 0.08,
-    fallRate: 0.22,
-    groundScatterOpacity: 0.22,
-    groundScatterColor: 0x7c6858
+    // Poster-matched muted dusty slate-blue foliage billows softly draped with pale winter snow caps!
+    main: [0x58627a, 0x67728c, 0x4d566d, 0x747e98],
+    shadow: 0x2b3145,
+    topTint: 0xd0d6e4,
+    topMix: 0.74,
+    rim: 0xd6e4f8,
+    fall: [0xd8e0ee, 0xc8d2e4, 0xe4eaf6],
+    fallRate: 0.14,
+    groundScatterOpacity: 0.18,
+    groundScatterColor: 0xc2cce0
   }
 }
 
 /**
- * Fine-detailed procedural campus deciduous tree system:
- *  - Multi-forked tapered trunks, primary/secondary limbs & fine twigs (InstancedMesh)
- *  - Snow-frost branch ridges visible on bare winter limbs & snowy weather
- *  - GPU wind-swaying multi-layer foliage cluster cards (true bare winter trees!)
- *  - 220 animated 3D tumbling falling leaves / sakura petals shedding directly from canopies
+ * Poster-matched soft painterly campus tree system:
+ *  - Gently tapered sculptural trunks & visible lower forks
+ *  - Soft multi-lobed watercolor cloud canopies with smooth top-snow blanket & moonlight rim
+ *  - Gentle GPU breeze sway + drifting seasonal falling leaves/petals
  */
 export class CampusBotanicalSystem {
   /** @param {THREE.Scene} scene */
@@ -264,16 +227,20 @@ export class CampusBotanicalSystem {
     this._moonBoost = 0.5
     this._windTimeU = { value: 0 }
     this._windStrU = { value: 0.45 }
-    this._rimColU = { value: new THREE.Color(0xffbc58) }
+    this._rimColU = { value: new THREE.Color(0xffc66e) }
+    this._shadowColU = { value: new THREE.Color(0x4e2d34) }
+    this._topTintU = { value: new THREE.Color(0xf6cf86) }
+    this._topMixU = { value: 0.22 }
+    this._snowCapU = { value: 0.45 }
     this._moonRimU = { value: 0.22 }
 
     this._barkTex = createBarkTexture()
-    this._leafTex = createLeafClusterTexture()
+    this._gouacheTex = createCanopyGouacheTexture()
     this._singleLeafTex = createSingleLeafTexture()
 
-    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} */
+    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, scaleVec: THREE.Vector3, treeIdx: number, colorSlot: number }>} */
     this._leafSlots = []
-    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} */
+    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, scaleVec: THREE.Vector3, treeIdx: number, colorSlot: number }>} */
     this._dormLeafSlots = []
     /** @type {Array<{ x: number, y: number, z: number, vx: number, vy: number, vz: number, rx: number, ry: number, rz: number, spinX: number, spinY: number, spinZ: number, phase: number, size: number, treeIdx: number, colorSlot: number }>} */
     this._fallingLeaves = []
@@ -301,7 +268,7 @@ export class CampusBotanicalSystem {
   }
 
   /**
-   * Procedurally generate trunk, forked boughs, fine twigs, frost ridges & foliage cluster slots for a list of trees.
+   * Generate sculpted trunks, visible lower forks & soft overlapping painterly cloud-canopy billows for a list of trees.
    * @param {Array<{ x: number, z: number, scale: number, seed: number, hero: boolean }>} specs
    */
   _generateTreeGeometryData(specs) {
@@ -309,7 +276,7 @@ export class CampusBotanicalSystem {
     const branchMatrices = []
     /** @type {THREE.Matrix4[]} */
     const frostMatrices = []
-    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} */
+    /** @type {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, scaleVec: THREE.Vector3, treeIdx: number, colorSlot: number }>} */
     const leafSlots = []
     /** @type {Array<{ x: number, y: number, z: number, r: number }>} */
     const canopyAnchors = []
@@ -321,136 +288,109 @@ export class CampusBotanicalSystem {
       const rand = mulberry32(spec.seed * 7919)
       const s = spec.scale
       const base = new THREE.Vector3(spec.x, BASE_Y - 1, spec.z)
-      const trunkH = (58 + rand() * 14) * s
-      const leanX = (rand() - 0.5) * 8 * s
-      const leanZ = (rand() - 0.5) * 8 * s
+      const trunkH = (56 + rand() * 14) * s
+      const leanX = (rand() - 0.5) * 7 * s
+      const leanZ = (rand() - 0.5) * 7 * s
       const trunkMid = new THREE.Vector3(base.x + leanX * 0.45, base.y + trunkH * 0.52, base.z + leanZ * 0.45)
       const trunkTop = new THREE.Vector3(base.x + leanX, base.y + trunkH, base.z + leanZ)
 
-      // 1. Flared root buttresses (3 anchors)
+      // 1. Subtle flared roots
       for (let r = 0; r < 3; r++) {
-        const ra = (r / 3) * Math.PI * 2 + rand() * 0.6
-        const rootEnd = new THREE.Vector3(base.x + Math.cos(ra) * 10 * s, base.y - 1, base.z + Math.sin(ra) * 10 * s)
-        const rootTop = new THREE.Vector3(base.x + Math.cos(ra) * 2.5 * s, base.y + 13 * s, base.z + Math.sin(ra) * 2.5 * s)
-        makeBranchMatrix(rootEnd, rootTop, 2.7 * s, mat4)
+        const ra = (r / 3) * Math.PI * 2 + rand() * 0.5
+        const rootEnd = new THREE.Vector3(base.x + Math.cos(ra) * 9 * s, base.y - 1, base.z + Math.sin(ra) * 9 * s)
+        const rootTop = new THREE.Vector3(base.x + Math.cos(ra) * 2.2 * s, base.y + 12 * s, base.z + Math.sin(ra) * 2.2 * s)
+        makeBranchMatrix(rootEnd, rootTop, 2.5 * s, mat4)
         branchMatrices.push(mat4.clone())
       }
 
-      // 2. Two-segment sculpted slightly curving main trunk
-      makeBranchMatrix(base, trunkMid, 5.4 * s, mat4)
+      // 2. Sculpted gently leaning main trunk
+      makeBranchMatrix(base, trunkMid, 5.2 * s, mat4)
       branchMatrices.push(mat4.clone())
-      makeBranchMatrix(trunkMid, trunkTop, 4.1 * s, mat4)
+      makeBranchMatrix(trunkMid, trunkTop, 3.8 * s, mat4)
       branchMatrices.push(mat4.clone())
 
-      canopyAnchors.push({ x: trunkTop.x, y: trunkTop.y + 34 * s, z: trunkTop.z, r: 46 * s })
+      canopyAnchors.push({ x: trunkTop.x, y: trunkTop.y + 34 * s, z: trunkTop.z, r: 44 * s })
 
-      // 3. Primary boughs (4 for hero trees, 3 for background grove)
+      // 3. Three or four clean supporting forks peeking beneath the cloud canopy (just like the poster!)
       const boughCount = spec.hero ? 4 : 3
       const baseAz = rand() * Math.PI * 2
       for (let bi = 0; bi < boughCount; bi++) {
-        const az = baseAz + (bi / boughCount) * Math.PI * 2 + (rand() - 0.5) * 0.42
-        const startRatio = 0.72 + (bi % 2) * 0.24
-        const bStart = new THREE.Vector3().lerpVectors(trunkMid, trunkTop, startRatio)
-        const reach = (28 + rand() * 14) * s
-        const rise = (24 + rand() * 14) * s
+        const az = baseAz + (bi / boughCount) * Math.PI * 2 + (rand() - 0.5) * 0.45
+        const bStart = new THREE.Vector3().lerpVectors(trunkMid, trunkTop, 0.70 + (bi % 2) * 0.24)
+        const reach = (20 + rand() * 10) * s
+        const rise = (18 + rand() * 10) * s
         const bEnd = new THREE.Vector3(
           bStart.x + Math.cos(az) * reach,
           bStart.y + rise,
           bStart.z + Math.sin(az) * reach
         )
-        makeBranchMatrix(bStart, bEnd, 2.45 * s, mat4)
+        makeBranchMatrix(bStart, bEnd, 2.1 * s, mat4)
         branchMatrices.push(mat4.clone())
 
-        // Snow/rime frost ridge resting along top of each primary bough
-        const fA = bStart.clone().addScaledVector(up, 1.8 * s)
-        const fB = bEnd.clone().addScaledVector(up, 1.6 * s)
-        makeBranchMatrix(fA, fB, 1.55 * s, mat4)
+        // Soft frost highlight along the supporting boughs
+        const fA = bStart.clone().addScaledVector(up, 1.4 * s)
+        const fB = bEnd.clone().addScaledVector(up, 1.2 * s)
+        makeBranchMatrix(fA, fB, 1.15 * s, mat4)
         frostMatrices.push(mat4.clone())
 
-        // 4. Secondary forked limbs + fine outer twigs
-        const subCount = spec.hero ? 3 : 2
-        for (let si = 0; si < subCount; si++) {
-          const sAz = az + (si - (subCount - 1) / 2) * 0.78 + (rand() - 0.5) * 0.25
-          const sStart = new THREE.Vector3().lerpVectors(bStart, bEnd, 0.45 + si * 0.24)
-          const sReach = (18 + rand() * 11) * s
-          const sRise = (13 + rand() * 12) * s
-          const sEnd = new THREE.Vector3(
-            sStart.x + Math.cos(sAz) * sReach,
-            sStart.y + sRise,
-            sStart.z + Math.sin(sAz) * sReach
+        // Lower & outer canopy billows cradling each bough tip (painterly overlapping rounded puffs)
+        const lobeCount = spec.hero ? 2 : 1
+        for (let li = 0; li < lobeCount; li++) {
+          const distK = li === 0 ? 1.05 : 0.72
+          const cPos = new THREE.Vector3(
+            bStart.x + Math.cos(az + (li ? 0.38 : 0)) * reach * distK + (rand() - 0.5) * 8 * s,
+            bEnd.y + (li === 0 ? 10 : 22) * s + (rand() - 0.5) * 6 * s,
+            bStart.z + Math.sin(az + (li ? 0.38 : 0)) * reach * distK + (rand() - 0.5) * 8 * s
           )
-          makeBranchMatrix(sStart, sEnd, 1.28 * s, mat4)
-          branchMatrices.push(mat4.clone())
-
-          const sfA = sStart.clone().addScaledVector(up, 1.0 * s)
-          const sfB = sEnd.clone().addScaledVector(up, 0.9 * s)
-          makeBranchMatrix(sfA, sfB, 0.86 * s, mat4)
-          frostMatrices.push(mat4.clone())
-
-          // Fine sculptural twigs for hero trees (looks stunning in Winter bare silhouette!)
-          if (spec.hero) {
-            for (let tw = 0; tw < 2; tw++) {
-              const tAz = sAz + (tw === 0 ? -0.58 : 0.58) + (rand() - 0.5) * 0.22
-              const tStart = new THREE.Vector3().lerpVectors(sStart, sEnd, 0.55 + tw * 0.35)
-              const tEnd = new THREE.Vector3(
-                tStart.x + Math.cos(tAz) * (10 + rand() * 7) * s,
-                tStart.y + (6 + rand() * 8) * s,
-                tStart.z + Math.sin(tAz) * (10 + rand() * 7) * s
-              )
-              makeBranchMatrix(tStart, tEnd, 0.58 * s, mat4)
-              branchMatrices.push(mat4.clone())
-            }
-          }
-
-          // Foliage clusters nestled organically around each secondary limb tip
-          const clusterCount = spec.hero ? 7 : 4
-          for (let ci = 0; ci < clusterCount; ci++) {
-            const pFrac = 0.48 + rand() * 0.62
-            const cPos = new THREE.Vector3().lerpVectors(sStart, sEnd, Math.min(1.08, pFrac))
-            cPos.x += (rand() - 0.5) * 20 * s
-            cPos.y += (rand() - 0.35) * 16 * s
-            cPos.z += (rand() - 0.5) * 20 * s
-            const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(
-              (rand() - 0.5) * 0.5,
-              rand() * Math.PI * 2,
-              (rand() - 0.5) * 0.5
-            ))
-            leafSlots.push({
-              basePos: cPos,
-              baseQuat: q,
-              baseScale: (0.76 + rand() * 0.54) * s,
-              treeIdx: ti,
-              colorSlot: Math.floor(rand() * 4),
-              winterKeep: rand() < 0.075
-            })
-          }
+          const rx = (22 + rand() * 11) * s
+          const ry = (18 + rand() * 9) * s
+          const rz = (22 + rand() * 11) * s
+          const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+            (rand() - 0.5) * 0.25,
+            rand() * Math.PI * 2,
+            (rand() - 0.5) * 0.25
+          ))
+          leafSlots.push({
+            basePos: cPos,
+            baseQuat: q,
+            scaleVec: new THREE.Vector3(rx, ry, rz),
+            treeIdx: ti,
+            colorSlot: Math.floor(rand() * 4)
+          })
         }
       }
 
-      // Crown apex foliage cap so canopies look full & organic from rooftop view too
-      const crownN = spec.hero ? 10 : 5
-      for (let k = 0; k < crownN; k++) {
-        const ca = (k / crownN) * Math.PI * 2 + rand() * 0.5
-        const cr = (6 + rand() * 24) * s
+      // 4. Layered central & upper crown billows forming the iconic tapered storybook/poster tree silhouette!
+      const midBillows = spec.hero ? 4 : 2
+      for (let m = 0; m < midBillows; m++) {
+        const ma = (m / midBillows) * Math.PI * 2 + rand() * 0.7
+        const mr = (10 + rand() * 14) * s
         const cPos = new THREE.Vector3(
-          trunkTop.x + Math.cos(ca) * cr,
-          trunkTop.y + (26 + rand() * 24) * s,
-          trunkTop.z + Math.sin(ca) * cr
+          trunkTop.x + Math.cos(ma) * mr,
+          trunkTop.y + (30 + rand() * 18) * s,
+          trunkTop.z + Math.sin(ma) * mr
         )
-        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(
-          (rand() - 0.5) * 0.4,
-          rand() * Math.PI * 2,
-          (rand() - 0.5) * 0.4
-        ))
+        const rx = (23 + rand() * 10) * s
+        const ry = (20 + rand() * 8) * s
+        const rz = (23 + rand() * 10) * s
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * Math.PI * 2, 0))
         leafSlots.push({
           basePos: cPos,
           baseQuat: q,
-          baseScale: (0.85 + rand() * 0.55) * s,
+          scaleVec: new THREE.Vector3(rx, ry, rz),
           treeIdx: ti,
-          colorSlot: Math.floor(rand() * 4),
-          winterKeep: rand() < 0.06
+          colorSlot: Math.floor(rand() * 4)
         })
       }
+
+      // Soft apex dome crowning the top of each tree
+      leafSlots.push({
+        basePos: new THREE.Vector3(trunkTop.x + (rand() - 0.5) * 6 * s, trunkTop.y + (50 + rand() * 8) * s, trunkTop.z + (rand() - 0.5) * 6 * s),
+        baseQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * Math.PI * 2, 0)),
+        scaleVec: new THREE.Vector3((20 + rand() * 6) * s, (18 + rand() * 6) * s, (20 + rand() * 6) * s),
+        treeIdx: ti,
+        colorSlot: 1
+      })
     }
 
     return { branchMatrices, frostMatrices, leafSlots, canopyAnchors }
@@ -461,15 +401,14 @@ export class CampusBotanicalSystem {
     this._leafSlots = data.leafSlots
     this._canopyAnchors = data.canopyAnchors
 
-    // Shared tapered bark cylinder geometry & material
-    this._cylGeo = new THREE.CylinderGeometry(0.68, 1.0, 1.0, 7, 1)
+    this._cylGeo = new THREE.CylinderGeometry(0.68, 1.0, 1.0, 8, 1)
     this._barkMat = new THREE.MeshStandardMaterial({
-      color: 0x685042,
+      color: 0x5c4c4a,
       map: this._barkTex,
-      roughness: 0.90,
+      roughness: 0.92,
       metalness: 0.02
     })
-    this._injectBranchWind(this._barkMat, 0.28)
+    this._injectBranchWind(this._barkMat, 0.22)
     this.branchMesh = new THREE.InstancedMesh(this._cylGeo, this._barkMat, data.branchMatrices.length)
     this.branchMesh.castShadow = true
     this.branchMesh.receiveShadow = true
@@ -479,14 +418,13 @@ export class CampusBotanicalSystem {
     this.branchMesh.instanceMatrix.needsUpdate = true
     this.root.add(this.branchMesh)
 
-    // Snow/rime frost ridge geometry & material resting on top of bare limbs
-    this._frostGeo = new THREE.CylinderGeometry(0.55, 0.85, 0.96, 5, 1)
+    this._frostGeo = new THREE.CylinderGeometry(0.55, 0.85, 0.96, 6, 1)
     this._frostMat = new THREE.MeshStandardMaterial({
-      color: 0xdbe8f8,
-      roughness: 0.90,
-      metalness: 0.02
+      color: 0xd0d8e8,
+      roughness: 0.94,
+      metalness: 0.0
     })
-    this._injectBranchWind(this._frostMat, 0.28)
+    this._injectBranchWind(this._frostMat, 0.22)
     this.frostMesh = new THREE.InstancedMesh(this._frostGeo, this._frostMat, data.frostMatrices.length)
     for (let i = 0; i < data.frostMatrices.length; i++) {
       this.frostMesh.setMatrixAt(i, data.frostMatrices[i])
@@ -495,27 +433,24 @@ export class CampusBotanicalSystem {
     this.frostMesh.visible = false
     this.root.add(this.frostMesh)
 
-    // Wind-swaying layered foliage clusters InstancedMesh
-    this._tuftGeo = createLeafTuftGeometry()
+    // Soft sculpted painterly cloud-canopy billows (poster aesthetic!)
+    this._tuftGeo = createPainterlyBillowGeometry()
     this.leafMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: this._leafTex,
-      alphaTest: 0.36,
-      side: THREE.DoubleSide,
-      roughness: 0.84,
+      map: this._gouacheTex,
+      roughness: 0.91,
       metalness: 0.0
     })
-    this._injectFoliageWind(this.leafMat)
+    this._injectPosterCanopyShader(this.leafMat)
     this.leafMesh = new THREE.InstancedMesh(this._tuftGeo, this.leafMat, this._leafSlots.length)
     this.leafMesh.castShadow = true
     this.leafMesh.receiveShadow = true
     this.root.add(this.leafMesh)
   }
 
-  /** Swap fine multi-branch flanking trees matching the active dormitory building. @param {string} dormId */
+  /** Swap soft painterly flanking trees matching the active dormitory building. @param {string} dormId */
   setDormStyle(dormId) {
     this._dormId = dormId || 'grad'
-    // Clear previous dorm-flank meshes (geometries & materials are shared, so just remove from group)
     while (this._dormFlankGroup.children.length > 0) {
       this._dormFlankGroup.remove(this._dormFlankGroup.children[0])
     }
@@ -557,8 +492,8 @@ export class CampusBotanicalSystem {
     this._applySeasonToLeafSet(this._dormLeafMesh, this._dormLeafSlots, SEASON_PALETTES[this.season] || SEASON_PALETTES.autumn)
   }
 
-  _injectBranchWind(mat, amp = 0.28) {
-    mat.customProgramCacheKey = () => 'botanical_branch_wind_v1_' + amp.toFixed(2)
+  _injectBranchWind(mat, amp = 0.22) {
+    mat.customProgramCacheKey = () => 'botanical_branch_wind_v2_' + amp.toFixed(2)
     mat.onBeforeCompile = shader => {
       shader.uniforms.uWindTime = this._windTimeU
       shader.uniforms.uWindStr = this._windStrU
@@ -568,58 +503,82 @@ export class CampusBotanicalSystem {
         '#include <begin_vertex>\n' +
         'vec4 wInst = instanceMatrix * vec4(transformed, 1.0);\n' +
         `float bLift = smoothstep(-190.0, -70.0, wInst.y) * ${amp.toFixed(2)};\n` +
-        'float bGust = sin(uWindTime * 1.45 + wInst.x * 0.015 + wInst.z * 0.012);\n' +
-        'transformed.x += bGust * uWindStr * 0.65 * bLift;\n'
+        'float bGust = sin(uWindTime * 1.25 + wInst.x * 0.015 + wInst.z * 0.012);\n' +
+        'transformed.x += bGust * uWindStr * 0.55 * bLift;\n'
       )
     }
   }
 
-  _injectFoliageWind(mat) {
-    mat.customProgramCacheKey = () => 'botanical_foliage_wind_v2'
+  /**
+   * Poster-style soft gouache canopy shader:
+   *  - Gentle organic breeze sway across cloud billows
+   *  - Deep atmospheric underside shadow tinting for volumetric anime depth
+   *  - Soft snow/blossom top-blanket blending smoothly along upward-facing slopes
+   *  - Subtle silver-moon / warm-season Fresnel rim highlight
+   */
+  _injectPosterCanopyShader(mat) {
+    mat.customProgramCacheKey = () => 'botanical_poster_canopy_v3'
     mat.onBeforeCompile = shader => {
       shader.uniforms.uWindTime = this._windTimeU
       shader.uniforms.uWindStr = this._windStrU
       shader.uniforms.uRimCol = this._rimColU
+      shader.uniforms.uShadowCol = this._shadowColU
+      shader.uniforms.uTopTint = this._topTintU
+      shader.uniforms.uTopMix = this._topMixU
+      shader.uniforms.uSnowCap = this._snowCapU
       shader.uniforms.uMoonRim = this._moonRimU
+
       shader.vertexShader =
-        'uniform float uWindTime;\nuniform float uWindStr;\nvarying vec3 vBotWorldPos;\n' +
+        'uniform float uWindTime;\nuniform float uWindStr;\n' +
+        'varying vec3 vBotWorldPos;\nvarying vec3 vBotWorldNorm;\n' +
         shader.vertexShader
       shader.vertexShader = shader.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\n' +
         'vec4 bWorld = instanceMatrix * vec4(transformed, 1.0);\n' +
         'vBotWorldPos = bWorld.xyz;\n' +
-        'float canopyH = clamp((bWorld.y + 185.0) / 115.0, 0.15, 1.6);\n' +
-        'float macroWave = sin(uWindTime * 1.65 + bWorld.x * 0.014 + bWorld.z * 0.011);\n' +
-        'float leafFlutter = sin(uWindTime * 5.2 + bWorld.x * 0.19 + bWorld.y * 0.23 + bWorld.z * 0.17);\n' +
-        'float gust = 0.55 + 0.45 * sin(uWindTime * 0.72 + bWorld.x * 0.008);\n' +
-        'float swayAmp = (0.45 + uWindStr * 1.65) * canopyH * gust;\n' +
-        'transformed.x += macroWave * 2.4 * swayAmp + leafFlutter * 0.85 * (0.35 + uWindStr * 0.9);\n' +
-        'transformed.y += cos(uWindTime * 3.8 + bWorld.x * 0.14) * 0.65 * (0.3 + uWindStr * 0.7);\n' +
-        'transformed.z += cos(uWindTime * 1.35 + bWorld.z * 0.016) * 1.45 * swayAmp;\n'
+        'vBotWorldNorm = normalize(mat3(instanceMatrix) * objectNormal);\n' +
+        'float canopyH = clamp((bWorld.y + 185.0) / 130.0, 0.12, 1.45);\n' +
+        'float macroWave = sin(uWindTime * 1.35 + bWorld.x * 0.014 + bWorld.z * 0.012);\n' +
+        'float microBreath = sin(uWindTime * 2.8 + bWorld.x * 0.08 + bWorld.y * 0.09);\n' +
+        'float swayAmp = (0.35 + uWindStr * 1.25) * canopyH;\n' +
+        'transformed.x += (macroWave * 0.045 + microBreath * 0.014) * swayAmp;\n' +
+        'transformed.z += cos(uWindTime * 1.1 + bWorld.z * 0.015) * 0.030 * swayAmp;\n'
       )
+
       shader.fragmentShader =
-        'uniform vec3 uRimCol;\nuniform float uMoonRim;\nvarying vec3 vBotWorldPos;\n' +
+        'uniform vec3 uRimCol;\nuniform vec3 uShadowCol;\nuniform vec3 uTopTint;\n' +
+        'uniform float uTopMix;\nuniform float uSnowCap;\nuniform float uMoonRim;\n' +
+        'varying vec3 vBotWorldPos;\nvarying vec3 vBotWorldNorm;\n' +
         shader.fragmentShader
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         '#include <opaque_fragment>\n' +
-        'float botRim = pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 2.1);\n' +
-        'float topLift = smoothstep(-165.0, -55.0, vBotWorldPos.y);\n' +
-        'gl_FragColor.rgb += uRimCol * botRim * (0.12 + uMoonRim * 0.32 + 0.14 * topLift);\n'
+        'vec3 wNorm = normalize(vBotWorldNorm);\n' +
+        'float upFace = clamp(wNorm.y, -1.0, 1.0);\n' +
+        'float underShade = smoothstep(0.15, -0.78, upFace);\n' +
+        'float topDrift = smoothstep(0.24, 0.76, upFace + 0.10 * sin(vBotWorldPos.x * 0.09 + vBotWorldPos.z * 0.08));\n' +
+        'float snowMask = smoothstep(0.32, 0.72, upFace + 0.08 * sin(vBotWorldPos.x * 0.11 - vBotWorldPos.z * 0.10)) * uSnowCap;\n' +
+        'vec3 col = mix(gl_FragColor.rgb, uShadowCol * 0.85, underShade * 0.44);\n' +
+        'col = mix(col, uTopTint * 0.88, topDrift * uTopMix);\n' +
+        'col = mix(col, vec3(0.68, 0.72, 0.82), snowMask * 0.72);\n' +
+        'float botRim = pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 2.4);\n' +
+        'float crownLift = smoothstep(-155.0, -35.0, vBotWorldPos.y);\n' +
+        'col += uRimCol * botRim * (0.09 + uMoonRim * 0.24 + 0.10 * crownLift);\n' +
+        'gl_FragColor.rgb = col;\n'
       )
     }
   }
 
   _buildFallingLeaves() {
-    const COUNT = 220
-    const geo = new THREE.PlaneGeometry(5.6, 5.6)
+    const COUNT = 180
+    const geo = new THREE.PlaneGeometry(5.2, 5.2)
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: this._singleLeafTex,
       alphaTest: 0.35,
       side: THREE.DoubleSide,
-      roughness: 0.78,
+      roughness: 0.80,
       metalness: 0.0
     })
     this.fallMesh = new THREE.InstancedMesh(geo, mat, COUNT)
@@ -636,16 +595,16 @@ export class CampusBotanicalSystem {
         y: BASE_Y + 8 + rand() * 145,
         z: anc.z + Math.sin(ang) * rad,
         vx: (rand() - 0.5) * 10,
-        vy: -(11 + rand() * 13),
+        vy: -(11 + rand() * 12),
         vz: (rand() - 0.5) * 8,
         rx: rand() * Math.PI * 2,
         ry: rand() * Math.PI * 2,
         rz: rand() * Math.PI * 2,
-        spinX: (rand() - 0.5) * 3.4,
-        spinY: (rand() - 0.5) * 4.2,
-        spinZ: (rand() - 0.5) * 2.8,
+        spinX: (rand() - 0.5) * 3.2,
+        spinY: (rand() - 0.5) * 4.0,
+        spinZ: (rand() - 0.5) * 2.6,
         phase: rand() * Math.PI * 2,
-        size: 0.72 + rand() * 0.62,
+        size: 0.72 + rand() * 0.58,
         treeIdx,
         colorSlot: Math.floor(rand() * 3)
       })
@@ -653,19 +612,18 @@ export class CampusBotanicalSystem {
     this.root.add(this.fallMesh)
   }
 
-  /** Subtle fallen-leaf rings resting on the grass/sidewalk beneath hero trees in Autumn & Spring. */
   _buildGroundScatter() {
     const heroCount = 9
-    const perTree = 22
+    const perTree = 20
     const total = heroCount * perTree
-    const geo = new THREE.PlaneGeometry(5.2, 5.2)
+    const geo = new THREE.PlaneGeometry(5.0, 5.0)
     geo.rotateX(-Math.PI / 2)
     this.scatterMat = new THREE.MeshStandardMaterial({
       color: 0xd98a38,
       map: this._singleLeafTex,
       alphaTest: 0.35,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.72,
       roughness: 0.90,
       depthWrite: false
     })
@@ -679,7 +637,7 @@ export class CampusBotanicalSystem {
         const r = 12 + rand() * 48 * spec.scale
         this._dummy.position.set(spec.x + Math.cos(a) * r, BASE_Y + 1.8 + (k % 3) * 0.15, spec.z + Math.sin(a) * r)
         this._dummy.rotation.set(0, rand() * Math.PI * 2, 0)
-        this._dummy.scale.setScalar(0.75 + rand() * 0.85)
+        this._dummy.scale.setScalar(0.72 + rand() * 0.80)
         this._dummy.updateMatrix()
         this.scatterMesh.setMatrixAt(idx++, this._dummy.matrix)
       }
@@ -689,24 +647,19 @@ export class CampusBotanicalSystem {
   }
 
   /**
-   * Apply seasonal leaf scale (true bare winter trees!) and per-cluster color palette to a foliage InstancedMesh.
+   * Apply seasonal canopy color palette & fullness to a sculpted billow InstancedMesh.
    * @param {THREE.InstancedMesh | null} mesh
-   * @param {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, baseScale: number, treeIdx: number, colorSlot: number, winterKeep: boolean }>} slots
+   * @param {Array<{ basePos: THREE.Vector3, baseQuat: THREE.Quaternion, scaleVec: THREE.Vector3, treeIdx: number, colorSlot: number }>} slots
    * @param {typeof SEASON_PALETTES.autumn} pal
    */
   _applySeasonToLeafSet(mesh, slots, pal) {
     if (!mesh || !slots.length) return
+    const sizeMod = this.season === 'winter' ? 0.94 : this.season === 'spring' ? 1.04 : 1.0
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i]
-      let sc = slot.baseScale
-      if (this.season === 'winter') {
-        sc = slot.winterKeep ? slot.baseScale * 0.42 : 0.0001
-      } else if (this.season === 'autumn') {
-        sc = slot.baseScale * 0.96
-      }
       this._dummy.position.copy(slot.basePos)
       this._dummy.quaternion.copy(slot.baseQuat)
-      this._dummy.scale.setScalar(sc)
+      this._dummy.scale.copy(slot.scaleVec).multiplyScalar(sizeMod)
       this._dummy.updateMatrix()
       mesh.setMatrixAt(i, this._dummy.matrix)
 
@@ -723,11 +676,13 @@ export class CampusBotanicalSystem {
     this.season = SEASON_PALETTES[seasonId] ? seasonId : 'autumn'
     const pal = SEASON_PALETTES[this.season]
     this._rimColU.value.setHex(pal.rim)
+    this._shadowColU.value.setHex(pal.shadow)
+    this._topTintU.value.setHex(pal.topTint)
+    this._topMixU.value = pal.topMix
 
     this._applySeasonToLeafSet(this.leafMesh, this._leafSlots, pal)
     this._applySeasonToLeafSet(this._dormLeafMesh, this._dormLeafSlots, pal)
 
-    // Color falling leaves for current season
     for (let i = 0; i < this._fallingLeaves.length; i++) {
       const fl = this._fallingLeaves[i]
       this._tmpColor.setHex(pal.fall[fl.colorSlot % pal.fall.length])
@@ -735,7 +690,6 @@ export class CampusBotanicalSystem {
     }
     if (this.fallMesh.instanceColor) this.fallMesh.instanceColor.needsUpdate = true
 
-    // Ground scatter
     this.scatterMat.color.setHex(pal.groundScatterColor)
     this.scatterMat.opacity = pal.groundScatterOpacity
     this.scatterMesh.visible = pal.groundScatterOpacity > 0.05
@@ -752,11 +706,14 @@ export class CampusBotanicalSystem {
   /** @param {number} level 0..1 */
   setMoonlight(level) {
     this._moonBoost = Math.max(0, Math.min(1, Number(level) || 0))
-    this._moonRimU.value = 0.08 + this._moonBoost * 0.42
+    this._moonRimU.value = 0.08 + this._moonBoost * 0.34
   }
 
   _syncFrost() {
-    const showFrost = this.season === 'winter' || this.weather === 'snow'
+    const isWinter = this.season === 'winter'
+    const isSnow = this.weather === 'snow'
+    this._snowCapU.value = isWinter ? (isSnow ? 0.92 : 0.74) : (isSnow ? 0.56 : 0.0)
+    const showFrost = isWinter || isSnow
     if (this.frostMesh) this.frostMesh.visible = showFrost
     if (this._dormFrostMesh) this._dormFrostMesh.visible = showFrost
   }
@@ -782,8 +739,8 @@ export class CampusBotanicalSystem {
         continue
       }
 
-      const gustX = (14 + windStrength * 26) + Math.sin(t * 1.4 + fl.phase) * (12 + windStrength * 14)
-      const gustZ = Math.cos(t * 1.1 + fl.phase * 1.3) * (8 + windStrength * 8)
+      const gustX = (12 + windStrength * 24) + Math.sin(t * 1.4 + fl.phase) * (10 + windStrength * 12)
+      const gustZ = Math.cos(t * 1.1 + fl.phase * 1.3) * (7 + windStrength * 7)
       fl.x += (fl.vx * 0.25 + gustX) * dt
       fl.y += fl.vy * (0.85 + windStrength * 0.16) * dt
       fl.z += (fl.vz * 0.25 + gustZ) * dt
@@ -822,7 +779,7 @@ export class CampusBotanicalSystem {
     if (this.fallMesh) { this.fallMesh.geometry.dispose(); /** @type {any} */ (this.fallMesh.material).dispose() }
     if (this.scatterMesh) { this.scatterMesh.geometry.dispose(); this.scatterMat.dispose() }
     if (this._barkTex) this._barkTex.dispose()
-    if (this._leafTex) this._leafTex.dispose()
+    if (this._gouacheTex) this._gouacheTex.dispose()
     if (this._singleLeafTex) this._singleLeafTex.dispose()
     if (this.root.parent) this.root.parent.remove(this.root)
   }

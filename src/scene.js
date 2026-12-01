@@ -334,17 +334,25 @@ function createInteriorAtlas() {
       const y = row * cellH
       const isWarm = (row === 0)
 
-      // Wall background
-      ctx.fillStyle = isWarm ? '#28202e' : '#141d2e'
+      // Wall background — rich warm honey-cream glow for lit rooms, deep cool slate for blue-screen rooms
+      if (isWarm) {
+        const wallGrad = ctx.createLinearGradient(x, y, x, y + cellH)
+        wallGrad.addColorStop(0, '#f4d394')
+        wallGrad.addColorStop(0.55, '#d69d5c')
+        wallGrad.addColorStop(1, '#9c663c')
+        ctx.fillStyle = wallGrad
+      } else {
+        ctx.fillStyle = '#182640'
+      }
       ctx.fillRect(x, y, cellW, cellH)
 
       // Floor (bottom 25%)
       const floorH = 64
-      ctx.fillStyle = isWarm ? '#3a2720' : '#101624'
+      ctx.fillStyle = isWarm ? '#7c5234' : '#121b2e'
       ctx.fillRect(x, y + cellH - floorH, cellW, floorH)
 
       // Floor plank lines
-      ctx.strokeStyle = isWarm ? '#221612' : '#080c14'
+      ctx.strokeStyle = isWarm ? '#4e311d' : '#0a101d'
       ctx.lineWidth = 1.5
       for (let p = 0; p < cellW; p += 24) {
         ctx.beginPath()
@@ -355,20 +363,21 @@ function createInteriorAtlas() {
 
       // Ceiling pendant light or monitor glow
       if (isWarm) {
-        ctx.strokeStyle = '#5a4635'
+        ctx.strokeStyle = '#6c4d32'
         ctx.lineWidth = 1.5
         ctx.beginPath()
         ctx.moveTo(x + cellW / 2, y)
         ctx.lineTo(x + cellW / 2, y + 36)
         ctx.stroke()
 
-        const lampGrad = ctx.createRadialGradient(x + cellW / 2, y + 42, 4, x + cellW / 2, y + 42, 54)
-        lampGrad.addColorStop(0, 'rgba(255, 230, 160, 0.95)')
-        lampGrad.addColorStop(0.4, 'rgba(255, 180, 80, 0.45)')
-        lampGrad.addColorStop(1, 'rgba(255, 180, 80, 0.0)')
+        const lampGrad = ctx.createRadialGradient(x + cellW / 2, y + 48, 6, x + cellW / 2, y + 66, 86)
+        lampGrad.addColorStop(0, 'rgba(255, 250, 224, 1.0)')
+        lampGrad.addColorStop(0.35, 'rgba(255, 220, 138, 0.85)')
+        lampGrad.addColorStop(0.75, 'rgba(255, 184, 88, 0.36)')
+        lampGrad.addColorStop(1, 'rgba(255, 168, 72, 0.0)')
         ctx.fillStyle = lampGrad
         ctx.beginPath()
-        ctx.arc(x + cellW / 2, y + 42, 54, 0, Math.PI * 2)
+        ctx.arc(x + cellW / 2, y + 66, 86, 0, Math.PI * 2)
         ctx.fill()
       } else {
         const screenGrad = ctx.createRadialGradient(x + cellW * 0.6, y + cellH * 0.58, 8, x + cellW * 0.6, y + cellH * 0.58, 70)
@@ -513,10 +522,10 @@ function createSpillAlphaTexture() {
 // ---------------------------------------------------------------- volumetric mist + camera presets
 
 const VIEW_PRESETS = {
-  front:   { pos: [0, 32, 920],      look: [0, -34, 0],  fov: 40 },
-  stardew: { pos: [340, 270, 790],   look: [0, -34, 0],  fov: 41 },
-  street:  { pos: [-175, -125, 485], look: [15, 18, -20], fov: 44 },
-  rooftop: { pos: [215, 420, 600],   look: [0, 36, -10], fov: 42 }
+  front:   { pos: [0, 42, 1080],     look: [0, -30, 0],  fov: 40 },
+  stardew: { pos: [390, 305, 920],   look: [0, -34, 0],  fov: 41 },
+  street:  { pos: [-185, -118, 520], look: [10, 10, -20], fov: 44 },
+  rooftop: { pos: [235, 445, 650],   look: [0, 32, -10], fov: 42 }
 }
 
 /**
@@ -857,10 +866,23 @@ export class Scene {
         } else if (
           matName.startsWith('Mat_Wall_') ||
           matName.startsWith('Mat_Roof_') ||
+          matName === 'Mat_Neighbor_Sil' ||
           matName === 'Mat_Stone_Trim' ||
           matName === 'Mat_Trim_Cream'
         ) {
-          this._injectArchAoShader(mat)
+          this._injectArchAoShader(mat, isGrounds)
+        }
+
+        if (matName === 'Mat_Neighbor_Warm' && mat.isMeshStandardMaterial) {
+          mat.emissive = new THREE.Color(0xffc068)
+          mat.emissiveMap = texSet ? texSet.map : null
+          mat.emissiveIntensity = 0.88
+          mat.roughness = 0.45
+          mat.needsUpdate = true
+        } else if (matName === 'Mat_Glass_Dark' && mat.isMeshStandardMaterial) {
+          mat.roughness = 0.28
+          mat.metalness = 0.18
+          mat.needsUpdate = true
         }
 
         if (matName === 'Mat_Leaf_Main' || matName === 'Mat_Leaf_Accent') {
@@ -877,9 +899,9 @@ export class Scene {
         }
 
         if (matName === 'Mat_Door_Glow') {
-          mat.emissiveIntensity = isGrounds ? 0.44 : 0.40
+          mat.emissiveIntensity = isGrounds ? 0.64 : 0.76
         } else if (matName === 'Mat_Lamp_Glow') {
-          mat.emissiveIntensity = isGrounds ? 0.62 : 0.54
+          mat.emissiveIntensity = isGrounds ? 0.92 : 0.82
         }
         if (matName === 'Mat_Door_Glow') {
           mat.polygonOffset = true
@@ -894,9 +916,9 @@ export class Scene {
     })
   }
 
-  /** @param {THREE.Material} mat */
-  _injectArchAoShader(mat) {
-    mat.customProgramCacheKey = () => 'stardew_arch_ao_v2'
+  /** @param {THREE.Material} mat @param {boolean} [isBackground] */
+  _injectArchAoShader(mat, isBackground = false) {
+    mat.customProgramCacheKey = () => isBackground ? 'stardew_arch_ao_bg_v3' : 'stardew_arch_ao_v3'
     mat.onBeforeCompile = shader => {
       shader.uniforms.uMoonLift = this._moonLiftUniform
       shader.vertexShader = 'varying vec3 vArchWorldPos;\n' + shader.vertexShader
@@ -905,14 +927,19 @@ export class Scene {
         '#include <begin_vertex>\nvArchWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n'
       )
       shader.fragmentShader = 'uniform float uMoonLift;\nvarying vec3 vArchWorldPos;\n' + shader.fragmentShader
+      const depthHaze = isBackground
+        ? 'float bgDist = smoothstep(260.0, 960.0, length(vArchWorldPos.xz));\n' +
+          'gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.085, 0.115, 0.215) * (0.72 + uMoonLift * 0.45), bgDist * 0.46);\n'
+        : ''
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         '#include <opaque_fragment>\n' +
-        'float groundAo = 0.76 + 0.24 * smoothstep(-212.0, -148.0, vArchWorldPos.y);\n' +
-        'float roofLift = smoothstep(-40.0, 210.0, vArchWorldPos.y);\n' +
+        'float groundAo = 0.72 + 0.28 * smoothstep(-212.0, -138.0, vArchWorldPos.y);\n' +
+        'float roofLift = smoothstep(-30.0, 210.0, vArchWorldPos.y);\n' +
         'float upDot = clamp(normalize(vNormal).y, 0.0, 1.0);\n' +
         'gl_FragColor.rgb *= groundAo;\n' +
-        'gl_FragColor.rgb += vec3(0.18, 0.25, 0.42) * roofLift * upDot * (0.08 + uMoonLift * 0.22);\n'
+        'gl_FragColor.rgb += vec3(0.18, 0.25, 0.42) * roofLift * upDot * (0.08 + uMoonLift * 0.22);\n' +
+        depthHaze
       )
     }
   }
@@ -1096,40 +1123,131 @@ export class Scene {
     })
     this.groundsGroup.add(this.groundsRoot)
     this._syncGrassTint()
-    // Add crisp additive glow halos over the 4 foreground boulevard lamps + garden pavilion & bridge lanterns
+    // Add crisp additive glow halos + volumetric Tyndall light beams + warm ground pools under boulevard lamps, gazebo & bridge!
     this.aveLampHalos = []
+    this._tyndallMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uColor: { value: new THREE.Color(0xffc878) },
+        uIntensity: { value: 0.24 },
+        uTime: { value: 0 }
+      },
+      vertexShader:
+        'varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vLocal;\n' +
+        'void main(){\n' +
+        '  vUv = uv; vLocal = position;\n' +
+        '  vec4 mv = modelViewMatrix * vec4(position, 1.0);\n' +
+        '  vN = normalize(normalMatrix * normal);\n' +
+        '  vV = normalize(-mv.xyz);\n' +
+        '  gl_Position = projectionMatrix * mv;\n' +
+        '}',
+      fragmentShader:
+        'varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vLocal;\n' +
+        'uniform vec3 uColor; uniform float uIntensity; uniform float uTime;\n' +
+        'void main(){\n' +
+        '  float ndv = abs(dot(normalize(vN), normalize(vV)));\n' +
+        '  float edgeFade = pow(smoothstep(0.04, 0.72, ndv), 1.45);\n' +
+        '  float hFade = pow(clamp(vUv.y, 0.0, 1.0), 1.12) * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.90, vUv.y);\n' +
+        '  float ang = atan(vLocal.z, vLocal.x);\n' +
+        '  float rays = 0.80 + 0.20 * sin(ang * 5.0 + uTime * 0.28) * cos(ang * 3.0 - uTime * 0.18);\n' +
+        '  float motes = 0.90 + 0.10 * sin(vUv.y * 18.0 - uTime * 1.15 + ang * 4.0);\n' +
+        '  vec3 beamCol = mix(uColor, vec3(1.0, 0.94, 0.80), pow(vUv.y, 2.2) * 0.45);\n' +
+        '  gl_FragColor = vec4(beamCol, uIntensity * edgeFade * hFade * rays * motes);\n' +
+        '}'
+    })
+    const poolTex = softDot('rgba(255,212,136,1)', 128)
+    const poolGeo = new THREE.PlaneGeometry(1, 1)
+    poolGeo.rotateX(-Math.PI / 2)
+    const boulevardConeGeo = new THREE.CylinderGeometry(5.5, 58, 114, 24, 1, true)
+    const gazeboConeGeo = new THREE.CylinderGeometry(4.5, 44, 74, 20, 1, true)
+    const bridgeConeGeo = new THREE.CylinderGeometry(3.2, 24, 36, 16, 1, true)
+
     for (const lx of [-12.2, 12.2, -26.0, 26.0]) {
+      const wx = lx * DORM_SCALE
+      const wy = BASE_Y + 4.86 * DORM_SCALE
+      const wz = 7.92 * DORM_SCALE
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: softDot('rgba(255,208,130,1)', 128),
-        color: 0xf4ba6a,
+        map: softDot('rgba(255,220,148,1)', 128),
+        color: 0xffca7a,
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        opacity: 0.16
+        opacity: 0.30
       }))
-      sp.position.set(lx * DORM_SCALE, BASE_Y + 4.86 * DORM_SCALE, 7.92 * DORM_SCALE)
-      sp.scale.setScalar(48)
+      sp.position.set(wx, wy, wz)
+      sp.scale.setScalar(58)
       this.groundsGroup.add(sp)
       this.aveLampHalos.push(sp)
+
+      // Volumetric Tyndall light shaft streaming downward to the snowy boulevard
+      const cone = new THREE.Mesh(boulevardConeGeo, this._tyndallMat)
+      cone.position.set(wx, wy - 57, wz)
+      this.groundsGroup.add(cone)
+
+      // Warm golden reflection pool glowing on the sidewalk/road beneath each lamp
+      const pool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({
+        map: poolTex,
+        color: 0xffc672,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }))
+      pool.position.set(wx, BASE_Y + 1.5, wz)
+      pool.scale.set(118, 1, 118)
+      this.groundsGroup.add(pool)
+
+      // Real warm local point lights on the two main front boulevard lamps bathing the couple bench & walkers!
+      if (Math.abs(lx) < 15) {
+        const pl = new THREE.PointLight(0xffbe68, 22, 240, 1.65)
+        pl.position.set(wx, wy - 8, wz)
+        this.groundsGroup.add(pl)
+      }
     }
-    for (const [gx, gy, gz, sc] of [
-      [-19.5, 3.25, -0.5, 44],
-      [16.8, 1.55, 1.6, 34],
-      [22.2, 1.55, 1.6, 34],
-      [-19.5, 14.2, -17.5, 42]
-    ]) {
+    // Soft warm pool spilling directly in front of the dormitory entrance portico steps
+    const doorPool = new THREE.Mesh(poolGeo, new THREE.MeshBasicMaterial({
+      map: poolTex,
+      color: 0xffc978,
+      transparent: true,
+      opacity: 0.26,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }))
+    doorPool.position.set(0, BASE_Y + 1.6, 134)
+    doorPool.scale.set(145, 1, 96)
+    this.groundsGroup.add(doorPool)
+
+    /** @type {Array<{ gx: number, gy: number, gz: number, sc: number, coneGeo: THREE.BufferGeometry | null, coneDrop: number }>} */
+    const accentLamps = [
+      { gx: -19.5, gy: 3.25, gz: -0.5, sc: 50, coneGeo: gazeboConeGeo, coneDrop: 37 },
+      { gx: 16.8, gy: 1.55, gz: 1.6, sc: 38, coneGeo: bridgeConeGeo, coneDrop: 18 },
+      { gx: 22.2, gy: 1.55, gz: 1.6, sc: 38, coneGeo: bridgeConeGeo, coneDrop: 18 },
+      { gx: -19.5, gy: 14.2, gz: -17.5, sc: 52, coneGeo: null, coneDrop: 0 }
+    ]
+    for (const { gx, gy, gz, sc, coneGeo, coneDrop } of accentLamps) {
+      const wx = gx * DORM_SCALE
+      const wy = BASE_Y + gy * DORM_SCALE
+      const wz = gz * DORM_SCALE
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: softDot('rgba(255,205,124,1)', 128),
-        color: 0xf2b462,
+        map: softDot('rgba(255,216,140,1)', 128),
+        color: 0xffc26c,
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        opacity: 0.14
+        opacity: 0.24
       }))
-      sp.position.set(gx * DORM_SCALE, BASE_Y + gy * DORM_SCALE, gz * DORM_SCALE)
+      sp.position.set(wx, wy, wz)
       sp.scale.setScalar(sc)
       this.groundsGroup.add(sp)
       this.aveLampHalos.push(sp)
+      if (coneGeo) {
+        const cMesh = new THREE.Mesh(coneGeo, this._tyndallMat)
+        cMesh.position.set(wx, wy - coneDrop, wz)
+        this.groundsGroup.add(cMesh)
+      }
     }
     this.setSeason(this.season)
     this._syncSnowVisibility()
@@ -1380,18 +1498,27 @@ export class Scene {
           if (uState >= 2.5 && uState < 3.5) {
             float flick = 0.93 + 0.07 * sin(uTime * 15.0 + uRoomIndex);
             float scan = 0.88 + 0.12 * sin(vUv.y * 105.0);
-            col = roomTex.rgb * vec3(0.38, 0.68, 1.18) * flick * scan;
+            col = (roomTex.rgb * 1.35 + vec3(0.10, 0.22, 0.42)) * vec3(0.46, 0.82, 1.35) * flick * scan;
           } else if (uState >= 4.5 && uState < 5.5) {
-            col = roomTex.rgb * vec3(0.42, 1.12, 0.64);
+            col = (roomTex.rgb * 1.32 + vec3(0.10, 0.28, 0.16)) * vec3(0.54, 1.32, 0.78);
           } else if (uState >= 5.5 && uState < 6.5) {
-            col = roomTex.rgb * vec3(1.18, 0.52, 0.34);
+            col = (roomTex.rgb * 1.28 + vec3(0.28, 0.10, 0.06)) * vec3(1.32, 0.60, 0.40);
           } else if (uState >= 8.5) {
-            col = roomTex.rgb * vec3(0.56, 1.05, 0.76);
+            col = (roomTex.rgb * 1.32 + vec3(0.14, 0.28, 0.18)) * vec3(0.66, 1.26, 0.88);
           } else {
-            float breath = 1.0 + 0.04 * sin(uTime * 2.8 + uRoomIndex * 1.5);
-            vec3 tempShift = mix(vec3(1.0, 0.96, 0.88), vec3(1.05, 0.88, 0.74), fract(uRoomIndex * 0.37));
-            float softDrape = max(1.0 - smoothstep(0.06, 0.16, vUv.x), smoothstep(0.84, 0.94, vUv.x));
-            col = roomTex.rgb * uWarmColor * tempShift * breath * (1.0 - 0.18 * softDrape);
+            float breath = 1.0 + 0.035 * sin(uTime * 2.8 + uRoomIndex * 1.5);
+            vec3 tempShift = mix(vec3(1.04, 0.97, 0.86), vec3(1.10, 0.90, 0.72), fract(uRoomIndex * 0.37));
+            float softDrape = max(1.0 - smoothstep(0.05, 0.15, vUv.x), smoothstep(0.85, 0.95, vUv.x));
+            vec2 lampD = (vUv - vec2(0.5, 0.56)) * vec2(1.15, 1.25);
+            float lampHalo = exp(-dot(lampD, lampD) * 2.1);
+            // Rich luminous warm incandescent interior glow so lit windows pop clearly and kiss UnrealBloom!
+            vec3 warmTint = mix(vec3(1.0, 0.84, 0.54), uWarmColor * 1.22, 0.55);
+            vec3 litInterior = roomTex.rgb * 1.38 + vec3(0.36, 0.24, 0.10) * (0.42 + 0.72 * lampHalo);
+            col = litInterior * warmTint * tempShift * breath * (1.0 - 0.15 * softDrape);
+            // Warm backlit cross-mullion silhouette for architectural depth
+            float mullV = 1.0 - smoothstep(0.010, 0.024, abs(vUv.x - 0.5));
+            float mullH = 1.0 - smoothstep(0.010, 0.024, abs(vUv.y - 0.56));
+            col = mix(col, vec3(0.24, 0.16, 0.11), max(mullV, mullH) * 0.55);
           }
 
           col = mix(frameCol, col, frame);
@@ -1460,7 +1587,7 @@ export class Scene {
     const mat = new THREE.MeshBasicMaterial({
       map: this._spillTex,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.86,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false
@@ -1723,36 +1850,17 @@ export class Scene {
       })
     )
     this.doorGlow.position.set(gx, gy, gz)
-    this.doorGlow.material.opacity = 0.05
-    this.doorGlow.material.color.set(0xf0aa58)
+    this.doorGlow.material.opacity = 0.22
+    this.doorGlow.material.color.set(0xffc974)
     this.dorm.add(this.doorGlow)
 
-    this.doorLight = new THREE.PointLight(0xf0aa58, 14, 195, 1.8)
-    this.doorLight.position.set(gx, gy + 10, gz + 28)
+    this.doorLight = new THREE.PointLight(0xffbc62, 26, 230, 1.65)
+    this.doorLight.position.set(gx, gy + 12, gz + 30)
     this.dorm.add(this.doorLight)
 
-    // Side street lamp volumetric beam kept for theme harmony (soft grazing rolloff prevents rim needles)
-    const coneMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
-      uniforms: { uColor: { value: new THREE.Color(0xffc67c) }, uIntensity: { value: 0.09 }, uTime: { value: 0 } },
-      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV;\n' +
-        'void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0);\n' +
-        '  vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);\n' +
-        '  gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV;\n' +
-        'uniform vec3 uColor; uniform float uIntensity; uniform float uTime;\n' +
-        'void main(){\n' +
-        '  float ndv = abs(dot(normalize(vN), normalize(vV)));\n' +
-        '  float core = smoothstep(0.0, 0.48, ndv) * pow(ndv, 1.35);\n' +
-        '  float fall = pow(clamp(vUv.y, 0.0, 1.0), 1.65) * smoothstep(0.0, 0.14, vUv.y);\n' +
-        '  float flick = 0.94 + 0.06 * sin(uTime * 3.1 + vUv.y * 9.0);\n' +
-        '  gl_FragColor = vec4(uColor, uIntensity * core * fall * flick);\n' +
-        '}'
-    })
-    this.lampCone = new THREE.Mesh(new THREE.ConeGeometry(54, 116, 20, 1, true), coneMat)
-    this.lampCone.position.set(-292, BASE_Y + 58, 188)
-    this.dorm.add(this.lampCone)
-    this.lampConeMat = coneMat
+    // Remove legacy single dim cone (superseded by full campus _tyndallMat volumetric streetlamp beams!)
+    this.lampCone = null
+    this.lampConeMat = null
 
     // Moths around foreground lamp
     const N = 8
@@ -2502,7 +2610,7 @@ export class Scene {
   _buildComposer() {
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.20, 0.30, 0.94)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.52, 0.78)
     this.composer.addPass(this.bloom)
     this.painterly = createPainterlyPass()
     this.composer.addPass(this.painterly)
@@ -2526,23 +2634,25 @@ export class Scene {
     const t = Math.max(0, Math.min(1, Number.isFinite(Number(level)) ? Number(level) : 0.5))
     this.moonlightLevel = t
     this._moonLiftUniform.value = t
-    this._moonBaseExposure = 0.84 + t * 0.44
+    this._moonBaseExposure = 0.88 + t * 0.38
 
+    // Preserve deep indigo architectural shadow relief: drive night clarity via directional moonlight & sky hemi, NOT flat fill!
     if (this.moonLight) {
-      this.moonLight.intensity = 0.58 + t * 1.32
-      this.moonLight.color.setHex(0x96b2e8).lerp(new THREE.Color(0xeaf2ff), t)
+      this.moonLight.intensity = 0.72 + t * 1.24
+      this.moonLight.color.setHex(0x8faee8).lerp(new THREE.Color(0xe6f0ff), t)
     }
     if (this.amb) {
-      this.amb.intensity = 0.30 + t * 0.60
+      this.amb.intensity = 0.18 + t * 0.24
     }
     if (this.hemi) {
-      this.hemi.intensity = 0.42 + t * 0.78
+      this.hemi.intensity = 0.42 + t * 0.50
+      this.hemi.groundColor.setHex(0x0d1020)
     }
     if (this.fillLight) {
-      this.fillLight.intensity = 0.18 + t * 0.40
+      this.fillLight.intensity = 0.10 + t * 0.16
     }
     if (this.scene) {
-      this.scene.environmentIntensity = 0.10 + t * 0.24
+      this.scene.environmentIntensity = 0.10 + t * 0.18
     }
     if (this.moonSprite) {
       this.moonSprite.scale.setScalar(116 + t * 116)
@@ -2726,8 +2836,8 @@ export class Scene {
     const aspect = this.camera.aspect || 1
     const v = new THREE.Vector3(...look)
     if (aspect < 0.85 && (this.cameraView === 'front' || this.cameraView === 'stardew')) {
-      // Balance vertical framing on portrait phones so windows scale larger without excess lower lawn whitespace
-      v.y = this.dormId === 'grad' ? -18 : -26
+      // Balance vertical framing on portrait phones so dorm + courtyard bench + flanking trees + moon sit harmoniously
+      v.y = this.dormId === 'grad' ? -28 : -34
     }
     return v
   }
@@ -2735,12 +2845,12 @@ export class Scene {
   _adjustedViewPos(pos) {
     const aspect = this.camera.aspect || 1
     const v = new THREE.Vector3(...pos)
-    // Scale distance proportionally on narrow portrait viewports so all 6 columns remain visible
+    // Pull further back gracefully on narrow portrait viewports so flanking trees, bench couple & sky breathe
     if (aspect < 1.0) {
-      const portraitZoom = Math.min(1.88, Math.max(1.06, 0.79 / Math.max(0.42, aspect)))
+      const portraitZoom = Math.min(2.08, Math.max(1.16, 0.90 / Math.max(0.42, aspect)))
       v.multiplyScalar(portraitZoom)
     }
-    if (this.dormId === 'grad') v.multiplyScalar(1.07)
+    if (this.dormId === 'grad') v.multiplyScalar(1.09)
     return v
   }
 
@@ -2886,7 +2996,7 @@ export class Scene {
     else if (w.state === WINDOW_STATES.TARGET_HINT) glowHex = 0xffee88
     w.glow.material.color.set(glowHex)
 
-    w.target.glow = lit ? (w.state === WINDOW_STATES.LIT || w.state === WINDOW_STATES.TARGET_HINT ? 0.34 : 0.26) : 0
+    w.target.glow = lit ? (w.state === WINDOW_STATES.LIT || w.state === WINDOW_STATES.TARGET_HINT ? 0.58 : 0.42) : 0
     w.target.halo = (w.state === WINDOW_STATES.GLIMMER || w.state === WINDOW_STATES.RESONANCE_PAIR || w.state === WINDOW_STATES.TARGET_HINT || w.state === WINDOW_STATES.DECOY_BLUE) ? 1 : 0
     w.target.beacon = w.state === WINDOW_STATES.STORY_BEACON ? 1 : 0
 
@@ -3245,6 +3355,7 @@ export class Scene {
     this._waterSkyUniform.value.setHex(p.sky[2])
     this._waterWarmUniform.value.setHex(p.warm)
     if (this.lampConeMat) this.lampConeMat.uniforms.uColor.value.set(p.warm)
+    if (this._tyndallMat) this._tyndallMat.uniforms.uColor.value.set(p.warm).lerp(new THREE.Color(0xffd28e), 0.35)
     if (this.mistUniforms) {
       this.mistUniforms.uColorA.value.set(p.fog).lerp(new THREE.Color(0xcfd9f6), 0.55)
       this.mistUniforms.uColorWarm.value.set(p.warm)
@@ -3271,6 +3382,9 @@ export class Scene {
     this._windTarget = this.weather === 'wind' ? 3.0 : isSnow ? 0.9 : 0.3
 
     if (this.groundMat) this.groundMat.uniforms.wet.value = isRain ? 1 : 0
+    if (this._tyndallMat) {
+      this._tyndallMat.uniforms.uIntensity.value = isFog ? 0.34 : isSnow ? 0.28 : isRain ? 0.25 : 0.19
+    }
     if (this.aveLampHalos) {
       for (const sp of this.aveLampHalos) {
         const base = sp.userData.baseScale || (sp.userData.baseScale = sp.scale.x || 74)
@@ -3607,6 +3721,7 @@ export class Scene {
     this._windStrength += (this._windTarget - this._windStrength) * Math.min(1, dt * 1.6)
     this._windStrengthUniform.value = this._windStrength
     if (this.lampConeMat) this.lampConeMat.uniforms.uTime.value = t
+    if (this._tyndallMat) this._tyndallMat.uniforms.uTime.value = t
 
     this._dawn += (this._dawnTarget - this._dawn) * Math.min(1, dt * 1.2)
     this._rain += (this._rainTarget - this._rain) * Math.min(1, dt * 3)

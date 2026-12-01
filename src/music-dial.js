@@ -31,10 +31,9 @@ export function mountIcpFooter(parent) {
   el.id = 'icp-footer'
   el.setAttribute('aria-label', 'ICP备案信息')
   el.innerHTML =
-    '<a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" title="主体备案：湘ICP备2026031960号 · 主办单位：肖瑜（xiaoxin.email）">' +
+    '<a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" title="工信部ICP备案查询：湘ICP备2026031960号-2">' +
       renderNationalEmblemSvg() +
       '<span class="icp-code">湘ICP备2026031960号-2</span>' +
-      '<span class="icp-extra"> · 肖瑜（个人）· xiaoxin.email</span>' +
     '</a>'
   parent.appendChild(el)
   return el

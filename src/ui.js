@@ -29,6 +29,7 @@ import {
 } from '../shared/constants.js'
 import { NPC_CATALOG, OUTFIT_LABELS, renderNpcPortraitSvg } from './npc-portraits.js'
 import { renderCatPortraitSvg } from './campus-critters.js'
+import { getCampusVignetteDataUrl } from './campus-vignettes.js'
 import { bondLabel, buildSpringReunionCards, endingGallery, endingScript } from './narrative-graph.js'
 import { ReplayPlayer } from './replay.js'
 import { MODE_MAX_STAGE, evaluateRunTier, formatStageMilestone } from '../shared/ranks.js'
@@ -2551,9 +2552,13 @@ export class UI {
         '</button>'
       ).join('')
 
+      const catArtUrl = getCampusVignetteDataUrl(current.id)
       s.innerHTML =
         '<div class="panel glass cat-modal-panel">' +
           '<div class="cat-switcher">' + chips + '</div>' +
+          (catArtUrl
+            ? '<div class="cat-vignette-frame"><img class="cat-vignette-img" src="' + catArtUrl + '" alt="' + esc(current.name) + ' · 冬夜淡彩手绘" /></div>'
+            : '') +
           '<div class="cat-head">' +
             '<div class="cat-avatar">' + renderCatPortraitSvg(current.id) + '</div>' +
             '<div class="cat-meta">' +
@@ -3261,77 +3266,144 @@ export class UI {
     }
   }
 
-  /** Remove all ambient floating speech/thought bubbles cleanly. */
+  /** Remove all ambient floating thought-cloud pins & whisper pops cleanly. */
   clearAmbientBubbles() {
     if (this._ambientNodes) {
       for (const el of this._ambientNodes.values()) el.remove()
       this._ambientNodes.clear()
     }
+    this.hideCoupleWhisperBubble()
     if (this.ambientEl) this.ambientEl.innerHTML = ''
   }
 
+  hideCoupleWhisperBubble() {
+    if (this._coupleWhisperTimer) {
+      clearTimeout(this._coupleWhisperTimer)
+      this._coupleWhisperTimer = 0
+    }
+    if (this._coupleWhisperEl) {
+      this._coupleWhisperEl.remove()
+      this._coupleWhisperEl = null
+    }
+  }
+
   /**
-   * Project live world-space speech/thought bubbles for Jasper & Cynthia and strolling students.
-   * Reuses DOM nodes across frames with zero layout thrash and clamps cleanly inside safe viewport bounds.
-   * @param {Array<{ id: string, kind: 'couple'|'pedestrian', speaker: string, mood?: string, text: string, x: number, y: number }>} items
-   * @param {() => void} [onCoupleClick]
+   * Subtle, non-intrusive one-time floating hint letting newcomers know clicking clouds/NPCs/cats reveals night stories.
    */
-  syncAmbientBubbles(items, onCoupleClick) {
+  maybeShowNpcAmbientHint() {
+    if (typeof document === 'undefined' || !this.ambientEl) return
+    try {
+      if (window.sessionStorage && window.sessionStorage.getItem('law_npc_ambient_hint_seen') === '1') return
+      if (window.sessionStorage) window.sessionStorage.setItem('law_npc_ambient_hint_seen', '1')
+    } catch {}
+    if (document.getElementById('ambient-tip-pill')) return
+    const tip = document.createElement('div')
+    tip.id = 'ambient-tip-pill'
+    tip.className = 'ambient-tip-pill'
+    tip.setAttribute('role', 'status')
+    tip.textContent = '轻点校园中的小云朵、长椅或小猫，可偶遇今夜心事与彩蛋'
+    tip.onclick = () => tip.remove()
+    this.el.appendChild(tip)
+    setTimeout(() => {
+      if (tip.parentNode) {
+        tip.classList.add('out')
+        setTimeout(() => tip.remove(), 420)
+      }
+    }, 6800)
+  }
+
+  /**
+   * Reveal a single compact, poetic click-triggered whisper above the bench couple (auto-fades cleanly).
+   * @param {{ speaker: string, mood?: string, text: string }} line
+   * @param {{ onNext?: () => void, onOpenPoster?: () => void }} [opts]
+   */
+  showCoupleWhisperBubble(line, { onNext, onOpenPoster } = {}) {
+    if (!this.ambientEl || !line) return
+    this.hideCoupleWhisperBubble()
+    const pop = document.createElement('div')
+    pop.className = 'couple-whisper-pop' + (line.mood === 'girl' ? ' mood-girl' : line.mood === 'boy' ? ' mood-boy' : '')
+    pop.innerHTML =
+      '<div class="cw-top">' +
+        '<span class="cw-spk">' + esc(line.speaker) + '</span>' +
+        '<div class="cw-acts">' +
+          '<button type="button" class="cw-mini-btn" data-cwnext>下一句</button>' +
+          '<button type="button" class="cw-mini-btn primary" data-cwposter>赏画</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cw-text">「' + esc(line.text) + '」</div>'
+    const anchor = this._lastCoupleScreenPos || { x: (window.innerWidth || 390) * 0.36, y: (window.innerHeight || 844) * 0.64 }
+    const vw = window.innerWidth || 390
+    const vh = window.innerHeight || 844
+    const safeX = Math.max(122, Math.min(vw - 122, anchor.x))
+    const safeY = Math.max(96, Math.min(vh - (vw <= 640 ? 225 : 150), anchor.y - 16))
+    pop.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -100%)`
+
+    const nextBtn = qs(pop, '[data-cwnext]')
+    const posterBtn = qs(pop, '[data-cwposter]')
+    if (nextBtn && onNext) nextBtn.onclick = e => { e.stopPropagation(); onNext() }
+    if (posterBtn && onOpenPoster) posterBtn.onclick = e => { e.stopPropagation(); this.hideCoupleWhisperBubble(); onOpenPoster() }
+    pop.onclick = e => {
+      e.stopPropagation()
+      if (onOpenPoster) { this.hideCoupleWhisperBubble(); onOpenPoster() }
+    }
+    this.ambientEl.appendChild(pop)
+    this._coupleWhisperEl = pop
+    this._coupleWhisperTimer = setTimeout(() => this.hideCoupleWhisperBubble(), 7600)
+  }
+
+  /**
+   * Project minimal click-to-reveal cloud markers (NO unsolicited text boxes!) above campus characters.
+   * @param {Array<{ id: string, kind: 'couple'|'pedestrian'|'cat', targetId?: string, speaker: string, mood?: string, text: string, x: number, y: number }>} items
+   * @param {{ onCoupleCloud?: () => void, onCouplePoster?: () => void, onPedestrianTap?: (id: string) => void, onCatTap?: (id: string) => void } | (() => void)} [handlers]
+   */
+  syncAmbientBubbles(items, handlers) {
     if (!this.ambientEl) return
+    const cb = typeof handlers === 'function' ? { onCoupleCloud: handlers, onCouplePoster: handlers } : (handlers || {})
     const vw = window.innerWidth || 390
     const vh = window.innerHeight || 844
     const isMobile = vw <= 640
     const seen = new Set()
 
+    const cloudSvg =
+      '<svg class="cloud-pin-svg" viewBox="0 0 36 28" width="28" height="22" aria-hidden="true">' +
+        '<path d="M10.5 21.5h15.2a5.8 5.8 0 0 0 1.1-11.5A7.6 7.6 0 0 0 12 8.2a5.4 5.4 0 0 0-1.5 10.6z" fill="currentColor" fill-opacity="0.20" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<circle cx="13.5" cy="15.2" r="1.35" fill="currentColor"/><circle cx="18" cy="15.2" r="1.35" fill="currentColor"/><circle cx="22.5" cy="15.2" r="1.35" fill="currentColor"/>' +
+        '<circle cx="12.5" cy="24.8" r="1.5" fill="currentColor" fill-opacity="0.72"/>' +
+      '</svg>'
+
     for (const item of items || []) {
-      // Skip if completely outside viewport
-      if (item.x < -80 || item.x > vw + 80 || item.y < 30 || item.y > vh - 80) continue
+      if (item.x < 16 || item.x > vw - 16 || item.y < 52 || item.y > vh - (isMobile ? 205 : 136)) continue
       seen.add(item.id)
+      if (item.kind === 'couple') {
+        this._lastCoupleScreenPos = { x: item.x, y: item.y }
+        if (this._coupleWhisperEl) {
+          const sx = Math.max(122, Math.min(vw - 122, item.x))
+          const sy = Math.max(96, Math.min(vh - (isMobile ? 225 : 150), item.y - 16))
+          this._coupleWhisperEl.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -100%)`
+        }
+      }
 
       let el = this._ambientNodes.get(item.id)
       if (!el) {
-        el = document.createElement('div')
-        el.className = 'campus-bubble ' + (item.kind === 'couple' ? 'is-couple' : 'is-ped')
-        el.innerHTML =
-          '<div class="cb-head"><span class="cb-speaker" data-cbs></span>' +
-          (item.kind === 'couple' ? '<span class="cb-cta">点击看冬夜画作 ▸</span>' : '') +
-          '</div>' +
-          '<div class="cb-body" data-cbb></div>'
-        if (item.kind === 'couple' && onCoupleClick) {
-          el.setAttribute('role', 'button')
-          el.setAttribute('tabindex', '0')
-          el.setAttribute('aria-label', '点击查看 Jasper 与 Cynthia 的冬夜油画故事')
-          el.onclick = e => {
-            e.stopPropagation()
-            onCoupleClick()
-          }
-          el.onkeydown = e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              onCoupleClick()
-            }
-          }
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        el = btn
+        el.className = 'campus-cloud-pin is-' + item.kind
+        el.innerHTML = cloudSvg
+        el.setAttribute('aria-label', item.kind === 'couple' ? '聆听长椅情侣心声' : item.kind === 'cat' ? '看看校园小猫' : '聆听夜行同学心事')
+        el.title = item.kind === 'couple' ? '点击聆听悄悄话' : item.kind === 'cat' ? '点击互动小猫' : '点击聆听心事'
+        el.onclick = e => {
+          e.stopPropagation()
+          if (item.kind === 'couple' && cb.onCoupleCloud) cb.onCoupleCloud()
+          else if (item.kind === 'pedestrian' && cb.onPedestrianTap) cb.onPedestrianTap(item.targetId || '')
+          else if (item.kind === 'cat' && cb.onCatTap) cb.onCatTap(item.targetId || 'mochi')
         }
         this.ambientEl.appendChild(el)
         this._ambientNodes.set(item.id, el)
       }
 
-      const key = item.speaker + '|' + item.text
-      if (el.dataset.key !== key) {
-        el.dataset.key = key
-        const spk = qs(el, '[data-cbs]')
-        const body = qs(el, '[data-cbb]')
-        if (spk) spk.textContent = item.speaker
-        if (body) body.textContent = '「' + item.text + '」'
-        el.classList.toggle('mood-boy', item.mood === 'boy')
-        el.classList.toggle('mood-girl', item.mood === 'girl')
-      }
-
-      const halfW = isMobile ? 108 : 132
-      const safeX = Math.max(halfW + 10, Math.min(vw - halfW - 10, item.x))
-      const topPad = isMobile ? 106 : 74
-      const botPad = isMobile ? 210 : 148
-      const safeY = Math.max(topPad, Math.min(vh - botPad, item.y))
+      const safeX = Math.max(22, Math.min(vw - 22, item.x))
+      const safeY = Math.max(isMobile ? 96 : 64, Math.min(vh - (isMobile ? 208 : 138), item.y))
       el.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -100%)`
     }
 
@@ -3344,81 +3416,109 @@ export class UI {
   }
 
   /**
-   * Museum-grade Keepsake Painting & Story Modal for the entrance bench couple (Jasper & Cynthia).
-   * Features the bespoke light-wash campus illustration alongside the poetic inscription & side story.
+   * Minimalist Light-Wash Keepsake Vignette Card for strolling campus NPCs.
+   * @param {{ info: any, line: string, onNextLine?: () => string, onClose?: () => void }} opts
+   */
+  showNpcVignetteModal({ info, line, onNextLine, onClose }) {
+    if (!info) return
+    const artUrl = getCampusVignetteDataUrl(info.id)
+    const s = this._layer()
+    s.classList.add('couple-poster-screen')
+    document.body.classList.add('couple-poster-open')
+    s.innerHTML =
+      '<div class="panel glass npc-vignette-panel" role="dialog" aria-modal="true" aria-label="' + esc(info.name) + '">' +
+        '<div class="panel-top-nav cp-nav-minimal">' +
+          backBtnHtml('close-nv', '返回', '返回校园') +
+          '<span class="nv-role">' + esc(info.name) + '</span>' +
+          (onNextLine ? '<button type="button" class="chip-sm" data-nvnext>换一句心事</button>' : '<span></span>') +
+        '</div>' +
+        '<div class="cp-gallery-frame nv-frame">' +
+          '<img class="cp-gallery-img" src="' + artUrl + '" alt="' + esc(info.name) + ' · 冬夜校园淡彩速写" />' +
+        '</div>' +
+        '<p class="nv-quote" data-nvquote>「' + esc(line) + '」</p>' +
+      '</div>'
+
+    const qEl = qs(s, '[data-nvquote]')
+    const nextBtn = qs(s, '[data-nvnext]')
+    if (nextBtn && onNextLine) {
+      nextBtn.onclick = () => {
+        const next = onNextLine()
+        if (qEl && next) qEl.textContent = '「' + next + '」'
+      }
+    }
+    const close = () => {
+      document.body.classList.remove('couple-poster-open')
+      window.removeEventListener('keydown', onKeyDown)
+      if (onClose) onClose()
+    }
+    /** @param {KeyboardEvent} e */
+    const onKeyDown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close() }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    s.addEventListener('click', e => { if (e.target === s) close() })
+    for (const b of qsa(s, '[data-act="close-nv"]')) b.onclick = close
+  }
+
+  /**
+   * Minimalist Gallery Keepsake Poster Modal for Jasper & Cynthia.
+   * Artwork takes center stage with zero clutter — ONLY the painting and the user's exact poetic inscription.
    * @param {{ info: any, onClose?: () => void }} opts
    */
   showCouplePosterModal({ info, onClose }) {
     if (!info) return
     const posters = Array.isArray(info.posters) && info.posters.length
       ? info.posters
-      : [{ id: 'wide', orientation: 'wide', label: '横版宽画', caption: 'Jasper & Cynthia · 冬夜淡彩手绘纪念画', url: './art/jasper_cynthia_poster_main.webp' }]
+      : [{ id: 'wide', orientation: 'wide', label: '横版', url: './art/jasper_cynthia_poster_main.webp?v=2' }]
     const isPortraitViewport = window.innerWidth <= 820 || window.innerHeight > window.innerWidth * 1.08
     const preferredOrient = isPortraitViewport ? 'vertical' : 'wide'
     let activeIdx = Math.max(0, posters.findIndex(p => p.orientation === preferredOrient))
     const initPoster = posters[activeIdx] || posters[0]
     const initIsVert = initPoster.orientation === 'vertical'
 
+    const dlIconSvg =
+      '<svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M9 3v8.5M5.5 8.5L9 12l3.5-3.5M3.5 14.5h11"/>' +
+      '</svg>'
+
     const s = this._layer()
     s.classList.add('couple-poster-screen')
     document.body.classList.add('couple-poster-open')
     s.innerHTML =
-      '<div class="panel glass couple-poster-panel" role="dialog" aria-modal="true" aria-label="冬夜长椅彩蛋 · Jasper 与 Cynthia">' +
-        '<div class="panel-top-nav cp-nav">' +
+      '<div class="panel glass couple-poster-panel cp-minimal-panel" role="dialog" aria-modal="true" aria-label="寒风凄微，庚子年冬，临别依依">' +
+        '<div class="panel-top-nav cp-nav-minimal">' +
           backBtnHtml('close-cp', '返回', '返回校园') +
-          '<span class="cp-nav-kicker">CAMPUS KEEPSAKE · 宿舍楼下的彩蛋</span>' +
-          '<div class="cp-ver-tabs">' +
-            posters.map((p, i) => '<button type="button" class="chip-sm' + (i === activeIdx ? ' on' : '') + '" data-cpver="' + i + '">' + esc(p.label) + '</button>').join('') +
+          '<div class="cp-nav-right">' +
+            '<div class="cp-ver-tabs">' +
+              posters.map((p, i) => '<button type="button" class="chip-sm' + (i === activeIdx ? ' on' : '') + '" data-cpver="' + i + '">' + esc(p.label) + '</button>').join('') +
+            '</div>' +
+            '<a class="cp-dl-ghost" data-cpdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp" title="保存高清原图">' + dlIconSvg + '<span>保存</span></a>' +
           '</div>' +
         '</div>' +
-        '<div class="cp-grid">' +
-          '<div class="cp-art-stage">' +
-            '<div class="cp-frame' + (initIsVert ? ' is-vertical' : '') + '" data-cpframe>' +
-              '<img class="cp-img" data-cpimg src="' + esc(initPoster.url) + '" alt="Jasper 与 Cynthia 在宿舍楼前冬夜长椅相依的淡彩手绘纪念画" title="点击全屏赏画" />' +
-              '<button type="button" class="cp-zoom-hint" data-cpzoom aria-label="全屏查看大图">🔍 全屏赏画</button>' +
-            '</div>' +
-            '<div class="cp-art-foot">' +
-              '<span data-cpcap>' + esc(initPoster.caption || 'Jasper & Cynthia · 冬夜淡彩手绘纪念画') + '</span>' +
-              '<a class="cp-dl-link" data-cpdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">💾 保存高清纪念画</a>' +
-            '</div>' +
-          '</div>' +
-          '<aside class="cp-story-card">' +
-            '<div class="cp-story-head">' +
-              '<span class="cp-story-tag">彩蛋故事 · 宿舍门前木长椅</span>' +
-              '<span class="cp-seal-mini" aria-hidden="true">庚子冬</span>' +
-            '</div>' +
-            '<h2 class="cp-inscription">' + esc(info.inscription || '寒风凄微，庚子年冬，临别依依') + '</h2>' +
-            '<p class="cp-subtitle">' + esc(info.subtitle || '') + '</p>' +
-            '<p class="cp-story-text">' + esc(info.story || '') + '</p>' +
-            '<div class="cp-whispers">' +
-              '<div class="cp-whisper-row boy"><b>Jasper · 内心</b><span>「她睡着了吗，好可爱。」「她会不会感冒呀？」</span></div>' +
-              '<div class="cp-whisper-row girl"><b>Cynthia · 内心</b><span>「好冷啊，但是好暖和……是不是假装睡着，就能一直躺在他怀里了？」「他会不会觉得我太黏人了？」</span></div>' +
-              '<div class="cp-whisper-row shared"><b>长椅微风</b><span>「真希望能一直这样，永远永远……」</span></div>' +
-            '</div>' +
-            '<div class="cp-story-foot">' +
-              '<button type="button" class="btn primary" data-act="close-cp">悄悄离开 · 不打扰他们</button>' +
-            '</div>' +
-          '</aside>' +
+        '<div class="cp-gallery-frame' + (initIsVert ? ' is-vertical' : '') + '" data-cpframe>' +
+          '<img class="cp-gallery-img" data-cpimg src="' + esc(initPoster.url) + '" alt="寒风凄微，庚子年冬，临别依依" />' +
+        '</div>' +
+        '<div class="cp-inscription-bar">' +
+          '<h2 class="cp-inscription-pure">' + esc(info.inscription || '寒风凄微，庚子年冬，临别依依') + '</h2>' +
+          '<span class="cp-seal-pure" aria-hidden="true">庚子冬</span>' +
         '</div>' +
       '</div>' +
       '<div class="cp-lightbox" data-cplb hidden>' +
-        '<img class="cp-lb-img" data-cplbimg src="' + esc(initPoster.url) + '" alt="全屏冬夜纪念画" />' +
-        '<div class="cp-lb-bar">' +
-          '<span data-cplbcap>' + esc(initPoster.caption || '') + '</span>' +
+        '<img class="cp-lb-img" data-cplbimg src="' + esc(initPoster.url) + '" alt="寒风凄微，庚子年冬，临别依依" />' +
+        '<div class="cp-lb-bar cp-lb-bar-minimal">' +
+          '<span class="cp-lb-poetic">' + esc(info.inscription || '寒风凄微，庚子年冬，临别依依') + '</span>' +
           '<div class="cp-lb-acts">' +
-            '<a class="cp-dl-link" data-cplbdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">💾 保存原图</a>' +
-            '<button type="button" class="chip-sm" data-cplbclose>关闭全屏</button>' +
+            '<a class="cp-dl-ghost" data-cplbdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">' + dlIconSvg + '<span>保存原图</span></a>' +
+            '<button type="button" class="chip-sm" data-cplbclose>关闭</button>' +
           '</div>' +
         '</div>' +
       '</div>'
 
     const frameEl = qs(s, '[data-cpframe]')
     const imgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-cpimg]'))
-    const capEl = qs(s, '[data-cpcap]')
     const dlEl = /** @type {HTMLAnchorElement|null} */ (qs(s, '[data-cpdl]'))
     const lbEl = qs(s, '[data-cplb]')
     const lbImgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-cplbimg]'))
-    const lbCapEl = qs(s, '[data-cplbcap]')
     const lbDlEl = /** @type {HTMLAnchorElement|null} */ (qs(s, '[data-cplbdl]'))
 
     const applyPoster = idx => {
@@ -3427,13 +3527,11 @@ export class UI {
       const isVert = cur.orientation === 'vertical'
       if (frameEl) frameEl.classList.toggle('is-vertical', isVert)
       if (imgEl) imgEl.src = cur.url
-      if (capEl) capEl.textContent = cur.caption || 'Jasper & Cynthia · 冬夜淡彩手绘纪念画'
       if (dlEl) {
         dlEl.href = cur.url
         dlEl.download = `jasper-cynthia-${cur.id}.webp`
       }
       if (lbImgEl) lbImgEl.src = cur.url
-      if (lbCapEl) lbCapEl.textContent = cur.caption || ''
       if (lbDlEl) {
         lbDlEl.href = cur.url
         lbDlEl.download = `jasper-cynthia-${cur.id}.webp`
@@ -3444,7 +3542,6 @@ export class UI {
     for (const tb of qsa(s, '[data-cpver]')) {
       tb.onclick = () => applyPoster(Number(tb.getAttribute('data-cpver')) || 0)
     }
-    // Pre-warm the alternate orientation poster in background for instant switching
     for (const p of posters) {
       if (p.url !== initPoster.url) {
         const preload = new Image()
@@ -3455,8 +3552,6 @@ export class UI {
     const openLb = () => { if (lbEl) lbEl.hidden = false }
     const closeLb = () => { if (lbEl) lbEl.hidden = true }
     if (imgEl) imgEl.onclick = openLb
-    const zoomBtn = qs(s, '[data-cpzoom]')
-    if (zoomBtn) zoomBtn.onclick = openLb
     const lbCloseBtn = qs(s, '[data-cplbclose]')
     if (lbCloseBtn) lbCloseBtn.onclick = closeLb
     if (lbEl) {

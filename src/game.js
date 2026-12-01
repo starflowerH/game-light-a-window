@@ -252,7 +252,12 @@ export class Game {
             if (pt) projected.push({ ...item, x: pt.x, y: pt.y })
           }
           if (this.ui && this.ui.syncAmbientBubbles) {
-            this.ui.syncAmbientBubbles(projected, () => this.openCouplePosterModal())
+            this.ui.syncAmbientBubbles(projected, {
+              onCoupleCloud: () => this._revealCoupleWhisper(),
+              onCouplePoster: () => this.openCouplePosterModal(),
+              onPedestrianTap: id => this.openNpcVignetteModal(id),
+              onCatTap: id => this.openCatModal(id)
+            })
           }
         }
       }
@@ -520,6 +525,7 @@ export class Game {
     })
     this._scheduleMusicCoach()
     this._startAmbientBubbles()
+    if (this.ui && this.ui.maybeShowNpcAmbientHint) this.ui.maybeShowNpcAmbientHint()
   }
 
   async enterCampus() {
@@ -691,6 +697,7 @@ export class Game {
     })
     this._scheduleMusicCoach()
     this._startAmbientBubbles()
+    if (this.ui && this.ui.maybeShowNpcAmbientHint) this.ui.maybeShowNpcAmbientHint()
   }
 
   stopScenicTour() {
@@ -950,6 +957,59 @@ export class Game {
   }
 
   /** Handle direct 3D clicks on campus cats, entrance bench couple, and strolling winter pedestrians. */
+  _revealCoupleWhisper() {
+    if (this.audio) {
+      this.audio.unlock()
+      if (this.audio.cue) this.audio.cue(4)
+    }
+    const idx = this._coupleWhisperIdx || 0
+    const line = COUPLE_BENCH_INFO.lines[idx % COUPLE_BENCH_INFO.lines.length]
+    this._coupleWhisperIdx = idx + 1
+    if (this.ui && this.ui.showCoupleWhisperBubble) {
+      this.ui.showCoupleWhisperBubble(line, {
+        onNext: () => this._revealCoupleWhisper(),
+        onOpenPoster: () => this.openCouplePosterModal()
+      })
+    }
+  }
+
+  /** Open cohesive light-wash winter keepsake vignette card for a strolling campus student. */
+  openNpcVignetteModal(pedId) {
+    if (!this.scene || !this.scene.critters) return
+    const info = this.scene.critters.getPedestrianInfo(pedId)
+    if (!info) return
+    if (this.audio) {
+      this.audio.unlock()
+      if (this.audio.cue) this.audio.cue(4)
+    }
+    this.stopScenicTour()
+    this._stopAmbientBubbles()
+    const prevState = this.state
+    const lines = Array.isArray(info.lines) && info.lines.length ? info.lines : [info.quote]
+    let curIdx = this._pedQuoteIdx.get(info.id) || 0
+    const nextLine = () => {
+      const msg = lines[curIdx % lines.length]
+      curIdx += 1
+      this._pedQuoteIdx.set(info.id, curIdx)
+      return msg
+    }
+    const firstMsg = nextLine()
+    this.ui.hideAll()
+    this.ui.showNpcVignetteModal({
+      info,
+      line: firstMsg,
+      onNextLine: () => {
+        if (this.audio && this.audio.cue) this.audio.cue(3)
+        return nextLine()
+      },
+      onClose: () => {
+        if (prevState === 'title') this.showTitle()
+        else if (prevState === 'hub') this.showHub()
+        else this.ui.hideAll()
+      }
+    })
+  }
+
   onCritterTap(hit) {
     if (!hit) return
     if (this.audio) this.audio.unlock()
@@ -962,16 +1022,9 @@ export class Game {
       this.openCatModal(hit.id)
       return
     }
-    if (hit.kind === 'pedestrian' && this.scene.critters) {
-      const info = this.scene.critters.getPedestrianInfo(hit.id)
-      if (info) {
-        if (this.audio && this.audio.cue) this.audio.cue(4)
-        const lines = Array.isArray(info.lines) && info.lines.length ? info.lines : [info.quote]
-        const curIdx = this._pedQuoteIdx.get(info.id) || 0
-        const msg = lines[curIdx % lines.length]
-        this._pedQuoteIdx.set(info.id, curIdx + 1)
-        this.ui.toast(`🚶 ${info.name}`, `「${msg}」`)
-      }
+    if (hit.kind === 'pedestrian') {
+      if (this.state === 'night' || this.state === 'minigame') return
+      this.openNpcVignetteModal(hit.id)
     }
   }
 
