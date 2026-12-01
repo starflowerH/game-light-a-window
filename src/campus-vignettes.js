@@ -21,8 +21,188 @@ const STATIC_VIGNETTE_URLS = Object.freeze({
   lab_researcher: './art/vignette_npc_lab.webp?v=1',
   grad_jobhunter: './art/vignette_npc_job.webp?v=1',
   yanzi_walker: './art/vignette_npc_yanzi.webp?v=1',
-  sketch_senior: './art/vignette_npc_sketch.webp?v=1'
+  sketch_senior: './art/vignette_npc_sketch.webp?v=1',
+  win_304: './art/win_304_study.webp?v=1',
+  win_406: './art/win_406_stars.webp?v=1',
+  win_205: './art/win_205_radio.webp?v=1',
+  win_301: './art/win_301_hotpot.webp?v=1',
+  win_102: './art/win_102_duty.webp?v=1',
+  win_203: './art/win_203_catlight.webp?v=1',
+  win_facade: './art/win_facade_overview.webp?v=1',
+  win_courtyard: './art/win_courtyard_lantern.webp?v=1'
 })
+
+const WINDOW_ART_ROTATION = [
+  './art/win_304_study.webp?v=1',
+  './art/win_406_stars.webp?v=1',
+  './art/win_205_radio.webp?v=1',
+  './art/win_301_hotpot.webp?v=1',
+  './art/win_102_duty.webp?v=1',
+  './art/win_203_catlight.webp?v=1',
+  './art/win_facade_overview.webp?v=1',
+  './art/win_courtyard_lantern.webp?v=1'
+]
+
+/**
+ * Rich pool of refreshable winter-night dormitory window slice-of-life vignettes,
+ * each paired with a cohesive light-wash hand-drawn window painting.
+ */
+export const WINDOW_VIGNETTE_POOL = [
+  {
+    id: 'w_304_a',
+    roomId: 304,
+    title: '304 室 · 书桌边的最后一页',
+    artUrl: './art/win_304_study.webp?v=1',
+    askMore: '窗里的她后来睡了吗？',
+    text: '台灯调到了最柔的暖黄档。知夏把写满红批注的笔记本合上，窗台上的绿萝沾着一点水雾，杯里温牛奶还冒着细气——今晚决定十一点半准时熄灯，把明天的路留给睡饱后的自己。'
+  },
+  {
+    id: 'w_304_b',
+    roomId: 304,
+    title: '304 室 · 窗玻璃上的白霜',
+    artUrl: './art/win_304_study.webp?v=1',
+    askMore: '桌边还留着什么字条吗？',
+    text: '手指在起雾的玻璃上轻轻写了个「稳」字，又笑着擦掉。原来背不进去的时候不用硬撑，听两分钟屋檐落雪，呼吸就会慢慢松下来。'
+  },
+  {
+    id: 'w_406_a',
+    roomId: 406,
+    title: '406 室 · 顶楼窗边的望远镜',
+    artUrl: './art/win_406_stars.webp?v=1',
+    askMore: '他今晚等到流星了吗？',
+    text: '半推开的木窗放进一阵清冽雪风，星野把黄铜望远镜对准云隙里探头的冬夜星河。他说站在四楼往下望，楼下每一扇亮着的暖窗，其实都是落在地上的星星。'
+  },
+  {
+    id: 'w_406_b',
+    roomId: 406,
+    title: '406 室 · 没写完的星图',
+    artUrl: './art/win_406_stars.webp?v=1',
+    askMore: '望远镜那边还有什么？',
+    text: '天台风凉，他在纸边写下今晚十一点四十二分云层散开的时刻，顺手把暖水袋塞进怀里，决定看完这一颗猎户座亮星就乖乖盖被子。'
+  },
+  {
+    id: 'w_205_a',
+    roomId: 205,
+    title: '205 室 · 零点前的晚安电波',
+    artUrl: './art/win_205_radio.webp?v=1',
+    askMore: '耳机里正放着什么声音？',
+    text: '旧收音机旁亮着一盏小台灯，戴着耳机的身影靠在窗边闭目静听。细雪轻轻敲打窗外枯枝，电台里流淌着温柔的钢琴尾奏，陪整层楼慢慢放缓心跳。'
+  },
+  {
+    id: 'w_205_b',
+    roomId: 205,
+    title: '205 室 · 悄悄调低的外放音量',
+    artUrl: './art/win_205_radio.webp?v=1',
+    askMore: '电台最后说了句什么？',
+    text: '磁带转到最后一圈，轻声留下一句：「不管今天过得顺不顺心，现在都可以把手机扣在桌上了，祝你今夜好梦。」'
+  },
+  {
+    id: 'w_301_a',
+    roomId: 301,
+    title: '301 室 · 雾气氤氲的夜宵窗',
+    artUrl: './art/win_301_hotpot.webp?v=1',
+    askMore: '他们还在聊什么呢？',
+    text: '小彩灯垂在窗棂上方，两只热腾腾的瓷碗在桌间升起白雾。聊完明早的课、聊起各自的老家，笑着约定喝完这口热汤就一起关灯睡觉，不再通宵开黑。'
+  },
+  {
+    id: 'w_301_b',
+    roomId: 301,
+    title: '301 室 · 玻璃上的暖黄水汽',
+    artUrl: './art/win_301_hotpot.webp?v=1',
+    askMore: '室友后来怎么说？',
+    text: '外头雪下得正密，屋里却暖得像春天。临睡前阿满把洗净的瓷碗整齐倒扣在桌角，轻声说：「明天七点一起去抢食堂第一笼热包子吧。」'
+  },
+  {
+    id: 'w_102_a',
+    roomId: 102,
+    title: '102 室 · 一楼值班室的留灯',
+    artUrl: './art/win_102_duty.webp?v=1',
+    askMore: '值班室桌上还放着什么？',
+    text: '林阿姨刚巡完三楼，回屋泡了一壶热红枣茶，故意把窗边那盏灯塔小台灯留到最柔和的亮度——好让晚自习归来的孩子远远拐过街角，就知道家门口亮着灯。'
+  },
+  {
+    id: 'w_102_b',
+    roomId: 102,
+    title: '102 室 · 翻开的晚归登记簿',
+    artUrl: './art/win_102_duty.webp?v=1',
+    askMore: '本子上写着什么呢？',
+    text: '登记簿最后一页夹着一张干银杏叶，旁边是阿姨歪歪扭扭的叮嘱：「天冷路滑，晚归轻步，回来喝口热水早些睡。」'
+  },
+  {
+    id: 'w_203_a',
+    roomId: 203,
+    title: '203 室 · 窗台上的星光与玄猫',
+    artUrl: './art/win_203_catlight.webp?v=1',
+    askMore: '小猫在看哪一扇窗？',
+    text: '煤球踩着厚厚的窗沿积雪，轻轻抬起白爪去触那缕飘过砖墙的金色微光。203 的小禾隔着玻璃把它画进了速写本，心头的焦虑一下子被柔光化开了。'
+  },
+  {
+    id: 'w_203_b',
+    roomId: 203,
+    title: '203 室 · 搁下的画笔与早睡约定',
+    artUrl: './art/win_203_catlight.webp?v=1',
+    askMore: '画纸上又添了什么？',
+    text: '小禾把洗好的水彩笔斜插进玻璃瓶，给画纸边缘添了几点雪花。她说今晚不再通宵改稿了，清晨的光线才最适合上色。'
+  },
+  {
+    id: 'w_facade_a',
+    roomId: 0,
+    title: '整面红砖楼 · 彼此照亮的窗火',
+    artUrl: './art/win_facade_overview.webp?v=1',
+    askMore: '楼里还有哪扇窗在亮着？',
+    text: '有人在窗边伏案，有人在仰望冬星，有人戴着耳机听完一首老歌，有人端起热汤相视一笑——原本各自孤单的冬夜，被这一格格暖窗悄然连成了一片温和的灯海。'
+  },
+  {
+    id: 'w_courtyard_a',
+    roomId: 0,
+    title: '庭院石灯 · 落雪里的归途',
+    artUrl: './art/win_courtyard_lantern.webp?v=1',
+    askMore: '庭院的风吹向哪儿了？',
+    text: '石灯笼顶着一捧新雪，柔光漫过寂静的红砖院落。钟楼指针悄然走向零点，一盏盏熬夜的灯正温柔熄灭，替整座校园守住安稳的梦乡。'
+  }
+]
+
+/**
+ * Resolve a cohesive light-wash window artwork URL for any roomId or speakerId.
+ * @param {number|string} [roomId]
+ * @param {string} [speakerId]
+ * @returns {string}
+ */
+export function getWindowArtForRoom(roomId, speakerId = '') {
+  const r = Number(roomId) || 0
+  if (r === 304 || speakerId === 'zhixia') return STATIC_VIGNETTE_URLS.win_304
+  if (r === 406 || speakerId === 'xingye') return STATIC_VIGNETTE_URLS.win_406
+  if (r === 205 || speakerId === 'ache') return STATIC_VIGNETTE_URLS.win_205
+  if (r === 301 || speakerId === 'aman') return STATIC_VIGNETTE_URLS.win_301
+  if (r === 102 || speakerId === 'aunt_lin' || speakerId === 'dean_zhou' || speakerId === 'uncle_wang') {
+    return STATIC_VIGNETTE_URLS.win_102
+  }
+  if (r === 203 || speakerId === 'xiaohe') return STATIC_VIGNETTE_URLS.win_203
+  const idx = Math.abs(r * 7 + speakerId.length * 3) % WINDOW_ART_ROTATION.length
+  return WINDOW_ART_ROTATION[idx]
+}
+
+/**
+ * Pick a refreshable window vignette for a clicked dormitory room.
+ * @param {number} roomId
+ * @param {number} [step=0]
+ */
+export function getWindowEventVignette(roomId, step = 0) {
+  const r = Number(roomId) || 0
+  const roomMatches = WINDOW_VIGNETTE_POOL.filter(v => v.roomId === r)
+  if (roomMatches.length > 0 && step < roomMatches.length) {
+    return roomMatches[step % roomMatches.length]
+  }
+  const baseIdx = Math.abs(r * 5 + step) % WINDOW_VIGNETTE_POOL.length
+  const picked = WINDOW_VIGNETTE_POOL[baseIdx]
+  if (r > 0 && picked.roomId !== r) {
+    return {
+      ...picked,
+      title: `${r} 室 · ${picked.title.split(' · ').pop() || '冬夜窗影'}`
+    }
+  }
+  return picked
+}
 
 function mulberry32(seed) {
   let a = seed >>> 0

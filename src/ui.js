@@ -29,8 +29,16 @@ import {
 } from '../shared/constants.js'
 import { NPC_CATALOG, OUTFIT_LABELS, renderNpcPortraitSvg } from './npc-portraits.js'
 import { renderCatPortraitSvg } from './campus-critters.js'
-import { getCampusVignetteDataUrl } from './campus-vignettes.js'
-import { bondLabel, buildSpringReunionCards, endingGallery, endingScript } from './narrative-graph.js'
+import { getCampusVignetteDataUrl, getWindowArtForRoom } from './campus-vignettes.js'
+import {
+  KARL_BUSHBY_SUBLIMATION,
+  LIFE_ENDINGS,
+  bondLabel,
+  buildSpringReunionCards,
+  endingGallery,
+  endingScript,
+  resolveLifeEnding
+} from './narrative-graph.js'
 import { ReplayPlayer } from './replay.js'
 import { MODE_MAX_STAGE, evaluateRunTier, formatStageMilestone } from '../shared/ranks.js'
 import { MusicDial, mountIcpFooter } from './music-dial.js'
@@ -101,33 +109,6 @@ const MODE_STAGE_META = {
   lights_out_puzzle: '12关 + ∞',
   star_sweep: '三夜终章'
 }
-
-const SR_SEAL_STAMP = [
-  { top: '拟录取', bottom: '第一名' },
-  { top: '全国金奖', bottom: '插画系' },
-  { top: '省台录用', bottom: '深夜声' },
-  { top: '晨跑达标', bottom: '全员好眠' },
-  { top: '健康作息', bottom: '示范楼' }
-]
-
-const SR_SAKURA_SVG =
-  '<svg class="sr-sakura-art" viewBox="0 0 220 110" fill="none" aria-hidden="true">' +
-    '<path d="M224 14C186 24 150 40 114 38C82 36 58 24 28 32" stroke="#8b5a50" stroke-opacity="0.34" stroke-width="2.4" stroke-linecap="round"/>' +
-    '<path d="M162 32C146 48 134 62 112 72" stroke="#8b5a50" stroke-opacity="0.26" stroke-width="1.6" stroke-linecap="round"/>' +
-    '<g fill="#e98aa6" fill-opacity="0.58">' +
-      '<circle cx="176" cy="24" r="7"/><circle cx="184" cy="30" r="6"/><circle cx="171" cy="33" r="5.5"/>' +
-      '<circle cx="122" cy="36" r="6"/><circle cx="130" cy="42" r="5"/><circle cx="116" cy="44" r="5"/>' +
-      '<circle cx="110" cy="70" r="5.5"/><circle cx="118" cy="74" r="4.5"/><circle cx="76" cy="28" r="4.8"/>' +
-    '</g>' +
-    '<g fill="#f5b8ca" fill-opacity="0.72">' +
-      '<ellipse cx="52" cy="58" rx="4.5" ry="2.5" transform="rotate(-24 52 58)"/>' +
-      '<ellipse cx="154" cy="64" rx="4" ry="2.2" transform="rotate(18 154 64)"/>' +
-      '<ellipse cx="196" cy="54" rx="4.2" ry="2.3" transform="rotate(-32 196 54)"/>' +
-      '<ellipse cx="88" cy="84" rx="3.5" ry="2" transform="rotate(28 88 84)"/>' +
-    '</g>' +
-    '<circle cx="177" cy="29" r="2.2" fill="#d97b43" fill-opacity="0.72"/>' +
-    '<circle cx="123" cy="41" r="1.9" fill="#d97b43" fill-opacity="0.72"/>' +
-  '</svg>'
 
 export class UI {
   /** @param {HTMLElement} root */
@@ -280,7 +261,7 @@ export class UI {
           '</div>' +
           '<span class="ai-radio-pill ' + (aiCloudReady ? '' : 'offline') + '">' +
             '<i class="ai-radio-dot"></i>' +
-            (aiDirect ? 'AI 直连 · ' + esc(keyStatus.masked) : (aiCloudReady ? '云端 AI 就绪' : 'AI 离线剧本')) +
+            (aiDirect ? 'AI 直连 · ' + esc(keyStatus.masked) : (aiCloudReady ? '云端星火就绪' : '冬夜手记')) +
           '</span>' +
         '</div>' +
         '<div class="title-top-group">' +
@@ -304,7 +285,7 @@ export class UI {
         '<div class="title-secondary">' +
           '<button class="linkish" data-act="board">排行榜</button>' +
           '<span class="title-sep">·</span>' +
-          '<button class="linkish" data-act="npcs">NPC图鉴</button>' +
+          '<button class="linkish" data-act="npcs">楼宇人物志</button>' +
           '<span class="title-sep">·</span>' +
           '<button class="linkish" data-act="collection">结局 <b>' + unlocked + '/6</b></button>' +
           '<span class="title-sep">·</span>' +
@@ -410,14 +391,14 @@ export class UI {
       '<div class="dlg-body">' +
         '<div class="dlg-head">' +
           '<div><span class="dlg-speaker" data-spk></span><span class="dlg-role" data-role></span></div>' +
-          '<span class="ai-radio-pill ' + (isAi ? '' : 'offline') + '"><i class="ai-radio-dot"></i>' + esc(isAi ? 'AI 导演' : '校园剧本') + '</span>' +
+          '<span class="ai-radio-pill ' + (isAi ? '' : 'offline') + '"><i class="ai-radio-dot"></i>' + esc(isAi ? '今夜风声' : '冬夜手记') + '</span>' +
         '</div>' +
         '<p class="dlg-text" data-text></p>' +
         '<div class="dlg-choices" data-dlgchoices style="display:none;"></div>' +
         '<div class="dlg-actions">' +
           '<span class="dlg-step" data-step></span>' +
-          '<button class="chip-sm" type="button" data-act="skip">跳过</button>' +
-          '<button class="btn primary" type="button" data-act="next" style="padding:7px 16px;font-size:12.5px;">继续</button>' +
+          '<button class="chip-sm" type="button" data-act="skip">略过寒暄</button>' +
+          '<button class="btn primary" type="button" data-act="next" style="padding:7px 16px;font-size:12.5px;">静听 ▸</button>' +
         '</div>' +
       '</div>'
     this.el.appendChild(box)
@@ -479,7 +460,7 @@ export class UI {
       spkEl.textContent = item.speaker || npc.name
       roleEl.textContent = npc.role
       stepEl.textContent = `${idx + 1} / ${list.length}`
-      nextBtn.textContent = idx === list.length - 1 ? '进入大厅' : '继续'
+      nextBtn.textContent = idx === list.length - 1 ? '步入校园 ▸' : '静听 ▸'
       renderChoicesIfLast()
       if (onSpeakerChange) onSpeakerChange(npc.id)
       if (onStepSound) onStepSound(idx)
@@ -605,12 +586,12 @@ export class UI {
                 '<button class="nick-dice" type="button" data-act="randnick">🎲</button>' +
               '</div>' +
               '<div class="ai-radio-pill ' + (aiActive ? '' : 'offline') + '" style="margin:2px 0;"><i class="ai-radio-dot"></i>' + (opts.keyEnabled ? 'DeepSeek 直连' : (aiActive ? '云端 AI' : '校园剧本')) + '</div>' +
-              '<button class="chip-sm" data-act="dialogue">💬 开场剧情</button>' +
+              '<button class="chip-sm" data-act="dialogue">💬 冬夜开场</button>' +
               '<button class="chip-sm" data-act="couple-poster">❄️ 长椅冬夜画作</button>' +
-              '<button class="chip-sm" data-act="spring-reunion">🌸 春日喜报</button>' +
+              '<button class="chip-sm" data-act="spring-reunion">🌸 三途终章 · 春信</button>' +
               '<button class="chip-sm" data-act="cats">🐾 校园小猫</button>' +
-              '<button class="chip-sm" data-act="npcs">👘 NPC 图鉴</button>' +
-              '<button class="chip-sm" data-act="collection">⭐ 结局线索</button>' +
+              '<button class="chip-sm" data-act="npcs">👘 住户人物志</button>' +
+              '<button class="chip-sm" data-act="collection">⭐ 结局星图</button>' +
               '<button class="chip-sm" data-act="key">🔑 AI Key</button>' +
               '<button class="chip-sm" data-act="music-guide">🎵 音乐指引</button>' +
               '<button class="chip-sm" data-act="docs">📖 作品说明</button>' +
@@ -644,6 +625,7 @@ export class UI {
               WEATHER_CATALOG.map(w => '<button class="chip-sm ' + (w.id === opts.weather ? 'on' : '') + '" data-weather="' + esc(w.id) + '">' + esc(w.name) + '</button>').join('') +
             '</div>' +
             '<div style="margin-top:10px;">' + moonlightSliderHtml(opts.moonlight ?? 0.5, false) + '</div>' +
+            '<p class="env-timeline-note">现在时间是冬天哦，改变季节只是改变外观，不是改变时间线</p>' +
           '</div>' +
           '<div class="hub-tab-pane ' + (activeTab === 'av' ? 'on' : '') + '" data-pane="av">' +
             '<div class="hub-group-label">视角</div>' +
@@ -678,6 +660,7 @@ export class UI {
             '</div>' +
             '<div class="mob-env-drawer" data-mobenv>' +
               moonlightSliderHtml(opts.moonlight ?? 0.5, true) +
+              '<p class="env-timeline-note">现在时间是冬天哦，改变季节只是改变外观，不是改变时间线</p>' +
               '<div class="chip-row">' + SEASONS.map(s => '<button class="chip-sm ' + (s.id === opts.season ? 'on' : '') + '" data-season="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') + '</div>' +
               '<div class="chip-row">' + WEATHER_CATALOG.map(w => '<button class="chip-sm ' + (w.id === opts.weather ? 'on' : '') + '" data-weather="' + esc(w.id) + '">' + esc(w.name) + '</button>').join('') + '</div>' +
               '<div class="chip-row">' + CAMERA_VIEWS.map(v => '<button class="chip-sm ' + (v.id === opts.viewId ? 'on' : '') + '" data-view="' + esc(v.id) + '">' + esc(v.name) + '</button>').join('') + '</div>' +
@@ -1042,38 +1025,69 @@ export class UI {
     const initTier = evaluateRunTier({ gameMode: modeId, score: 0, stageReached: 1, accuracyPct: 100 })
     const bar = document.createElement('div')
     bar.id = 'hud-v4'
+    bar.className = 'hud-v4-pure'
     bar.innerHTML =
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-        backBtnHtml('exit', '返回', '返回校园大厅') +
-        '<span class="hv4-phase" data-phase>准备中…</span>' +
-        '<span style="font-size:12px;color:#dbe4f8;">' + esc(opts.dormMeta.shortName) + ' · <b>' + esc(opts.modeMeta.shortName) + '</b></span>' +
-        (opts.modeMeta?.highDiff ? '<span class="mode-hard-badge">🔥 高难烧脑</span>' : '') +
-        '<span class="mode-tag" data-pattern>' + esc(opts.aiPattern || '夜巡模式') + '</span>' +
-        '<span class="tier-pill ' + initTier.cssClass + '" data-tier>' + initTier.icon + ' ' + initTier.code + ' · ' + esc(initTier.title) + '</span>' +
+      '<div class="hv4-main-row">' +
+        '<div class="hv4-left">' +
+          backBtnHtml('exit', '返回', '返回校园大厅') +
+        '</div>' +
+        '<div class="hv4-center">' +
+          '<span class="hv4-phase" data-phase>准备中…</span>' +
+          '<span class="hv4-time-pill" data-timewrap style="display:none;"><b data-time>45</b>s</span>' +
+        '</div>' +
+        '<div class="hv4-right">' +
+          '<span class="hv4-score-pill"><b data-score>0</b><i>分</i></span>' +
+          '<button type="button" class="chip-sm hv4-drawer-btn" data-act="hv4-drawer" aria-expanded="false">详情 ▾</button>' +
+        '</div>' +
       '</div>' +
-      '<div class="hv4-stats">' +
-        '<span>关<b data-stage>1/' + maxStage + '</b></span>' +
-        '<span>对<b data-correct>0</b></span>' +
-        '<span>准度<b data-acc>100%</b></span>' +
-        '<span>分<b data-score>0</b></span>' +
-        '<span data-timewrap style="display:none;">余时<b data-time>45</b>s</span>' +
-        '<span>盾<b data-shield>1</b></span>' +
-      '</div>' +
-      '<div class="hv4-actions">' +
-        (opts.showGuideBtn ? '<button class="chip-sm" data-act="lo-guide">? 十字规则</button>' : '') +
-        (opts.showHintBtn ? '<button class="chip-sm on" data-act="hint" data-hintbtn>' + esc(opts.hintLabel || '💡 提示') + '</button>' : '') +
-        (opts.onToggleOrbit ? '<button class="chip-sm ' + (locked ? 'on' : '') + '" data-act="orbit" data-orbitbadge>' + (locked ? '🔒 固定连窗' : '🔄 自由转看') + '</button>' : '') +
-        (opts.onResetView ? '<button class="chip-sm" data-act="reset-view" title="回正正面视角">↺ 回正</button>' : '') +
-        (opts.onCycleBgm ? '<button class="chip-sm" data-act="bgm" data-bgmbadge>🎵 ' + esc(opts.bgmState?.customTitle || bgmMeta.shortName) + '</button>' : '') +
-        '<button class="chip-sm" data-act="mute">' + (opts.muted ? '🔇' : '🔊') + '</button>' +
+      '<div class="hv4-drawer" data-hv4drawer hidden>' +
+        '<div class="hv4-drawer-meta">' +
+          '<span class="hv4-dorm-tag">' + esc(opts.dormMeta.shortName) + ' · <b>' + esc(opts.modeMeta.shortName) + '</b></span>' +
+          (opts.modeMeta?.highDiff ? '<span class="mode-hard-badge">高难</span>' : '') +
+          '<span class="mode-tag" data-pattern>' + esc(opts.aiPattern || '夜巡模式') + '</span>' +
+          '<span class="tier-pill ' + initTier.cssClass + '" data-tier>' + initTier.icon + ' ' + initTier.code + ' · ' + esc(initTier.title) + '</span>' +
+        '</div>' +
+        '<div class="hv4-stats">' +
+          '<span>关<b data-stage>1/' + maxStage + '</b></span>' +
+          '<span>对<b data-correct>0</b></span>' +
+          '<span>准度<b data-acc>100%</b></span>' +
+          '<span>护盾<b data-shield>1</b></span>' +
+        '</div>' +
+        '<div class="hv4-actions">' +
+          (opts.showGuideBtn ? '<button type="button" class="chip-sm" data-act="lo-guide">? 十字图解</button>' : '') +
+          (opts.onToggleOrbit ? '<button type="button" class="chip-sm ' + (locked ? 'on' : '') + '" data-act="orbit" data-orbitbadge>' + (locked ? '🔒 固定连窗' : '🔄 自由转看') + '</button>' : '') +
+          (opts.onResetView ? '<button type="button" class="chip-sm" data-act="reset-view" title="回正正面视角">↺ 回正</button>' : '') +
+          (opts.onCycleBgm ? '<button type="button" class="chip-sm" data-act="bgm" data-bgmbadge>🎵 ' + esc(opts.bgmState?.customTitle || bgmMeta.shortName) + '</button>' : '') +
+          '<button type="button" class="chip-sm" data-act="mute">' + (opts.muted ? '🔇' : '🔊') + '</button>' +
+        '</div>' +
       '</div>'
     this.el.appendChild(bar)
 
     const bot = document.createElement('div')
     bot.id = 'hv4-bottom'
-    bot.className = 'hv4-bottom-banner'
-    bot.textContent = opts.modeMeta.desc
+    bot.className = 'hv4-bottom-banner' + ((opts.showHintBtn || opts.showGuideBtn) ? ' has-tools' : '')
+    bot.innerHTML =
+      '<span class="hv4-bot-text" data-bottext>' + esc(opts.modeMeta.desc) + '</span>' +
+      ((opts.showHintBtn || opts.showGuideBtn)
+        ? '<div class="hv4-bot-tools">' +
+            (opts.showHintBtn ? '<button type="button" class="chip-sm on" data-act="hint" data-hintbtn>' + esc(opts.hintLabel || '💡 提示') + '</button>' : '') +
+            (opts.showGuideBtn ? '<button type="button" class="chip-sm" data-act="lo-guide-bot">? 图解</button>' : '') +
+          '</div>'
+        : '')
     this.el.appendChild(bot)
+
+    const drawerBtn = qs(bar, '[data-act="hv4-drawer"]')
+    const drawerEl = qs(bar, '[data-hv4drawer]')
+    if (drawerBtn && drawerEl) {
+      drawerBtn.onclick = e => {
+        e.stopPropagation()
+        const opening = drawerEl.hidden
+        drawerEl.hidden = !opening
+        drawerBtn.setAttribute('aria-expanded', opening ? 'true' : 'false')
+        drawerBtn.textContent = opening ? '收起 ▴' : '详情 ▾'
+        drawerBtn.classList.toggle('on', opening)
+      }
+    }
 
     this._hv4 = {
       modeId,
@@ -1091,12 +1105,21 @@ export class UI {
       timeWrap: qs(bar, '[data-timewrap]'),
       time: qs(bar, '[data-time]'),
       shield: qs(bar, '[data-shield]'),
-      hintBtn: qs(bar, '[data-hintbtn]'),
-      bot
+      hintBtn: qs(bot, '[data-hintbtn]'),
+      bot,
+      botText: qs(bot, '[data-bottext]')
     }
 
-    if (opts.showGuideBtn && opts.onGuide) qs(bar, '[data-act="lo-guide"]').onclick = () => opts.onGuide()
-    if (opts.showHintBtn && opts.onHint) qs(bar, '[data-act="hint"]').onclick = () => opts.onHint()
+    if (opts.showGuideBtn && opts.onGuide) {
+      const gTop = qs(bar, '[data-act="lo-guide"]')
+      const gBot = qs(bot, '[data-act="lo-guide-bot"]')
+      if (gTop) gTop.onclick = () => opts.onGuide()
+      if (gBot) gBot.onclick = () => opts.onGuide()
+    }
+    if (opts.showHintBtn && opts.onHint) {
+      const hBtn = qs(bot, '[data-act="hint"]')
+      if (hBtn) hBtn.onclick = () => opts.onHint()
+    }
     if (opts.onToggleOrbit) qs(bar, '[data-act="orbit"]').onclick = () => opts.onToggleOrbit()
     if (opts.onResetView) qs(bar, '[data-act="reset-view"]').onclick = () => opts.onResetView()
     if (opts.onCycleBgm) qs(bar, '[data-act="bgm"]').onclick = () => opts.onCycleBgm()
@@ -1146,7 +1169,10 @@ export class UI {
         h.time.textContent = String(Math.max(0, Math.ceil(p.timeLeftSec)))
       }
     }
-    if (p.bottomText !== undefined && h.bot) h.bot.textContent = p.bottomText
+    if (p.bottomText !== undefined) {
+      if (h.botText) h.botText.textContent = p.bottomText
+      else if (h.bot) h.bot.textContent = p.bottomText
+    }
   }
 
   hideLightsOutGuide() {
@@ -1518,44 +1544,65 @@ export class UI {
       '<span class="ledger-prog"><i></i></span>' +
     '</div>').join('')
 
-    hud.innerHTML = '<div class="hud-top">' +
+    const isCompactViewport = typeof window !== 'undefined' && window.innerWidth <= 760
+    hud.innerHTML = '<div class="hud-top hud-top-pure">' +
         '<div class="hud-left-cluster">' +
           backBtnHtml('back-hub', '返回', '返回校园大厅') +
-          '<div class="brand"><b>' + esc(dormMeta ? dormMeta.shortName : '17号楼') + '</b><span>第 ' + (index + 1) + '/' + count + ' 夜 · ' + esc(weatherLabel(night && night.weather)) + '</span></div>' +
+          '<span class="hud-night-pill">第 ' + (index + 1) + '/' + count + ' 夜</span>' +
         '</div>' +
-        '<div class="stats">' +
-          '<div class="stat"><span class="lab">温暖</span><b data-warm>0</b></div>' +
-          '<div class="warmbar"><i data-warmbar></i></div>' +
-          '<div class="stat combo-stat"><div class="stat-main"><span class="lab">连击</span><b data-combo>0</b></div><span class="combo-decay"><i data-combobar></i></span></div>' +
+        '<div class="stats hud-stats-pure">' +
+          '<div class="stat"><span class="lab">暖</span><b data-warm>0</b></div>' +
           '<div class="stat"><span class="lab">窗</span><b data-lit>0</b><span class="lab">/' + totalWindows + '</span></div>' +
-          '<div class="stat time"><span class="lab">余时</span><b data-time>' + Math.ceil(75) + '</b><span class="lab">s</span></div>' +
-          '<span class="tier-pill tier-d" data-tier>🕯️ D · 见习点灯生</span>' +
-          '<div class="flow-pill flow-state-flow" id="flow-pill" title="夜巡心流状态"><i class="flow-dot"></i><span data-flow-text>心流</span></div>' +
+          '<div class="stat combo-stat"><div class="stat-main"><span class="lab">×</span><b data-combo>0</b></div><span class="combo-decay"><i data-combobar></i></span></div>' +
+          '<div class="stat time"><b data-time>' + Math.ceil(75) + '</b><span class="lab">s</span></div>' +
         '</div>' +
         '<div class="hud-actions">' +
-          (onToggleOrbit ? '<button class="chip-sm ' + (orbitLocked ? 'on' : '') + '" type="button" data-act="orbit" data-orbitbadge title="固定连窗 / 自由转看">' + (orbitLocked ? '🔒 固定连窗' : '🔄 自由转看') + '</button>' : '') +
-          (onResetView ? '<button class="chip-sm" type="button" data-act="reset-view" title="回正视角">↺</button>' : '') +
-          (onCycleBgm ? '<button class="chip-sm" type="button" data-act="bgm" data-bgmbadge title="切换配乐">🎵 ' + esc(bgmState?.customTitle || bgmMeta.shortName) + '</button>' : '') +
-          '<button class="chip-sm" type="button" data-act="rules" title="操作提示">?</button>' +
-          '<button class="iconbtn" data-act="mute" data-icon="' + (muted ? 'mute' : 'sound') + '" title="声音"></button>' +
           '<button class="iconbtn" data-act="pause" data-icon="pause" title="暂停"></button>' +
+          '<button type="button" class="chip-sm hud-drawer-btn" data-act="hud-drawer" aria-expanded="false">详情 ▾</button>' +
+        '</div>' +
+        '<div class="hud-drawer" data-huddrawer hidden>' +
+          '<div class="hud-drawer-meta">' +
+            '<span class="hv4-dorm-tag">' + esc(dormMeta ? dormMeta.shortName : '17号楼') + ' · ' + esc(weatherLabel(night && night.weather)) + '</span>' +
+            '<div class="warmbar"><i data-warmbar></i></div>' +
+            '<span class="tier-pill tier-d" data-tier>🕯️ D · 见习点灯生</span>' +
+            '<div class="flow-pill flow-state-flow" id="flow-pill" title="夜巡心流状态"><i class="flow-dot"></i><span data-flow-text>心流</span></div>' +
+          '</div>' +
+          '<div class="hud-drawer-tools">' +
+            (onToggleOrbit ? '<button class="chip-sm ' + (orbitLocked ? 'on' : '') + '" type="button" data-act="orbit" data-orbitbadge title="固定连窗 / 自由转看">' + (orbitLocked ? '🔒 固定连窗' : '🔄 自由转看') + '</button>' : '') +
+            (onResetView ? '<button class="chip-sm" type="button" data-act="reset-view" title="回正视角">↺ 回正</button>' : '') +
+            (onCycleBgm ? '<button class="chip-sm" type="button" data-act="bgm" data-bgmbadge title="切换配乐">🎵 ' + esc(bgmState?.customTitle || bgmMeta.shortName) + '</button>' : '') +
+            '<button class="chip-sm" type="button" data-act="rules" title="操作提示">? 指引</button>' +
+            '<button class="iconbtn" data-act="mute" data-icon="' + (muted ? 'mute' : 'sound') + '" title="声音"></button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
       '<div class="ledger-dock glass" id="ledger">' +
         '<div class="ledger-head">' +
-          '<span class="kicker" data-pass-status>目标 0/' + (commissions || []).length + ' · 达 1 项过关</span>' +
+          '<span class="kicker" data-pass-status>今夜手记 0/' + (commissions || []).length + ' · 达 1 项过关</span>' +
           '<div class="ledger-head-btns">' +
-            '<button class="chip-sm" type="button" data-act="next-night" style="display:none;">进下一夜 ▸</button>' +
-            '<button class="chip-sm" type="button" data-act="collapse">收起 ▾</button>' +
+            '<button class="chip-sm" type="button" data-act="next-night" style="display:none;">迎向下一夜 ▸</button>' +
+            '<button class="chip-sm" type="button" data-act="collapse">' + (isCompactViewport ? '展开手记 ▴' : '收起 ▾') + '</button>' +
           '</div>' +
         '</div>' +
-        '<div class="ledger-body" data-lbody>' +
+        '<div class="ledger-body' + (isCompactViewport ? ' collapsed' : '') + '" data-lbody>' +
           '<div class="ledger-grid">' + ledger + '</div>' +
         '</div>' +
       '</div>'
 
     this.el.appendChild(hud)
     paintIcons(hud)
+    const hudDrawerBtn = qs(hud, '[data-act="hud-drawer"]')
+    const hudDrawerEl = qs(hud, '[data-huddrawer]')
+    if (hudDrawerBtn && hudDrawerEl) {
+      hudDrawerBtn.onclick = e => {
+        e.stopPropagation()
+        const opening = hudDrawerEl.hidden
+        hudDrawerEl.hidden = !opening
+        hudDrawerBtn.setAttribute('aria-expanded', opening ? 'true' : 'false')
+        hudDrawerBtn.textContent = opening ? '收起 ▴' : '详情 ▾'
+        hudDrawerBtn.classList.toggle('on', opening)
+      }
+    }
     qs(hud, '[data-act="back-hub"]').onclick = onBack || onPause
     requestAnimationFrame(() => hud.classList.add('on'))
     qs(hud, '[data-act="pause"]').onclick = onPause
@@ -1911,9 +1958,11 @@ export class UI {
       '<button class="whisper-like" data-like="' + Number(whisper.id) + '"><span data-icon="heart"></span><b>' + Number(whisper.resonances || 0) + '</b></button>' +
     '</div>' : ''
 
+    const roomArt = getWindowArtForRoom(story.roomId || (resident && resident.roomId))
     card.innerHTML = '<div class="choice-card glass">' +
+      (roomArt ? '<div class="choice-art-wrap"><img class="choice-art-img" src="' + esc(roomArt) + '" alt="窗后灯火" /></div>' : '') +
       '<div class="choice-head"><span class="kicker">' + esc(resident ? resident.resident : '窗后的小事') + '</span>' +
-        '<span class="freeze" data-choice-cd>⏱ 倒计时与连击已冻结 · 20s</span></div>' +
+        '<span class="freeze" data-choice-cd>✦ 夜风暂驻 · 20s</span></div>' +
       '<p class="choice-text">' + esc(story.text) + '</p>' +
       whisperHtml +
       '<div class="choice-opts">' + options + '</div>' +
@@ -1943,7 +1992,7 @@ export class UI {
     clearInterval(this._choiceCountdown)
     this._choiceCountdown = setInterval(() => {
       remainSec = Math.max(0, remainSec - 1)
-      if (cdEl) cdEl.textContent = '⏱ 倒计时与连击已冻结 · ' + remainSec + 's'
+      if (cdEl) cdEl.textContent = '✦ 夜风暂驻 · ' + remainSec + 's'
       if (remainSec <= 0) clearInterval(this._choiceCountdown)
     }, 1000)
     this._choiceTimer = setTimeout(() => { this.hideChoice(); onTimeout() }, 20000)
@@ -1961,7 +2010,7 @@ export class UI {
   storyResult({ choiceLabel, outcome, auto, item }) {
     const d = document.createElement('div')
     d.className = 'story-flash'
-    d.innerHTML = '<div class="sf-head">' + esc(choiceLabel) + (auto ? ' · 默认' : '') + '</div>' +
+    d.innerHTML = '<div class="sf-head">' + esc(choiceLabel) + (auto ? ' · 随风应下' : '') + '</div>' +
       '<div class="sf-body">' + esc(outcome) + '</div>' +
       (item ? '<div class="sf-item">收进今晚的小物件：' + esc(item) + '</div>' : '')
     this.el.appendChild(d)
@@ -2591,12 +2640,12 @@ export class UI {
             '<div class="cat-bar-row"><span>💛 亲密</span><span class="cat-bar-track"><i class="cat-bar-fill bond" style="width:' + current.bond + '%"></i></span><b>' + current.bond + '</b></div>' +
           '</div>' +
           '<div class="cat-actions">' +
-            '<button type="button" class="btn primary" data-act="pet">🤍 摸摸头</button>' +
-            '<button type="button" class="btn secondary" data-act="feed">🐟 喂小鱼干</button>' +
+            '<button type="button" class="btn primary" data-act="pet">🤍 轻轻摸摸它</button>' +
+            '<button type="button" class="btn secondary" data-act="feed">🐟 递一小块鱼干</button>' +
           '</div>' +
           '<div class="cat-actions" style="margin-top:8px;">' +
-            '<button type="button" class="btn ghost" data-act="focus-cat">📍 镜头看它</button>' +
-            '<button type="button" class="btn ghost" data-act="close-cat">返回校园</button>' +
+            '<button type="button" class="btn ghost" data-act="focus-cat">📍 顺着月色望去</button>' +
+            '<button type="button" class="btn ghost" data-act="close-cat">悄悄离开</button>' +
           '</div>' +
         '</div>'
 
@@ -2639,22 +2688,24 @@ export class UI {
   /**
    * Non-blocking floating random encounter card shown during gameplay.
    * @param {{
-   *   title: string, badge?: string, speakerId?: string, line: string,
+   *   title: string, badge?: string, speakerId?: string, roomId?: number, line: string,
    *   choices?: Array<{ id: string, label: string, onPick?: () => void }>,
    *   durationMs?: number
    * }} opts
    */
-  showEncounterDock({ title, badge = '', speakerId = 'aunt_lin', line, choices = [], durationMs = 6400 }) {
+  showEncounterDock({ title, badge = '', speakerId = 'aunt_lin', roomId = 0, line, choices = [], durationMs = 6400 }) {
     this.hideEncounterDock()
     const d = document.createElement('div')
     d.id = 'encounter-dock'
-    const portrait = speakerId ? '<span class="npc-mini">' + renderNpcPortraitSvg(speakerId, 'autumn', 'clear') + '</span>' : ''
+    const artUrl = getWindowArtForRoom(roomId, speakerId)
+    const portrait = speakerId ? '<span class="npc-mini">' + renderNpcPortraitSvg(speakerId, 'winter', 'snow') + '</span>' : ''
     const btns = choices.length
       ? '<div class="enc-btns">' + choices.map((c, idx) =>
           '<button type="button" class="chip-sm ' + (idx === 0 ? 'on' : '') + '" data-encchoice="' + esc(c.id) + '">' + esc(c.label) + '</button>'
         ).join('') + '</div>'
       : ''
     d.innerHTML =
+      (artUrl ? '<div class="enc-art-banner"><img class="enc-art-img" src="' + esc(artUrl) + '" alt="' + esc(title) + '" /></div>' : '') +
       '<div class="enc-head">' +
         '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' + portrait + '<span class="enc-title">' + esc(title) + '</span></div>' +
         (badge ? '<span class="enc-badge">' + esc(badge) + '</span>' : '') +
@@ -3097,112 +3148,141 @@ export class UI {
   }
 
   /**
-   * Mount interactive 5-card "Next Spring · Where Are They Now" rice-paper admission keepsake storybook.
+   * Mount the Three Life-Path Story Endings & Karl Bushby Sublimation Theater
+   * (with a quiet expandable resident spring-letter archive below).
    * @param {HTMLElement} host
    * @param {any} [run]
    */
   _mountSpringReunionBox(host, run = {}) {
+    const earned = resolveLifeEnding(run || {})
+    let activeId = (run && (run.endingId || run.totalWarmth)) ? earned.id : LIFE_ENDINGS[0].id
     const cards = buildSpringReunionCards(run || {})
-    if (!cards.length) return
-    let idx = 0
+    let cardIdx = 0
+    let lettersOpen = false
 
-    const shortTabs = ['304 知夏', '203 小禾', '205 阿澈', '301 晨跑', '102 示范']
-    host.innerHTML =
-      '<div class="sr-card sr-paper-card">' +
-        SR_SAKURA_SVG +
-        '<div class="sr-head">' +
-          '<span class="sr-kicker">次年春 · 樱花放榜季回访信笺</span>' +
-          '<span class="sr-step" data-srstep>01 / 0' + cards.length + '</span>' +
-        '</div>' +
-        '<div class="sr-tabs" role="tablist">' +
-          cards.map((c, i) => '<button type="button" role="tab" class="sr-tab' + (i === 0 ? ' on' : '') + '" data-srtab="' + i + '">' + esc(shortTabs[i] || c.title) + (c.bonded ? '<i class="sr-tab-dot" aria-hidden="true"></i>' : '') + '</button>').join('') +
-        '</div>' +
-        '<div class="sr-body" data-srbody></div>' +
-        '<div class="sr-foot">' +
-          '<button type="button" class="sr-nav-btn" data-sract="prev">◂ 上一封</button>' +
-          '<button type="button" class="sr-nav-btn primary" data-sract="next">下一封喜报 ▸</button>' +
-        '</div>' +
-      '</div>'
-
-    const bodyEl = qs(host, '[data-srbody]')
-    const stepEl = qs(host, '[data-srstep]')
-
-    const renderPage = () => {
-      const c = cards[idx]
-      const stamp = SR_SEAL_STAMP[idx] || SR_SEAL_STAMP[0]
-      if (stepEl) stepEl.textContent = '0' + (idx + 1) + ' / 0' + cards.length
-      for (const tb of qsa(host, '[data-srtab]')) {
-        tb.classList.toggle('on', Number(tb.getAttribute('data-srtab')) === idx)
-      }
-      const portrait = renderNpcPortraitSvg(c.npcId || 'zhixia', 'clear', 'spring')
-      const cleanHabit = String(c.habitShift || '').replace(/^🌙\s*/, '')
-      const cleanBadge = String(c.badge || '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').trim()
-      bodyEl.innerHTML =
-        '<div class="sr-letter-top">' +
-          '<div class="sr-portrait-frame">' +
-            '<div class="sr-portrait">' + portrait + '</div>' +
-            '<span class="sr-portrait-cap">' + esc(c.roomId ? (c.roomId + ' 室') : '17 号楼') + '</span>' +
-          '</div>' +
-          '<div class="sr-main">' +
-            '<div class="sr-badges">' +
-              '<span class="sr-award">' + esc(cleanBadge) + '</span>' +
-              (c.bonded ? '<span class="sr-bond-pill">本局深羁绊</span>' : '') +
+    const render = () => {
+      const ending = LIFE_ENDINGS.find(e => e.id === activeId) || LIFE_ENDINGS[0]
+      const bushbyHtml = ending.useBushbySublimation
+        ? '<div class="le-sublimation is-bushby">' +
+            '<div class="le-sub-kicker">终章余韵</div>' +
+            '<div class="le-sub-paras">' +
+              KARL_BUSHBY_SUBLIMATION.paragraphs.map(p => '<p>' + esc(p) + '</p>').join('') +
             '</div>' +
-            '<div class="sr-who">' + esc(c.title) + '</div>' +
-            '<h3 class="sr-headline">' + esc(c.headline) + '</h3>' +
-          '</div>' +
-          '<div class="sr-seal-stamp" aria-hidden="true">' +
-            '<b>' + esc(stamp.top) + '</b>' +
-            '<span>' + esc(stamp.bottom) + '</span>' +
-          '</div>' +
-        '</div>' +
-        '<p class="sr-story">' + esc(c.story) + '</p>' +
-        '<div class="sr-habit">' +
-          '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13.5 11.2A5.8 5.8 0 0 1 6.8 4.5a5.8 5.8 0 1 0 6.7 6.7z"/></svg>' +
-          '<span>' + esc(cleanHabit) + '</span>' +
-        '</div>'
-    }
+            '<div class="cp-gallery-frame le-bushby-frame">' +
+              '<img class="cp-gallery-img le-bushby-img" src="' + esc(KARL_BUSHBY_SUBLIMATION.artUrl) + '" alt="' + esc(KARL_BUSHBY_SUBLIMATION.artAlt) + '" />' +
+            '</div>' +
+            '<div class="le-bushby-cap">' + esc(KARL_BUSHBY_SUBLIMATION.caption) + '</div>' +
+          '</div>'
+        : '<div class="le-sublimation">' +
+            '<div class="le-sub-kicker">' + esc(ending.sublimationTitle || '终章余韵') + '</div>' +
+            '<div class="le-sub-paras">' +
+              (ending.sublimationParagraphs || []).map(p => '<p>' + esc(p) + '</p>').join('') +
+            '</div>' +
+          '</div>'
 
-    for (const tb of qsa(host, '[data-srtab]')) {
-      tb.onclick = () => {
-        idx = Number(tb.getAttribute('data-srtab')) || 0
-        renderPage()
+      const curCard = cards[cardIdx] || cards[0]
+      const shortTabs = ['304 知夏', '203 小禾', '205 阿澈', '301 晨跑', '102 示范']
+      const lettersHtml = curCard
+        ? '<div class="le-letters-wrap">' +
+            '<button type="button" class="le-letters-toggle" data-leletters>' +
+              (lettersOpen ? '收起各室春日来信 ▴' : '展读 17 号楼各室春日来信 ▾') +
+            '</button>' +
+            '<div class="le-letters-body"' + (lettersOpen ? '' : ' hidden') + '>' +
+              '<div class="sr-tabs le-room-tabs" role="tablist">' +
+                cards.map((c, i) => '<button type="button" role="tab" class="sr-tab' + (i === cardIdx ? ' on' : '') + '" data-srtab="' + i + '">' + esc(shortTabs[i] || c.title) + '</button>').join('') +
+              '</div>' +
+              '<div class="le-room-card">' +
+                '<div class="le-room-head"><b>' + esc(curCard.title) + '</b><span>' + esc(String(curCard.badge || '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').trim()) + '</span></div>' +
+                '<h4 class="le-room-headline">' + esc(curCard.headline) + '</h4>' +
+                '<p class="le-room-story">' + esc(curCard.story) + '</p>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        : ''
+
+      host.innerHTML =
+        '<div class="le-theater">' +
+          '<div class="le-tabs" role="tablist" aria-label="三条人生终章">' +
+            LIFE_ENDINGS.map(e =>
+              '<button type="button" role="tab" class="le-tab' + (e.id === ending.id ? ' on' : '') + '" data-letab="' + esc(e.id) + '" aria-selected="' + (e.id === ending.id ? 'true' : 'false') + '">' +
+                esc(e.tabLabel) +
+              '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="le-hero-block">' +
+            '<div class="le-meta-row">' +
+              '<span class="le-badge">' + esc(ending.badge) + '</span>' +
+              ((run && (run.endingId || run.totalWarmth) && ending.id === earned.id) ? '<span class="le-earned-pill">此夜所赴</span>' : '') +
+            '</div>' +
+            '<h3 class="le-title">' + esc(ending.title) + '</h3>' +
+            '<p class="le-subtitle">' + esc(ending.subtitle) + '</p>' +
+            '<div class="cp-gallery-frame le-art-frame">' +
+              '<img class="cp-gallery-img le-art-img" src="' + esc(ending.artUrl) + '" alt="' + esc(ending.artAlt) + '" />' +
+            '</div>' +
+            '<p class="le-story">' + esc(ending.story) + '</p>' +
+          '</div>' +
+          bushbyHtml +
+          lettersHtml +
+        '</div>'
+
+      for (const tb of qsa(host, '[data-letab]')) {
+        tb.onclick = () => {
+          activeId = tb.getAttribute('data-letab') || LIFE_ENDINGS[0].id
+          render()
+        }
+      }
+      const lToggle = qs(host, '[data-leletters]')
+      if (lToggle) {
+        lToggle.onclick = () => {
+          lettersOpen = !lettersOpen
+          render()
+        }
+      }
+      for (const rb of qsa(host, '[data-srtab]')) {
+        rb.onclick = () => {
+          cardIdx = Number(rb.getAttribute('data-srtab')) || 0
+          render()
+        }
       }
     }
-    qs(host, '[data-sract="prev"]').onclick = () => {
-      idx = (idx - 1 + cards.length) % cards.length
-      renderPage()
-    }
-    qs(host, '[data-sract="next"]').onclick = () => {
-      idx = (idx + 1) % cards.length
-      renderPage()
-    }
-    renderPage()
+    render()
   }
 
   /**
-   * Standalone full-screen Spring Reunion showcase accessible from Campus Hub or Judge Quick-Jump.
+   * Standalone full-screen Three Life-Path Endings & Sublimation showcase accessible from Campus Hub.
    * @param {{ run?: any, onClose?: () => void }} [opts]
    */
   showSpringReunionModal({ run, onClose } = {}) {
     const s = this._layer()
+    s.classList.add('couple-poster-screen')
+    document.body.classList.add('couple-poster-open')
     s.innerHTML =
-      '<div class="panel glass wide sr-modal-shell">' +
-        '<div class="panel-top-nav">' +
-          backBtnHtml('close-sr', '返回', '返回上一级页面') +
-          '<span class="sr-modal-subtag">17号楼春日喜报剧场</span>' +
+      '<div class="panel glass wide sr-modal-shell le-modal-shell">' +
+        '<div class="panel-top-nav cp-nav-minimal">' +
+          backBtnHtml('close-sr', '返回', '回到校园夜色') +
+          '<span class="sr-modal-subtag">冬尽春来 · 三途终章</span>' +
+          '<span style="width:42px;"></span>' +
         '</div>' +
-        '<h2 class="sr-modal-title">半年后 · 好好睡觉的他们去哪儿了？</h2>' +
-        '<p class="sr-modal-lede">那个冬天放下焦虑、按时熄灯入眠的六间寝室，在次年樱花盛开时迎来了各自的新生。</p>' +
         '<div data-reunionmodalhost></div>' +
-        '<div class="dialog-actions" style="margin-top:14px;justify-content:flex-end;">' +
-          '<button type="button" class="btn primary" data-act="close-sr">收下这份春光 · 返回校园</button>' +
+        '<div class="dialog-actions" style="margin-top:14px;justify-content:center;">' +
+          '<button type="button" class="btn ghost" data-act="close-sr">合上画卷 · 回到冬夜校园</button>' +
         '</div>' +
       '</div>'
     const host = qs(s, '[data-reunionmodalhost]')
     if (host) this._mountSpringReunionBox(host, run)
+    const close = () => {
+      document.body.classList.remove('couple-poster-open')
+      window.removeEventListener('keydown', onKeyDown)
+      if (onClose) onClose()
+    }
+    /** @param {KeyboardEvent} e */
+    const onKeyDown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close() }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    s.addEventListener('click', e => { if (e.target === s) close() })
     for (const b of qsa(s, '[data-act="close-sr"]')) {
-      b.onclick = () => { if (onClose) onClose() }
+      b.onclick = close
     }
   }
 
@@ -3312,7 +3392,7 @@ export class UI {
     tip.id = 'ambient-tip-pill'
     tip.className = 'ambient-tip-pill'
     tip.setAttribute('role', 'status')
-    tip.textContent = '轻点校园中的小云朵、长椅或小猫，可偶遇今夜心事与彩蛋'
+    tip.textContent = '轻触夜色里的小云朵、长椅、猫影或亮窗，能听见风里藏着的心事'
     tip.onclick = () => tip.remove()
     this.el.appendChild(tip)
     setTimeout(() => {
@@ -3336,12 +3416,12 @@ export class UI {
     pop.innerHTML =
       '<div class="cw-top">' +
         '<span class="cw-spk">' + esc(line.speaker) + '</span>' +
-        '<div class="cw-acts">' +
-          '<button type="button" class="cw-mini-btn" data-cwnext>下一句</button>' +
-          '<button type="button" class="cw-mini-btn primary" data-cwposter>赏画</button>' +
-        '</div>' +
       '</div>' +
-      '<div class="cw-text">「' + esc(line.text) + '」</div>'
+      '<div class="cw-text">「' + esc(line.text) + '」</div>' +
+      '<div class="cw-foot-acts">' +
+        '<button type="button" class="cw-mini-btn" data-cwnext>他们心里还在想什么？</button>' +
+        '<button type="button" class="cw-mini-btn primary" data-cwposter>凝望这一幕 ▸</button>' +
+      '</div>'
     const anchor = this._lastCoupleScreenPos || { x: (window.innerWidth || 390) * 0.36, y: (window.innerHeight || 844) * 0.64 }
     const vw = window.innerWidth || 390
     const vh = window.innerHeight || 844
@@ -3433,20 +3513,25 @@ export class UI {
   showNpcVignetteModal({ info, line, onNextLine, onClose }) {
     if (!info) return
     const artUrl = getCampusVignetteDataUrl(info.id)
+    const pronoun = info.gender === 'female' ? '她' : info.gender === 'male' ? '他' : '他'
+    const morePrompt = pronoun + '还有什么心事吗？'
     const s = this._layer()
     s.classList.add('couple-poster-screen')
     document.body.classList.add('couple-poster-open')
     s.innerHTML =
       '<div class="panel glass npc-vignette-panel" role="dialog" aria-modal="true" aria-label="' + esc(info.name) + '">' +
         '<div class="panel-top-nav cp-nav-minimal">' +
-          backBtnHtml('close-nv', '返回', '返回校园') +
+          backBtnHtml('close-nv', '返回', '回到校园夜色') +
           '<span class="nv-role">' + esc(info.name) + '</span>' +
-          (onNextLine ? '<button type="button" class="chip-sm" data-nvnext>换一句心事</button>' : '<span></span>') +
+          '<span style="width:42px;"></span>' +
         '</div>' +
         '<div class="cp-gallery-frame nv-frame">' +
           '<img class="cp-gallery-img" src="' + artUrl + '" alt="' + esc(info.name) + ' · 冬夜校园淡彩速写" />' +
         '</div>' +
         '<p class="nv-quote" data-nvquote>「' + esc(line) + '」</p>' +
+        (onNextLine
+          ? '<div class="nv-foot-ask"><button type="button" class="nv-ask-btn" data-nvnext>' + esc(morePrompt) + '</button></div>'
+          : '') +
       '</div>'
 
     const qEl = qs(s, '[data-nvquote]')
@@ -3472,6 +3557,72 @@ export class UI {
   }
 
   /**
+   * Minimalist Light-Wash Window Story Vignette Modal (triggered when clicking any dorm window in Hub).
+   * Supports natural poetic follow-up & drifting to another glowing dormitory window!
+   * @param {{
+   *   vignette: { title: string, artUrl: string, text: string, askMore?: string },
+   *   onMoreInWindow?: () => ({ title: string, artUrl: string, text: string, askMore?: string } | null),
+   *   onExploreOtherWindow?: () => ({ title: string, artUrl: string, text: string, askMore?: string } | null),
+   *   onClose?: () => void
+   * }} opts
+   */
+  showWindowVignetteModal({ vignette, onMoreInWindow, onExploreOtherWindow, onClose }) {
+    if (!vignette) return
+    const s = this._layer()
+    s.classList.add('couple-poster-screen')
+    document.body.classList.add('couple-poster-open')
+    let cur = vignette
+
+    const renderBody = () => {
+      s.innerHTML =
+        '<div class="panel glass npc-vignette-panel win-vignette-panel" role="dialog" aria-modal="true" aria-label="' + esc(cur.title) + '">' +
+          '<div class="panel-top-nav cp-nav-minimal">' +
+            backBtnHtml('close-wv', '返回', '回到校园夜色') +
+            '<span class="nv-role">' + esc(cur.title) + '</span>' +
+            '<span style="width:42px;"></span>' +
+          '</div>' +
+          '<div class="cp-gallery-frame nv-frame">' +
+            '<img class="cp-gallery-img" src="' + esc(cur.artUrl) + '" alt="' + esc(cur.title) + '" />' +
+          '</div>' +
+          '<p class="nv-quote win-vignette-text">' + esc(cur.text) + '</p>' +
+          '<div class="nv-foot-ask win-vignette-acts">' +
+            (onMoreInWindow ? '<button type="button" class="nv-ask-btn" data-wvmore>' + esc(cur.askMore || '窗里后来怎么了？') + '</button>' : '') +
+            (onExploreOtherWindow ? '<button type="button" class="nv-ask-btn subtle" data-wvother>去看看楼里另一扇亮着的窗？</button>' : '') +
+          '</div>' +
+        '</div>'
+
+      for (const b of qsa(s, '[data-act="close-wv"]')) b.onclick = close
+      const moreBtn = qs(s, '[data-wvmore]')
+      if (moreBtn && onMoreInWindow) {
+        moreBtn.onclick = () => {
+          const next = onMoreInWindow()
+          if (next) { cur = next; renderBody() }
+        }
+      }
+      const otherBtn = qs(s, '[data-wvother]')
+      if (otherBtn && onExploreOtherWindow) {
+        otherBtn.onclick = () => {
+          const next = onExploreOtherWindow()
+          if (next) { cur = next; renderBody() }
+        }
+      }
+    }
+
+    const close = () => {
+      document.body.classList.remove('couple-poster-open')
+      window.removeEventListener('keydown', onKeyDown)
+      if (onClose) onClose()
+    }
+    /** @param {KeyboardEvent} e */
+    const onKeyDown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close() }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    s.addEventListener('click', e => { if (e.target === s) close() })
+    renderBody()
+  }
+
+  /**
    * Minimalist Gallery Keepsake Poster Modal for Jasper & Cynthia.
    * Artwork takes center stage with zero clutter — ONLY the painting and the user's exact poetic inscription.
    * @param {{ info: any, onClose?: () => void }} opts
@@ -3481,10 +3632,12 @@ export class UI {
     const posters = Array.isArray(info.posters) && info.posters.length
       ? info.posters
       : [{ id: 'wide', orientation: 'wide', label: '横版', url: './art/jasper_cynthia_poster_main.webp?v=2' }]
-    const isPortraitViewport = window.innerWidth <= 820 || window.innerHeight > window.innerWidth * 1.08
-    const preferredOrient = isPortraitViewport ? 'vertical' : 'wide'
-    let activeIdx = Math.max(0, posters.findIndex(p => p.orientation === preferredOrient))
-    const initPoster = posters[activeIdx] || posters[0]
+    const pickAutoPoster = () => {
+      const isPortrait = window.innerHeight > window.innerWidth * 1.02
+      const pref = isPortrait ? 'vertical' : 'wide'
+      return posters.find(p => p.orientation === pref) || posters[0]
+    }
+    const initPoster = pickAutoPoster()
     const initIsVert = initPoster.orientation === 'vertical'
 
     const dlIconSvg =
@@ -3498,12 +3651,9 @@ export class UI {
     s.innerHTML =
       '<div class="panel glass couple-poster-panel cp-minimal-panel" role="dialog" aria-modal="true" aria-label="寒风凄微，庚子年冬，临别依依">' +
         '<div class="panel-top-nav cp-nav-minimal">' +
-          backBtnHtml('close-cp', '返回', '返回校园') +
+          backBtnHtml('close-cp', '返回', '回到校园夜色') +
           '<div class="cp-nav-right">' +
-            '<div class="cp-ver-tabs">' +
-              posters.map((p, i) => '<button type="button" class="chip-sm' + (i === activeIdx ? ' on' : '') + '" data-cpver="' + i + '">' + esc(p.label) + '</button>').join('') +
-            '</div>' +
-            '<a class="cp-dl-ghost" data-cpdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp" title="保存高清原图">' + dlIconSvg + '<span>保存</span></a>' +
+            '<a class="cp-dl-ghost" data-cpdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp" title="珍藏高清原画">' + dlIconSvg + '<span>珍藏</span></a>' +
           '</div>' +
         '</div>' +
         '<div class="cp-gallery-frame' + (initIsVert ? ' is-vertical' : '') + '" data-cpframe>' +
@@ -3519,8 +3669,8 @@ export class UI {
         '<div class="cp-lb-bar cp-lb-bar-minimal">' +
           '<span class="cp-lb-poetic">' + esc(info.inscription || '寒风凄微，庚子年冬，临别依依') + '</span>' +
           '<div class="cp-lb-acts">' +
-            '<a class="cp-dl-ghost" data-cplbdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">' + dlIconSvg + '<span>保存原图</span></a>' +
-            '<button type="button" class="chip-sm" data-cplbclose>关闭</button>' +
+            '<a class="cp-dl-ghost" data-cplbdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">' + dlIconSvg + '<span>珍藏原画</span></a>' +
+            '<button type="button" class="chip-sm" data-cplbclose>合上画卷</button>' +
           '</div>' +
         '</div>' +
       '</div>'
@@ -3532,9 +3682,11 @@ export class UI {
     const lbImgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-cplbimg]'))
     const lbDlEl = /** @type {HTMLAnchorElement|null} */ (qs(s, '[data-cplbdl]'))
 
-    const applyPoster = idx => {
-      activeIdx = idx
-      const cur = posters[activeIdx] || posters[0]
+    let lastPosterId = initPoster.id
+    const syncOrientation = () => {
+      const cur = pickAutoPoster()
+      if (!cur || cur.id === lastPosterId) return
+      lastPosterId = cur.id
       const isVert = cur.orientation === 'vertical'
       if (frameEl) frameEl.classList.toggle('is-vertical', isVert)
       if (imgEl) imgEl.src = cur.url
@@ -3546,17 +3698,6 @@ export class UI {
       if (lbDlEl) {
         lbDlEl.href = cur.url
         lbDlEl.download = `jasper-cynthia-${cur.id}.webp`
-      }
-      for (const o of qsa(s, '[data-cpver]')) o.classList.toggle('on', Number(o.getAttribute('data-cpver')) === activeIdx)
-    }
-
-    for (const tb of qsa(s, '[data-cpver]')) {
-      tb.onclick = () => applyPoster(Number(tb.getAttribute('data-cpver')) || 0)
-    }
-    for (const p of posters) {
-      if (p.url !== initPoster.url) {
-        const preload = new Image()
-        preload.src = p.url
       }
     }
 
@@ -3574,6 +3715,7 @@ export class UI {
     const close = () => {
       document.body.classList.remove('couple-poster-open')
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', syncOrientation)
       if (onClose) onClose()
     }
     /** @param {KeyboardEvent} e */
@@ -3585,6 +3727,7 @@ export class UI {
       }
     }
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', syncOrientation)
     s.addEventListener('click', e => {
       if (e.target === s) close()
     })

@@ -1018,4 +1018,87 @@ export function buildSpringReunionCards(run = {}) {
   return cards
 }
 
+// ---------------------------------------------------------------------------
+// Three Major Story Life-Path Endings + Karl Bushby Illustrated Sublimation
+// ---------------------------------------------------------------------------
+
+export const KARL_BUSHBY_SUBLIMATION = Object.freeze({
+  artUrl: './art/ending_bushby_homecoming.webp?v=1',
+  artAlt: '卡尔·布什比历时28年徒步5万公里回到赫尔老家与母亲相拥 · 淡彩手绘',
+  caption: '卡尔·布什比 · 28年，5万公里，走回赫尔的老家',
+  paragraphs: [
+    '《地球online》2026最后一章，C罗、梅西告别国家队，特朗普中期选举丢了两院，马斯克两天亏了4000多亿。',
+    '我以为作者会接着写，时代的落幕，或者是新王的登基，可是他没有，他写了卡尔·布什比。在其他人争金球、争选票、争市值的时候，布什比却只推着小车，走了28年，5万公里，走回了赫尔的老家。',
+    '那段结束语就是：我之所以写布什比，是想告诉你，所谓百年功名、千秋霸业、万古流芳，与一件事情相比，其实算不了什么。这件事情就是用你喜欢的方式度过一生！',
+    '人生海海，不过尔尔，人生其实没什么意义……'
+  ]
+})
+
+export const LIFE_ENDINGS = Object.freeze([
+  {
+    id: 'admitted',
+    tabLabel: '一 · 春风提名',
+    badge: '大圆满 · 如愿折桂',
+    title: '春风提名 · 灯火此岸',
+    subtitle: '那个冬天每晚十一点半准时熄灭的台灯，终究把她稳稳送过了河。',
+    artUrl: './art/ending_admitted_spring.webp?v=1',
+    artAlt: '初春晨光下宿舍天台与暖灯升空 · 淡彩手绘',
+    story:
+      '三月初的清晨，积雪从研思楼屋檐化成细亮的水滴。304 室的知夏没有熬夜死盯屏幕，而是在睡饱七个半小时后，迎着晨光点开了拟录取名单——名字稳稳停在第一页。整层走廊先是安静了两秒，紧接着爆发出拖鞋奔跑与拥抱的欢呼；203 的小禾笑着画下她捧着热豆浆红了眼眶的样子，天台上的橘座在柔风里晃着尾巴，看着几盏暖灯顺着钟楼缓缓飘向天亮。',
+    sublimationTitle: '献给在时代浪潮里认真赶路的你',
+    sublimationParagraphs: [
+      '在这个人人都在被进度条追赶、连发呆都像在掉队的年代，我们总习惯把「上岸」当成一切辛苦的终点。',
+      '可真正熬过那个冬天才明白——世上从来没有一劳永逸的岸。真正的圆满，不是你比多少人更能透支自己，而是在无数个几乎崩溃的深夜里，你依然替自己留了一盏按时熄灭的灯，没有在风浪里弄丢睡眠、胃口与爱人的力气。',
+      '榜上有名的那一刻固然耀眼，但更值得落泪的，是那个在寒冬里没有放弃、也没有伤害自己的你。春山在望，这一次，你可以慢慢走了。'
+    ],
+    useBushbySublimation: false
+  },
+  {
+    id: 'unadmitted_peace',
+    tabLabel: '二 · 旷野长风',
+    badge: '落榜之后 · 另一片海',
+    title: '旷野长风 · 此心安处',
+    subtitle: '成绩停在复试线前两分，可那扇窄门合上之后，风却把整片旷野吹到了她面前。',
+    artUrl: './art/ending_unadmitted_breeze.webp?v=1',
+    artAlt: '晨光慢车驶向海边旷野 · 淡彩手绘',
+    story:
+      '二月下旬查分那天，楼下还飘着最后一场细雪，总分停在复试线前两分。没有崩溃，也没有自我苛责——她在宿舍门口的木长椅上安静坐了十分钟，去食堂吃了一碗加蛋的热汤面，回屋把摞了半米高的复习书整整齐齐捆好送给学妹。三月里，她背起速写本与轻便行囊，坐上一列开往海边小城的绿皮慢车，去了一家绘制乡野植物图谱的小工作室。两年来第一个不用设凌晨闹钟的清晨，海风吹起车厢纱帘，她在微亮的晨光里睡到自然醒，才发现原来人生的轨道从来不止眼前那一条。',
+    sublimationTitle: '',
+    sublimationParagraphs: [],
+    useBushbySublimation: true
+  },
+  {
+    id: 'beyond_exam',
+    tabLabel: '三 · 自有山海',
+    badge: '未赴考场 · 循心而行',
+    title: '不赴考场的旅人 · 自有山海',
+    subtitle: '从未走进那场人潮汹涌的考场，却在冬夜的晚风里，早早走上了属于自己的人生路。',
+    artUrl: './art/ending_beyond_exam.webp?v=1',
+    artAlt: '提灯独行雪夜校园的旅人与小猫 · 淡彩手绘',
+    story:
+      '那个冬天，整栋楼似乎都在倒计时同一场考试，但他们从一开始就没有点开过报名页面。当所有人挤在自习室里追逐同一个标准答案时，有人在 205 的夜风里修好了十台旧收音机，录下整座校园细碎的雨声与笑声；有人提着一盏小灯穿过落雪的银杏道，沿着河堤记录冬候鸟的足迹，并在春暖前与三两好友在老街巷口开起了一间亮着暖黄小灯的旧书与手作铺。没有准考证，也没有上岸与落榜——可当推门迎进第一阵晚风、手心握着自己亲手点亮的灯火时，他们比谁都笃定：这一生，本就该由自己走过。',
+    sublimationTitle: '',
+    sublimationParagraphs: [],
+    useBushbySublimation: true
+  }
+])
+
+/**
+ * Resolve which of the 3 life-path endings matches the player's three-night story run.
+ * @param {{ endingId?: string, bondRoomId?: number, totalWarmth?: number, stampsEarned?: number }} [run]
+ */
+export function resolveLifeEnding(run = {}) {
+  const eid = run.endingId || ''
+  const bond = Number(run.bondRoomId) || 0
+  const warmth = Number(run.totalWarmth) || 0
+  const stamps = Number(run.stampsEarned) || 0
+  if (eid === 'ENDING_C_STARGAZER' || eid === 'ENDING_D_HARMONY' || bond === 406 || bond === 205) {
+    return LIFE_ENDINGS[2] // beyond_exam
+  }
+  if (eid === 'ENDING_E_DAWN' || eid === 'ENDING_A_WARMTH' || stamps >= 5 || warmth >= 300) {
+    return LIFE_ENDINGS[0] // admitted
+  }
+  return LIFE_ENDINGS[1] // unadmitted_peace
+}
+
 export { ENDING_BY_ID, ENDINGS, MOOD_TOKENS, INDEX_TO_ROOM }

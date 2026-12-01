@@ -9,6 +9,7 @@
 
 import { PALETTES } from './scene.js'
 import { COUPLE_BENCH_INFO } from './campus-critters.js'
+import { getWindowEventVignette } from './campus-vignettes.js'
 import { TutorialStateMachine, TUTORIAL_STATES } from './tutorial.js'
 import { DifficultyDirector } from './difficulty.js'
 import { CrisisManager } from './crisis.js'
@@ -296,8 +297,14 @@ export class Game {
   }
 
   resetFrontView() {
-    this.viewId = 'front'
-    this.scene.setCameraView('front', false)
+    if (this.state === 'night' || this.state === 'minigame') {
+      if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(true, false, 0.65)
+      else this.scene.setCameraView('front', false)
+    } else {
+      this.viewId = 'front'
+      if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(false)
+      this.scene.setCameraView('front', false)
+    }
     if (this.ui && this.ui.showHintBubble) {
       this.ui.showHintBubble('[data-act="reset-view"]', '↺ 视角已回正', '已切回正面最佳视角', 2600)
     } else {
@@ -494,6 +501,7 @@ export class Game {
     this.scene.setSeason(this.season)
     this.scene.setWeatherFx(this.weather)
     this.scene.setOrbitLocked(false)
+    if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(false)
     this.scene.setFlyover(true)
     this.scene.setPaused(false)
     this.ui.showTitle({
@@ -636,6 +644,7 @@ export class Game {
     this.scene.setFlyover(false)
     this.orbitLocked = false
     this.scene.setOrbitLocked(false)
+    if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(false)
     this.scene.setCameraView(this.viewId, !this._hubCameraSettled, 0.85)
     this._hubCameraSettled = true
     this.scene.setPaused(false)
@@ -1012,6 +1021,57 @@ export class Game {
     })
   }
 
+  /**
+   * Open a refreshable light-wash illustrated window story when clicking any dormitory window in Campus Hub.
+   * @param {number} roomId
+   */
+  openWindowVignetteModal(roomId) {
+    if (!this.scene || !this.ui || !this.ui.showWindowVignetteModal) return
+    if (this.audio) {
+      this.audio.unlock()
+      if (this.audio.lit) this.audio.lit(roomId)
+    }
+    this.stopScenicTour()
+    this._stopAmbientBubbles()
+    const prevState = this.state
+    if (!this._winVignetteStep) this._winVignetteStep = new Map()
+    let activeRoom = Number(roomId) || 304
+
+    const lightAndFetch = (rId, advance = false) => {
+      const targetWin = this.scene.windows.find(item => item.roomId === rId)
+      if (targetWin) {
+        this.scene.setWindowState(targetWin, WINDOW_STATES.LIT)
+        this.scene.burstAt(targetWin, 0xffe4a0)
+      }
+      const prevStep = this._winVignetteStep.get(rId) || 0
+      const step = advance ? prevStep + 1 : prevStep
+      this._winVignetteStep.set(rId, step + 1)
+      return getWindowEventVignette(rId, step)
+    }
+
+    const first = lightAndFetch(activeRoom, false)
+    this.ui.hideAll()
+    this.ui.showWindowVignetteModal({
+      vignette: first,
+      onMoreInWindow: () => {
+        if (this.audio && this.audio.cue) this.audio.cue(3)
+        return lightAndFetch(activeRoom, true)
+      },
+      onExploreOtherWindow: () => {
+        const pool = this.scene.windows.filter(item => item.roomId !== activeRoom)
+        const nextWin = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null
+        activeRoom = nextWin ? nextWin.roomId : activeRoom
+        if (this.audio && this.audio.lit) this.audio.lit(activeRoom)
+        return lightAndFetch(activeRoom, false)
+      },
+      onClose: () => {
+        if (prevState === 'title') this.showTitle()
+        else if (prevState === 'hub') this.showHub()
+        else this.ui.hideAll()
+      }
+    })
+  }
+
   onCritterTap(hit) {
     if (!hit) return
     if (this.audio) this.audio.unlock()
@@ -1149,7 +1209,8 @@ export class Game {
     this._clearMinigame()
     this.state = 'minigame'
     this.scene.setFlyover(false)
-    this.scene.setCameraView('front', false)
+    if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(true, false, 0.72)
+    else this.scene.setCameraView('front', false)
     this.orbitLocked = true
     this.scene.setOrbitLocked(true)
     this.scene.resetWindows()
@@ -1485,7 +1546,8 @@ export class Game {
     this._clearMinigame()
     this.state = 'minigame'
     this.scene.setFlyover(false)
-    this.scene.setCameraView('front', false)
+    if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(true, false, 0.72)
+    else this.scene.setCameraView('front', false)
     this.orbitLocked = true
     this.scene.setOrbitLocked(true)
     this.scene.resetWindows()
@@ -1646,7 +1708,8 @@ export class Game {
     this._clearMinigame()
     this.state = 'minigame'
     this.scene.setFlyover(false)
-    this.scene.setCameraView('front', false)
+    if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(true, false, 0.72)
+    else this.scene.setCameraView('front', false)
     this.orbitLocked = true
     this.scene.setOrbitLocked(true)
     this.scene.resetWindows()
@@ -2087,7 +2150,8 @@ export class Game {
     this.ui.hideAll()
 
     this.scene.resetWindows()
-    this.scene.setCameraView('front', false)
+    if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(true, false, 0.72)
+    else this.scene.setCameraView('front', false)
     this.orbitLocked = true
     this.scene.setOrbitLocked(true)
     this.scene.setPaused(false)
@@ -2404,6 +2468,10 @@ export class Game {
   // ------------------------------------------------------------------- unified pointer & tap
 
   tap(w, x, y) {
+    if (this.state === 'hub') {
+      if (w && w.roomId) this.openWindowVignetteModal(w.roomId)
+      return
+    }
     if (this.state === 'minigame' && this.mg) {
       if (this.mg.kind === 'memory_sequence' || this.mg.kind === 'memory_snapshot') {
         this._handleMemoryTap(w, x, y)
@@ -2921,6 +2989,7 @@ export class Game {
         title: META.title,
         badge: '+' + gain + ' 温暖',
         speakerId: META.speakerId,
+        roomId: w ? w.roomId : 0,
         line: META.line,
         choices: [{ id: 'bonus', label: META.cta, onPick: META.perk }],
         durationMs: 6500

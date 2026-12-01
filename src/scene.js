@@ -571,6 +571,7 @@ export class Scene {
     this.weather = 'snow'
     /** @type {'front'|'stardew'|'street'|'rooftop'} */
     this.cameraView = 'stardew'
+    this._gameplayCamera = false
     this.npcActorId = 'aunt_lin'
     this.lit = 0
     this.paused = false
@@ -2827,11 +2828,40 @@ export class Scene {
       : 2200
   }
 
+  /**
+   * Toggle close-up gameplay framing (fills screen cleanly on mobile & desktop without pinching)
+   * vs wide panoramic Hub preview framing.
+   * @param {boolean} active
+   * @param {boolean} [instant]
+   * @param {number} [durationSec]
+   */
+  setGameplayCamera(active, instant = false, durationSec = 0.72) {
+    this._gameplayCamera = Boolean(active)
+    if (this._gameplayCamera) {
+      this.setCameraView('front', instant, durationSec)
+    }
+  }
+
+  _gameplayFacadeBounds() {
+    const def = dormDef(this.dormId)
+    const rows = def.rows || 4
+    const cols = def.cols || 6
+    // Window rows start around y=-104 with step ~72
+    const winCenterY = -104 + ((rows - 1) * 72) * 0.5
+    const halfW = cols <= 4 ? 196 : 244
+    const halfH = rows >= 5 ? 248 : rows === 4 ? 214 : 186
+    return { winCenterY, halfW, halfH }
+  }
+
   _adjustedLookTarget(look) {
     const aspect = this.camera.aspect || 1
+    if (this._gameplayCamera && this.cameraView === 'front') {
+      const { winCenterY } = this._gameplayFacadeBounds()
+      return new THREE.Vector3(0, winCenterY - (aspect < 1.0 ? 8 : 6), 40)
+    }
     const v = new THREE.Vector3(...look)
     if (aspect < 0.85 && (this.cameraView === 'front' || this.cameraView === 'stardew')) {
-      // Frame dorm + courtyard bench + flanking trees + moon gracefully on portrait phones
+      // Frame dorm + courtyard bench + flanking trees + moon gracefully on portrait phones in Hub preview
       v.y = this.dormId === 'grad' ? -42 : -46
     }
     return v
@@ -2839,6 +2869,16 @@ export class Scene {
 
   _adjustedViewPos(pos) {
     const aspect = this.camera.aspect || 1
+    if (this._gameplayCamera && this.cameraView === 'front') {
+      const { winCenterY, halfW, halfH } = this._gameplayFacadeBounds()
+      const tanY = Math.tan(THREE.MathUtils.degToRad((VIEW_PRESETS.front.fov || 40) * 0.5))
+      const tanX = Math.max(0.11, tanY * aspect)
+      // Fill ~92% of narrow mobile width or ~76% of desktop height with crisp, tappable windows!
+      const distW = halfW / tanX
+      const distH = halfH / tanY
+      const camZ = 82 + Math.max(distW, distH)
+      return new THREE.Vector3(0, winCenterY + (aspect < 1.0 ? 8 : 14), camZ)
+    }
     const v = new THREE.Vector3(...pos)
     // Pull further back gracefully on narrow portrait viewports so flanking trees, bench couple & sky breathe
     if (aspect < 1.0) {
