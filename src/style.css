@@ -3830,6 +3830,13 @@ body.is-gameplay .md-coach.step-1 {
   .sr-seal-stamp b { font-size: 9.5px; }
   .sr-seal-stamp span { font-size: 8px; }
 }
+@media (max-width: 640px) {
+  #app:has(#ui > .screen:not(.title-screen)) .music-dial:not(.open) .md-pill {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(32px, -50%);
+  }
+}
 
 
 
