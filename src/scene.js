@@ -2821,7 +2821,7 @@ export class Scene {
   _syncZoomLimits() {
     if (!this.controls || !this.camera) return
     const aspect = this.camera.aspect || 1
-    this.controls.minDistance = 240
+    this.controls.minDistance = 75
     // Allow portrait players to pinch much further out to see full campus surroundings
     this.controls.maxDistance = aspect < 1
       ? Math.round(Math.max(2500, 1520 / Math.max(0.36, aspect)))
@@ -3293,14 +3293,46 @@ export class Scene {
     return this.critters.raycast(this._raycaster)
   }
 
-  /** Smoothly swing camera view toward a campus cat. */
+  /** Smoothly glide camera right up to a campus cat's actual live 3D world position. */
   focusCritter(catId) {
+    const wp = this.critters && typeof this.critters.getCatWorldPos === 'function'
+      ? this.critters.getCatWorldPos(catId)
+      : null
+    if (!wp || !this.camera || !this.controls) {
+      this.setCameraView(catId === 'marmalade' ? 'rooftop' : catId === 'sooty' ? 'stardew' : 'street', false)
+      return
+    }
+    this._gameplayCamera = false
+    this._flyover = false
+    if (this.controls.minDistance > 75) this.controls.minDistance = 75
+
+    const aspect = this.camera.aspect || 1
+    const zoomScale = aspect < 1.0 ? 1.24 : 1.0
+    const lookTo = new THREE.Vector3(wp.x, wp.y + 8, wp.z)
+    let offset
     if (catId === 'marmalade') {
-      this.setCameraView('rooftop', false)
+      // Rooftop orange cat: warm slight elevated 3/4 view framing cat, snow parapet & rooftop moon
+      offset = new THREE.Vector3(34 * zoomScale, 34 * zoomScale, 108 * zoomScale)
     } else if (catId === 'sooty') {
-      this.setCameraView('stardew', false)
+      // Pond bridge black cat: gentle side-front angle framing bridge, stone lantern & pond
+      offset = new THREE.Vector3(-48 * zoomScale, 32 * zoomScale, 102 * zoomScale)
     } else {
-      this.setCameraView('street', false)
+      // Mochi by front steps & bench: cozy low sidewalk angle framing Mochi & glowing portico
+      offset = new THREE.Vector3(-22 * zoomScale, 28 * zoomScale, 96 * zoomScale)
+    }
+    const to = wp.clone().add(offset)
+    this.camera.fov = 38
+    this.camera.updateProjectionMatrix()
+    this._cutscene = {
+      from: this.camera.position.clone(),
+      to,
+      lookFrom: this.controls.target.clone(),
+      lookTo,
+      t: 0,
+      dur: 1.05
+    }
+    if (this.vfx && this.vfx.emitBurst) {
+      this.vfx.emitBurst(lookTo, 0xffe2a8, 16, 1)
     }
   }
 

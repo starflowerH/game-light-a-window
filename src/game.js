@@ -946,6 +946,7 @@ export class Game {
 
   /** Open the exclusive keepsake oil-wash poster & story modal for Jasper & Cynthia. */
   openCouplePosterModal() {
+    if (this.ui && this.ui.markAmbientDiscovered) this.ui.markAmbientDiscovered()
     if (this.audio) {
       this.audio.unlock()
       if (this.audio.cue) this.audio.cue(5)
@@ -969,6 +970,7 @@ export class Game {
 
   /** Handle direct 3D clicks on campus cats, entrance bench couple, and strolling winter pedestrians. */
   _revealCoupleWhisper() {
+    if (this.ui && this.ui.markAmbientDiscovered) this.ui.markAmbientDiscovered()
     if (this.audio) {
       this.audio.unlock()
       if (this.audio.cue) this.audio.cue(4)
@@ -987,6 +989,7 @@ export class Game {
   /** Open cohesive light-wash winter keepsake vignette card for a strolling campus student. */
   openNpcVignetteModal(pedId) {
     if (!this.scene || !this.scene.critters) return
+    if (this.ui && this.ui.markAmbientDiscovered) this.ui.markAmbientDiscovered()
     const info = this.scene.critters.getPedestrianInfo(pedId)
     if (!info) return
     if (this.audio) {
@@ -1027,6 +1030,7 @@ export class Game {
    */
   openWindowVignetteModal(roomId) {
     if (!this.scene || !this.ui || !this.ui.showWindowVignetteModal) return
+    if (this.ui && this.ui.markAmbientDiscovered) this.ui.markAmbientDiscovered()
     if (this.audio) {
       this.audio.unlock()
       if (this.audio.lit) this.audio.lit(roomId)
@@ -1094,6 +1098,7 @@ export class Game {
   openCatModal(catId = 'mochi') {
     const critters = this.scene && this.scene.critters
     if (!critters) return
+    if (this.ui && this.ui.markAmbientDiscovered) this.ui.markAmbientDiscovered()
     const cat = critters.getCatSnapshot(catId) || critters.getAllCatsSnapshot()[0]
     if (!cat) return
 
@@ -1150,6 +1155,12 @@ export class Game {
       },
       onFocusCat: id => {
         if (this.scene.focusCritter) this.scene.focusCritter(id)
+        const snap = critters.getCatSnapshot(id)
+        if (this.ui && this.ui.showCatFocusBar) {
+          this.ui.showCatFocusBar(snap ? snap.name : '校园小猫', () => {
+            if (this.scene) this.scene.setCameraView(this.viewId, false, 0.85)
+          })
+        }
       },
       onClose: resumeIfNeeded
     })

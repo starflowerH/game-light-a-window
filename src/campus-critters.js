@@ -1179,6 +1179,15 @@ export class CampusCritterSystem {
     return this.getCatSnapshot(catId)
   }
 
+  /** Return live 3D world position of a campus cat (`mochi`, `marmalade`, `sooty`) for accurate camera focus. @param {string} catId */
+  getCatWorldPos(catId) {
+    const actor = this.cats.find(c => c.def.id === catId)
+    if (!actor) return null
+    const wp = new THREE.Vector3()
+    actor.root.getWorldPosition(wp)
+    return wp
+  }
+
   /** Trigger excited wingbeats & closer rooftop sweep during starry / winter events. */
   triggerBirdFlyby() {
     this._flockBoostUntil = performance.now() + 4500

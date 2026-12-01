@@ -198,6 +198,7 @@ export class UI {
     this.hideMusicCoach()
     this.clearWindowTags()
     this.clearAmbientBubbles()
+    this.hideCatFocusBar()
     this.hideCrisisPrompt(true)
     this.hideEncounterDock()
     this.stopReplay()
@@ -587,7 +588,7 @@ export class UI {
               '</div>' +
               '<div class="ai-radio-pill ' + (aiActive ? '' : 'offline') + '" style="margin:2px 0;"><i class="ai-radio-dot"></i>' + (opts.keyEnabled ? 'DeepSeek 直连' : (aiActive ? '云端 AI' : '校园剧本')) + '</div>' +
               '<button class="chip-sm" data-act="dialogue">💬 冬夜开场</button>' +
-              '<button class="chip-sm" data-act="couple-poster">❄️ 长椅冬夜画作</button>' +
+              '<button class="chip-sm" data-act="couple-poster">❄️ 路人镜头 · 长椅冬夜</button>' +
               '<button class="chip-sm" data-act="spring-reunion">🌸 三途终章 · 春信</button>' +
               '<button class="chip-sm" data-act="cats">🐾 校园小猫</button>' +
               '<button class="chip-sm" data-act="npcs">👘 住户人物志</button>' +
@@ -650,6 +651,9 @@ export class UI {
       '</div>' +
 
       '<div class="hub-bottom">' +
+        (this._isAmbientDiscovered()
+          ? ''
+          : '<div class="hub-whisper-guide" data-ambientguide>✦ 夜风很轻，轻触路过的行人、长椅、小猫或亮着的窗，能听见他们此刻的心事</div>') +
         '<div class="hub-mobile-dormbar" data-mobiledock>' +
           '<div class="mob-drawer-stack">' +
             '<div class="mob-dorm-drawer" data-mobdorm>' +
@@ -1385,7 +1389,7 @@ export class UI {
       s.innerHTML = '<div class="panel glass wide">' +
         '<div class="panel-top-nav">' +
           backBtnHtml('back', '返回', '返回校园大厅') +
-          '<div class="kicker" style="margin:0;">CAMPUS NPC WEATHER OUTFITS</div>' +
+          '<div class="kicker" style="margin:0;">冬夜楼宇 · 住户人物志</div>' +
         '</div>' +
         '<h2 class="h2">全校人物换装图鉴 · ' + esc(label) + '</h2>' +
         '<div class="filter-bar">' +
@@ -2623,7 +2627,7 @@ export class UI {
         '<div class="panel glass cat-modal-panel">' +
           '<div class="cat-switcher">' + chips + '</div>' +
           (catArtUrl
-            ? '<div class="cat-vignette-frame"><img class="cat-vignette-img" src="' + catArtUrl + '" alt="' + esc(current.name) + ' · 冬夜淡彩手绘" /></div>'
+            ? '<div class="cat-vignette-frame"><img class="cat-vignette-img" src="' + catArtUrl + '" alt="' + esc(current.name) + ' · 冬夜校园随拍" /></div>'
             : '') +
           '<div class="cat-head">' +
             '<div class="cat-avatar">' + renderCatPortraitSvg(current.id) + '</div>' +
@@ -2644,7 +2648,7 @@ export class UI {
             '<button type="button" class="btn secondary" data-act="feed">🐟 递一小块鱼干</button>' +
           '</div>' +
           '<div class="cat-actions" style="margin-top:8px;">' +
-            '<button type="button" class="btn ghost" data-act="focus-cat">📍 顺着月色望去</button>' +
+            '<button type="button" class="btn ghost" data-act="focus-cat">🐾 走近看看它</button>' +
             '<button type="button" class="btn ghost" data-act="close-cat">悄悄离开</button>' +
           '</div>' +
         '</div>'
@@ -3269,7 +3273,7 @@ export class UI {
         '</div>' +
         '<div data-reunionmodalhost></div>' +
         '<div class="dialog-actions" style="margin-top:14px;justify-content:center;">' +
-          '<button type="button" class="btn ghost" data-act="close-sr">合上画卷 · 回到冬夜校园</button>' +
+          '<button type="button" class="btn ghost" data-act="close-sr">收起信笺 · 回到冬夜校园</button>' +
         '</div>' +
       '</div>'
     const host = qs(s, '[data-reunionmodalhost]')
@@ -3382,29 +3386,57 @@ export class UI {
     }
   }
 
+  _isAmbientDiscovered() {
+    try {
+      return Boolean(typeof window !== 'undefined' && window.localStorage && window.localStorage.getItem('law_ambient_discovered') === '1')
+    } catch {
+      return false
+    }
+  }
+
+  /** Gently retire the subtle Campus Hub discovery whisper once the player has tapped a character/cat/window. */
+  markAmbientDiscovered() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem('law_ambient_discovered', '1')
+      }
+    } catch {}
+    const guide = document.querySelector('[data-ambientguide]')
+    if (guide) {
+      guide.classList.add('out')
+      setTimeout(() => guide.remove(), 380)
+    }
+  }
+
+  /** Lightweight floating return chip shown while camera is zoomed closely onto a campus cat. */
+  showCatFocusBar(catName, onReturn) {
+    this.hideCatFocusBar()
+    const bar = document.createElement('div')
+    bar.id = 'cat-focus-bar'
+    bar.className = 'cat-focus-bar'
+    bar.innerHTML =
+      '<span>🐾 正在近看 · <b>' + esc(catName || '校园小猫') + '</b></span>' +
+      '<button type="button" class="chip-sm on" data-act="cat-focus-back">退回校园全景</button>'
+    const btn = qs(bar, '[data-act="cat-focus-back"]')
+    if (btn) {
+      btn.onclick = () => {
+        this.hideCatFocusBar()
+        if (onReturn) onReturn()
+      }
+    }
+    this.el.appendChild(bar)
+  }
+
+  hideCatFocusBar() {
+    const old = document.getElementById('cat-focus-bar')
+    if (old) old.remove()
+  }
+
   /**
-   * Subtle, non-intrusive one-time floating hint letting newcomers know clicking clouds/NPCs/cats reveals night stories.
+   * Subtle discovery hint is now integrated seamlessly into the Hub whisper line (.hub-whisper-guide).
    */
   maybeShowNpcAmbientHint() {
-    if (typeof document === 'undefined' || !this.ambientEl) return
-    try {
-      if (window.sessionStorage && window.sessionStorage.getItem('law_npc_ambient_hint_seen') === '1') return
-      if (window.sessionStorage) window.sessionStorage.setItem('law_npc_ambient_hint_seen', '1')
-    } catch {}
-    if (document.getElementById('ambient-tip-pill')) return
-    const tip = document.createElement('div')
-    tip.id = 'ambient-tip-pill'
-    tip.className = 'ambient-tip-pill'
-    tip.setAttribute('role', 'status')
-    tip.textContent = '轻触夜色里的小云朵、长椅、猫影或亮窗，能听见风里藏着的心事'
-    tip.onclick = () => tip.remove()
-    this.el.appendChild(tip)
-    setTimeout(() => {
-      if (tip.parentNode) {
-        tip.classList.add('out')
-        setTimeout(() => tip.remove(), 420)
-      }
-    }, 6800)
+    // Kept as a clean hook for callers; visual hint lives unobtrusively in #hub (.hub-whisper-guide)
   }
 
   /**
@@ -3424,7 +3456,7 @@ export class UI {
       '<div class="cw-text">「' + esc(line.text) + '」</div>' +
       '<div class="cw-foot-acts">' +
         '<button type="button" class="cw-mini-btn" data-cwnext>他们心里还在想什么？</button>' +
-        '<button type="button" class="cw-mini-btn primary" data-cwposter>凝望这一幕 ▸</button>' +
+        '<button type="button" class="cw-mini-btn primary" data-cwposter>路人镜头下的那一刻 ▸</button>' +
       '</div>'
     const anchor = this._lastCoupleScreenPos || { x: (window.innerWidth || 390) * 0.36, y: (window.innerHeight || 844) * 0.64 }
     const vw = window.innerWidth || 390
@@ -3530,7 +3562,7 @@ export class UI {
           '<span style="width:42px;"></span>' +
         '</div>' +
         '<div class="cp-gallery-frame nv-frame">' +
-          '<img class="cp-gallery-img" src="' + artUrl + '" alt="' + esc(info.name) + ' · 冬夜校园淡彩速写" />' +
+          '<img class="cp-gallery-img" src="' + artUrl + '" alt="' + esc(info.name) + ' · 冬夜路人随拍" />' +
         '</div>' +
         '<p class="nv-quote" data-nvquote>「' + esc(line) + '」</p>' +
         (onNextLine
@@ -3657,7 +3689,7 @@ export class UI {
         '<div class="panel-top-nav cp-nav-minimal">' +
           backBtnHtml('close-cp', '返回', '回到校园夜色') +
           '<div class="cp-nav-right">' +
-            '<a class="cp-dl-ghost" data-cpdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp" title="珍藏高清原画">' + dlIconSvg + '<span>珍藏</span></a>' +
+            '<a class="cp-dl-ghost" data-cpdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp" title="留存这张冬夜相片">' + dlIconSvg + '<span>留存相片</span></a>' +
           '</div>' +
         '</div>' +
         '<div class="cp-gallery-frame' + (initIsVert ? ' is-vertical' : '') + '" data-cpframe>' +
@@ -3673,8 +3705,8 @@ export class UI {
         '<div class="cp-lb-bar cp-lb-bar-minimal">' +
           '<span class="cp-lb-poetic">' + esc(info.inscription || '寒风凄微，庚子年冬，临别依依') + '</span>' +
           '<div class="cp-lb-acts">' +
-            '<a class="cp-dl-ghost" data-cplbdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">' + dlIconSvg + '<span>珍藏原画</span></a>' +
-            '<button type="button" class="chip-sm" data-cplbclose>合上画卷</button>' +
+            '<a class="cp-dl-ghost" data-cplbdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">' + dlIconSvg + '<span>留存原片</span></a>' +
+            '<button type="button" class="chip-sm" data-cplbclose>收起相片</button>' +
           '</div>' +
         '</div>' +
       '</div>'
