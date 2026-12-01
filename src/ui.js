@@ -2749,6 +2749,10 @@ export class UI {
     ring.style.height = r + 'px'
     ct.textContent = text
     ct.style.top = -(Math.round(r / 2) + 12) + 'px'
+    const vw = window.innerWidth || 390
+    const halfLabel = Math.min(110, Math.max(66, (ct.offsetWidth || 156) * 0.5))
+    const clampedX = Math.max(halfLabel + 10, Math.min(vw - halfLabel - 10, x))
+    ct.style.left = Math.round(clampedX - x) + 'px'
     this._coachEl.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)'
     this._coachEl.classList.add('on')
   }
