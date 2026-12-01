@@ -3332,11 +3332,11 @@ export class Scene {
       // Rooftop orange cat: warm elevated 3/4 portrait framing cat, snow roof parapet & glasshouse
       offset = new THREE.Vector3(22 * zoomScale, 18 * zoomScale, 52 * zoomScale)
     } else if (catId === 'sooty') {
-      // Pond bridge black cat: cozy front-left angle framing cat, stone lantern & lotus pond
-      offset = new THREE.Vector3(-26 * zoomScale, 18 * zoomScale, 52 * zoomScale)
+      // Pond bridge black cat: south-east over open pond edge, 100% clear of the (365,122) tree trunk
+      offset = new THREE.Vector3(40 * zoomScale, 20 * zoomScale, 42 * zoomScale)
     } else {
-      // Mochi by front steps & bench: low warm sidewalk portrait framing Mochi & glowing portico
-      offset = new THREE.Vector3(-18 * zoomScale, 17 * zoomScale, 50 * zoomScale)
+      // Mochi by front steps & bench: cozy front-right sidewalk portrait framing Mochi, bench & streetlamp
+      offset = new THREE.Vector3(18 * zoomScale, 18 * zoomScale, 54 * zoomScale)
     }
     const to = wp.clone().add(offset)
     this._cutscene = {

@@ -1162,6 +1162,7 @@ export class Game {
         return next
       },
       onFocusCat: id => {
+        if (!pausedFromNight && this.ui && this.ui.hideAll) this.ui.hideAll()
         if (this.scene.setOrbitLocked) this.scene.setOrbitLocked(false)
         if (this.scene.focusCritter) this.scene.focusCritter(id)
         const snap = critters.getCatSnapshot(id)
