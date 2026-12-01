@@ -2596,17 +2596,18 @@ export class UI {
    */
   showCatModal({ cat, allCats = [], onSelectCat, onPet, onFeed, onFocusCat, onClose }) {
     this.hideEncounterDock()
+    this.hideCatFocusBar()
     const s = this._layer()
     s.classList.add('couple-poster-screen')
     document.body.classList.add('couple-poster-open')
     let current = cat
 
-    const closeModal = () => {
+    const closeModal = (skipOnClose = false) => {
       document.body.classList.remove('couple-poster-open')
       window.removeEventListener('keydown', onKeyDown)
       s.remove()
       this._cur = null
-      if (onClose) onClose()
+      if (!skipOnClose && onClose) onClose()
     }
     /** @param {KeyboardEvent} e */
     const onKeyDown = e => {
@@ -2681,10 +2682,10 @@ export class UI {
       }
       qs(s, '[data-act="focus-cat"]').onclick = () => {
         const targetId = current.id
+        closeModal(true)
         if (onFocusCat) onFocusCat(targetId)
-        closeModal()
       }
-      qs(s, '[data-act="close-cat"]').onclick = closeModal
+      qs(s, '[data-act="close-cat"]').onclick = () => closeModal(false)
     }
     renderBody()
   }
@@ -3409,14 +3410,22 @@ export class UI {
   }
 
   /** Lightweight floating return chip shown while camera is zoomed closely onto a campus cat. */
-  showCatFocusBar(catName, onReturn) {
+  showCatFocusBar(catName, onReturn, onReopenCard) {
     this.hideCatFocusBar()
     const bar = document.createElement('div')
     bar.id = 'cat-focus-bar'
     bar.className = 'cat-focus-bar'
     bar.innerHTML =
       '<span>🐾 正在近看 · <b>' + esc(catName || '校园小猫') + '</b></span>' +
+      (onReopenCard ? '<button type="button" class="chip-sm" data-act="cat-focus-card">抚摸 / 换只猫</button>' : '') +
       '<button type="button" class="chip-sm on" data-act="cat-focus-back">退回校园全景</button>'
+    const cardBtn = qs(bar, '[data-act="cat-focus-card"]')
+    if (cardBtn && onReopenCard) {
+      cardBtn.onclick = () => {
+        this.hideCatFocusBar()
+        onReopenCard()
+      }
+    }
     const btn = qs(bar, '[data-act="cat-focus-back"]')
     if (btn) {
       btn.onclick = () => {

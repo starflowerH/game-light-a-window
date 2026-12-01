@@ -637,13 +637,16 @@ export class Scene {
     this.controls.enableDamping = true
     this.controls.dampingFactor = 0.08
     this.controls.enablePan = false
-    this.controls.minDistance = 240
+    this.controls.minDistance = 38
     this.controls.maxDistance = 2200
     this.controls.minPolarAngle = Math.PI * 0.20
     this.controls.maxPolarAngle = Math.PI * 0.49
     this.controls.minAzimuthAngle = -Math.PI * 0.40
     this.controls.maxAzimuthAngle = Math.PI * 0.40
     this.controls.target.set(0, -24, 0)
+    this._focusFov = 0
+    this._focusCatId = null
+    this._focusLastCatPos = new THREE.Vector3()
 
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this._envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -2794,6 +2797,12 @@ export class Scene {
     /** @type {'front'|'stardew'|'street'|'rooftop'} */
     const preset = VIEW_PRESETS[viewId] ? viewId : 'stardew'
     this.cameraView = preset
+    this._focusFov = 0
+    this._focusCatId = null
+    if (this.controls) {
+      this.controls.minAzimuthAngle = -Math.PI * 0.40
+      this.controls.maxAzimuthAngle = Math.PI * 0.40
+    }
     this._syncZoomLimits()
     const v = VIEW_PRESETS[preset]
     const to = this._adjustedViewPos(v.pos)
@@ -2821,7 +2830,7 @@ export class Scene {
   _syncZoomLimits() {
     if (!this.controls || !this.camera) return
     const aspect = this.camera.aspect || 1
-    this.controls.minDistance = 75
+    this.controls.minDistance = 38
     // Allow portrait players to pinch much further out to see full campus surroundings
     this.controls.maxDistance = aspect < 1
       ? Math.round(Math.max(2500, 1520 / Math.max(0.36, aspect)))
@@ -2892,6 +2901,10 @@ export class Scene {
   /** Toggle slow living campus orbit for title screen. */
   setFlyover(enabled) {
     this._flyover = Boolean(enabled)
+    if (this._flyover) {
+      this._focusFov = 0
+      this._focusCatId = null
+    }
   }
 
   /**
@@ -3293,7 +3306,7 @@ export class Scene {
     return this.critters.raycast(this._raycaster)
   }
 
-  /** Smoothly glide camera right up to a campus cat's actual live 3D world position. */
+  /** Smoothly glide camera right up to a campus cat's actual live 3D world position and softly track it. */
   focusCritter(catId) {
     const wp = this.critters && typeof this.critters.getCatWorldPos === 'function'
       ? this.critters.getCatWorldPos(catId)
@@ -3304,32 +3317,35 @@ export class Scene {
     }
     this._gameplayCamera = false
     this._flyover = false
-    if (this.controls.minDistance > 75) this.controls.minDistance = 75
+    this._focusCatId = catId
+    this._focusFov = 34
+    this._focusLastCatPos.copy(wp)
+    this.controls.minDistance = 32
+    this.controls.minAzimuthAngle = -Math.PI * 0.85
+    this.controls.maxAzimuthAngle = Math.PI * 0.85
 
     const aspect = this.camera.aspect || 1
-    const zoomScale = aspect < 1.0 ? 1.24 : 1.0
-    const lookTo = new THREE.Vector3(wp.x, wp.y + 8, wp.z)
+    const zoomScale = aspect < 1.0 ? 1.22 : 1.0
+    const lookTo = new THREE.Vector3(wp.x, wp.y + 6.5, wp.z)
     let offset
     if (catId === 'marmalade') {
-      // Rooftop orange cat: warm slight elevated 3/4 view framing cat, snow parapet & rooftop moon
-      offset = new THREE.Vector3(34 * zoomScale, 34 * zoomScale, 108 * zoomScale)
+      // Rooftop orange cat: warm elevated 3/4 portrait framing cat, snow roof parapet & glasshouse
+      offset = new THREE.Vector3(22 * zoomScale, 18 * zoomScale, 52 * zoomScale)
     } else if (catId === 'sooty') {
-      // Pond bridge black cat: gentle side-front angle framing bridge, stone lantern & pond
-      offset = new THREE.Vector3(-48 * zoomScale, 32 * zoomScale, 102 * zoomScale)
+      // Pond bridge black cat: cozy front-left angle framing cat, stone lantern & lotus pond
+      offset = new THREE.Vector3(-26 * zoomScale, 18 * zoomScale, 52 * zoomScale)
     } else {
-      // Mochi by front steps & bench: cozy low sidewalk angle framing Mochi & glowing portico
-      offset = new THREE.Vector3(-22 * zoomScale, 28 * zoomScale, 96 * zoomScale)
+      // Mochi by front steps & bench: low warm sidewalk portrait framing Mochi & glowing portico
+      offset = new THREE.Vector3(-18 * zoomScale, 17 * zoomScale, 50 * zoomScale)
     }
     const to = wp.clone().add(offset)
-    this.camera.fov = 38
-    this.camera.updateProjectionMatrix()
     this._cutscene = {
       from: this.camera.position.clone(),
       to,
       lookFrom: this.controls.target.clone(),
       lookTo,
       t: 0,
-      dur: 1.05
+      dur: 0.95
     }
     if (this.vfx && this.vfx.emitBurst) {
       this.vfx.emitBurst(lookTo, 0xffe2a8, 16, 1)
@@ -3815,6 +3831,31 @@ export class Scene {
       s.vy += (k * (s.ty - s.y) - damp * s.vy) * dt
       s.x += s.vx * dt; s.y += s.vy * dt
 
+      if (this._focusCatId && this.critters && typeof this.critters.getCatWorldPos === 'function') {
+        const liveCat = this.critters.getCatWorldPos(this._focusCatId)
+        if (liveCat) {
+          const dx = liveCat.x - this._focusLastCatPos.x
+          const dy = liveCat.y - this._focusLastCatPos.y
+          const dz = liveCat.z - this._focusLastCatPos.z
+          this._focusLastCatPos.copy(liveCat)
+          if (this._cutscene) {
+            this._cutscene.to.x += dx
+            this._cutscene.to.y += dy
+            this._cutscene.to.z += dz
+            this._cutscene.lookTo.x += dx
+            this._cutscene.lookTo.y += dy
+            this._cutscene.lookTo.z += dz
+          } else if (!this._flyover && this.controls) {
+            this.camera.position.x += dx
+            this.camera.position.y += dy
+            this.camera.position.z += dz
+            this.controls.target.x += dx
+            this.controls.target.y += dy
+            this.controls.target.z += dz
+          }
+        }
+      }
+
       if (this._cutscene) {
         const c = this._cutscene
         c.t = Math.min(1, c.t + dt / c.dur)
@@ -3856,7 +3897,7 @@ export class Scene {
       }
 
       this._fovImpulse *= Math.pow(0.02, dt)
-      const baseFov = (VIEW_PRESETS[this.cameraView] || VIEW_PRESETS.stardew).fov
+      const baseFov = this._focusFov || (VIEW_PRESETS[this.cameraView] || VIEW_PRESETS.stardew).fov
       const targetFov = baseFov + this._fovImpulse
       if (Math.abs(this.camera.fov - targetFov) > 0.01) {
         this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 12)

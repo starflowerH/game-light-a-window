@@ -1102,12 +1102,16 @@ export class Game {
     const cat = critters.getCatSnapshot(catId) || critters.getAllCatsSnapshot()[0]
     if (!cat) return
 
-    const pausedFromNight = this.state === 'night' && this.night
+    const prevState = this.state
+    const pausedFromNight = prevState === 'night' && this.night
     const catPausedAt = pausedFromNight ? performance.now() : 0
     if (pausedFromNight) {
       this.state = 'paused'
       cancelAnimationFrame(this._raf)
       this.scene.setPaused(true)
+    } else {
+      this.stopScenicTour()
+      this._stopAmbientBubbles()
     }
 
     const awardNightBond = (id) => {
@@ -1121,7 +1125,7 @@ export class Game {
       return false
     }
 
-    const resumeIfNeeded = () => {
+    const restorePrevScreen = () => {
       if (pausedFromNight && this.state === 'paused' && this.night) {
         const delta = performance.now() - catPausedAt
         this.night.endsAt += delta
@@ -1132,6 +1136,10 @@ export class Game {
         this.state = 'night'
         this.scene.setPaused(false)
         this._startTicker()
+      } else if (prevState === 'title') {
+        this.showTitle()
+      } else if (prevState === 'hub') {
+        this.showHub()
       }
     }
 
@@ -1154,15 +1162,21 @@ export class Game {
         return next
       },
       onFocusCat: id => {
+        if (this.scene.setOrbitLocked) this.scene.setOrbitLocked(false)
         if (this.scene.focusCritter) this.scene.focusCritter(id)
         const snap = critters.getCatSnapshot(id)
         if (this.ui && this.ui.showCatFocusBar) {
-          this.ui.showCatFocusBar(snap ? snap.name : '校园小猫', () => {
-            if (this.scene) this.scene.setCameraView(this.viewId, false, 0.85)
-          })
+          this.ui.showCatFocusBar(
+            snap ? snap.name : '校园小猫',
+            () => {
+              if (this.scene) this.scene.setCameraView(this.viewId, false, 0.85)
+              restorePrevScreen()
+            },
+            () => this.openCatModal(id)
+          )
         }
       },
-      onClose: resumeIfNeeded
+      onClose: restorePrevScreen
     })
   }
 
