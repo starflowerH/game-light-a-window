@@ -3441,6 +3441,13 @@ export class UI {
     for (const tb of qsa(s, '[data-cpver]')) {
       tb.onclick = () => applyPoster(Number(tb.getAttribute('data-cpver')) || 0)
     }
+    // Pre-warm the alternate orientation poster in background for instant switching
+    for (const p of posters) {
+      if (p.url !== initPoster.url) {
+        const preload = new Image()
+        preload.src = p.url
+      }
+    }
 
     const openLb = () => { if (lbEl) lbEl.hidden = false }
     const closeLb = () => { if (lbEl) lbEl.hidden = true }

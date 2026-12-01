@@ -118,14 +118,14 @@ export const COUPLE_BENCH_INFO = {
       orientation: 'wide',
       label: '横版宽画',
       caption: 'Jasper & Cynthia · 横版冬夜淡彩纪念画',
-      url: './art/jasper_cynthia_poster_main.webp'
+      url: './art/jasper_cynthia_poster_main.webp?v=2'
     },
     {
       id: 'vertical',
       orientation: 'vertical',
       label: '竖版扩图',
       caption: 'Jasper & Cynthia · 竖版月夜扩图（适配手机屏）',
-      url: './art/jasper_cynthia_poster_vertical.webp'
+      url: './art/jasper_cynthia_poster_vertical.webp?v=2'
     }
   ],
   lines: [
