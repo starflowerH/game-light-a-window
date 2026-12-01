@@ -263,20 +263,26 @@ export function createStardewTextureKit() {
     return [r, g, b, 0.68 * (1 - mortar) + 0.25 * mortar + cornice * 0.16]
   }, 3.0, 1.35)
 
-  // 9. Hand-painted multi-pane warm glowing background dorm window (cozy lamp gradient + linen curtains + mullions)
+  // 9. Refined weathered dusty-warm stone & plaster facade for flanking neighbor campus buildings (no harsh yellow grid!)
   const neighborWarm = buildGouachePbr((x, y, brush, micro) => {
-    const u = x / S
-    const v = y / S
-    const dx = (u - 0.5) * 1.3
-    const dy = (v - 0.46) * 1.3
-    const glow = Math.exp(-(dx * dx + dy * dy) * 2.1)
-    const curtain = (u < 0.18 || u > 0.82) ? 0.52 : 0.0
-    const mullion = (Math.abs(u - 0.5) < 0.032 || Math.abs(v - 0.5) < 0.032 || u < 0.05 || u > 0.95 || v < 0.05 || v > 0.95) ? 1.0 : 0.0
-    const r = (212 + glow * 42 + brush * 8) * (1 - curtain * 0.45) * (1 - mullion) + 64 * mullion
-    const g = (158 + glow * 54 + brush * 7) * (1 - curtain * 0.52) * (1 - mullion) + 52 * mullion
-    const b = (92 + glow * 44 + micro * 5) * (1 - curtain * 0.55) * (1 - mullion) + 48 * mullion
-    return [r, g, b, 0.5 + mullion * 0.35]
-  }, 1.0, 0.55)
+    const warp = smoothNoise(x * 0.025, y * 0.025, 191) * 1.4
+    const wy = y + warp * 0.4
+    const row = Math.floor(wy / 26)
+    const ox = (row % 2) * 26
+    const bx = (x + ox) % 52
+    const by = wy % 26
+    const mortar = (bx < 2.2 || by < 2.0) ? 0.62 : 0.0
+    const cornice = (y % 128) < 9 ? 1.0 : (y % 128) < 14 ? 0.35 : 0.0
+    const patina = (smoothNoise(x * 0.028, y * 0.014, 199) - 0.5) * 18
+    const tone = (hash2(Math.floor((x + ox) / 52), row, 193) - 0.5) * 20 + brush * 14 + micro * 8 + patina
+    const baseR = 138 + tone
+    const baseG = 128 + tone * 0.94
+    const baseB = 136 + tone * 0.92
+    const r = baseR * (1 - mortar) + 92 * mortar + cornice * 22
+    const g = baseG * (1 - mortar) + 86 * mortar + cornice * 20
+    const b = baseB * (1 - mortar) + 96 * mortar + cornice * 18
+    return [r, g, b, 0.68 * (1 - mortar) + 0.24 * mortar + cornice * 0.16]
+  }, 3.0, 1.32)
 
   // 10. Moonlit dark multi-pane glass with soft diagonal sheen & sash mullions for background halls
   const darkGlass = buildGouachePbr((x, y, brush, micro) => {

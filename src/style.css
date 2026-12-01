@@ -1223,7 +1223,7 @@ b.urgent { color: #ff9a7a; }
   .hub-top-actions { gap: 5px; }
   .hub-top-actions .chip-btn { padding: 5px 9px; font-size: 11px; }
   .hub-top-actions [data-bgmbadge],
-  .hub-top-actions [data-act="photo"] { display: none; }
+  .hub-top-actions [data-act="postcard"] { display: none; }
   .hub-more-menu { max-width: calc(100vw - 20px); overflow-y: auto; }
   .hub-orbit-hint { font-size: 10px; padding: 2px 10px; }
   .title-topbar { padding: max(10px, env(safe-area-inset-top)) 12px 0; gap: 6px; }

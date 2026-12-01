@@ -193,6 +193,7 @@ export class UI {
 
   _layer() {
     document.body.classList.remove('couple-poster-open')
+    for (const n of qsa(this.el, '.screen')) n.remove()
     this.hideCoach()
     this.hideHintBubble()
     this.hideMusicCoach()

@@ -726,8 +726,8 @@ export class Scene {
     this.setSeason(this.season)
     this.setWeatherFx(this.weather)
     this.setMoonlight(this.moonlightLevel)
-    this.setCameraView(this.cameraView, true)
     this._resize()
+    this.setCameraView(this.cameraView, true)
     this._onResize = () => {
       clearTimeout(this._resizeTimer)
       this._resizeTimer = setTimeout(() => this._resize(), 150)
@@ -867,19 +867,14 @@ export class Scene {
           matName.startsWith('Mat_Wall_') ||
           matName.startsWith('Mat_Roof_') ||
           matName === 'Mat_Neighbor_Sil' ||
+          matName === 'Mat_Neighbor_Warm' ||
           matName === 'Mat_Stone_Trim' ||
           matName === 'Mat_Trim_Cream'
         ) {
           this._injectArchAoShader(mat, isGrounds)
         }
 
-        if (matName === 'Mat_Neighbor_Warm' && mat.isMeshStandardMaterial) {
-          mat.emissive = new THREE.Color(0xffc068)
-          mat.emissiveMap = texSet ? texSet.map : null
-          mat.emissiveIntensity = 0.88
-          mat.roughness = 0.45
-          mat.needsUpdate = true
-        } else if (matName === 'Mat_Glass_Dark' && mat.isMeshStandardMaterial) {
+        if (matName === 'Mat_Glass_Dark' && mat.isMeshStandardMaterial) {
           mat.roughness = 0.28
           mat.metalness = 0.18
           mat.needsUpdate = true
@@ -2836,8 +2831,8 @@ export class Scene {
     const aspect = this.camera.aspect || 1
     const v = new THREE.Vector3(...look)
     if (aspect < 0.85 && (this.cameraView === 'front' || this.cameraView === 'stardew')) {
-      // Balance vertical framing on portrait phones so dorm + courtyard bench + flanking trees + moon sit harmoniously
-      v.y = this.dormId === 'grad' ? -28 : -34
+      // Frame dorm + courtyard bench + flanking trees + moon gracefully on portrait phones
+      v.y = this.dormId === 'grad' ? -42 : -46
     }
     return v
   }
@@ -2847,7 +2842,7 @@ export class Scene {
     const v = new THREE.Vector3(...pos)
     // Pull further back gracefully on narrow portrait viewports so flanking trees, bench couple & sky breathe
     if (aspect < 1.0) {
-      const portraitZoom = Math.min(2.08, Math.max(1.16, 0.90 / Math.max(0.42, aspect)))
+      const portraitZoom = Math.min(2.38, Math.max(1.22, 1.05 / Math.max(0.42, aspect)))
       v.multiplyScalar(portraitZoom)
     }
     if (this.dormId === 'grad') v.multiplyScalar(1.09)

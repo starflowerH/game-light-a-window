@@ -131,19 +131,19 @@ function createSingleLeafTexture() {
 }
 
 /**
- * Build a soft, organic sculpted canopy billow mesh (like hand-painted Ghibli / anime poster cloud-foliage).
- * Gently undulating organic lobes with smooth vertex normals — ZERO jagged edges and ZERO faceted poly look!
+ * Build a silky-smooth organic sculpted canopy billow mesh (poster-style watercolor cloud foliage).
+ * Uses an indexed SphereGeometry so computeVertexNormals() produces seamless smooth shading — ZERO flat poly facets!
  */
 function createPainterlyBillowGeometry() {
-  const geo = new THREE.IcosahedronGeometry(1.0, 3)
+  const geo = new THREE.SphereGeometry(1.0, 22, 16)
   const pos = geo.attributes.position
   const v = new THREE.Vector3()
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i)
     const nx = v.x, ny = v.y, nz = v.z
-    // Soft multi-lobe organic puff deformation (slightly fuller & gently flattened underneath like storybook tree crowns)
-    const lobe1 = Math.sin(nx * 2.8 + ny * 1.9) * Math.cos(nz * 2.6 - ny * 1.4) * 0.13
-    const lobe2 = Math.sin(nx * 5.2 - nz * 4.4) * Math.cos(ny * 4.8) * 0.055
+    // Smooth periodic lobe undulation (seamless across sphere meridian because it depends only on 3D unit direction!)
+    const lobe1 = Math.sin(nx * 2.6 + ny * 1.8) * Math.cos(nz * 2.5 - ny * 1.3) * 0.14
+    const lobe2 = Math.sin(nx * 4.8 - nz * 4.2) * Math.cos(ny * 4.4) * 0.05
     const r = 1.0 + lobe1 + lobe2
     const yScale = ny < 0 ? 0.72 : 0.88
     pos.setXYZ(i, nx * r, ny * r * yScale, nz * r)
