@@ -3768,14 +3768,16 @@ export class Scene {
           this.controls.update()
         }
       } else if (this._flyover) {
+        const aspect = this.camera.aspect || 1
+        const pZoom = aspect < 1.0 ? Math.min(2.25, Math.max(1.22, 1.02 / Math.max(0.42, aspect))) : 1.12
         const radius = 840
         const angle = t * 0.14
         this.camera.position.set(
-          Math.sin(angle) * 420,
-          170 + Math.sin(t * 0.35) * 40,
-          Math.cos(angle) * radius * 0.25 + 690
+          Math.sin(angle) * 420 * pZoom,
+          (185 + Math.sin(t * 0.35) * 38) * Math.min(1.45, pZoom),
+          (Math.cos(angle) * radius * 0.25 + 760) * pZoom
         )
-        this.controls.target.set(0, -24, 0)
+        this.controls.target.set(0, aspect < 1.0 ? -42 : -28, 0)
         this.camera.lookAt(this.controls.target)
       } else if (this.controls) {
         this.controls.update()

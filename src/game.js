@@ -636,6 +636,8 @@ export class Game {
     this.scene.setFlyover(false)
     this.orbitLocked = false
     this.scene.setOrbitLocked(false)
+    this.scene.setCameraView(this.viewId, !this._hubCameraSettled, 0.85)
+    this._hubCameraSettled = true
     this.scene.setPaused(false)
     this.scene.resetWindows()
     this.scene.applyHeatmap(this.community.heat || [])

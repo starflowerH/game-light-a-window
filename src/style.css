@@ -4283,8 +4283,8 @@ body.couple-poster-open #icp-footer {
 }
 
 .npc-vignette-panel {
-  width: min(92vw, 640px);
-  max-height: 88vh;
+  width: min(94vw, 760px);
+  max-height: 90vh;
   padding: 14px 18px 18px;
   border-radius: 20px;
   background: linear-gradient(172deg, rgba(18, 22, 38, 0.94), rgba(11, 14, 26, 0.97));
@@ -4302,7 +4302,7 @@ body.couple-poster-open #icp-footer {
   color: #e6ecf8;
 }
 .nv-frame .cp-gallery-img {
-  max-height: 52vh;
+  max-height: 60vh;
   cursor: default;
 }
 .nv-quote {
@@ -4326,8 +4326,9 @@ body.couple-poster-open #icp-footer {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 210px;
+  max-height: 248px;
   object-fit: cover;
+  object-position: center 58%;
   border-radius: 8px;
 }
 

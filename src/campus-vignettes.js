@@ -10,6 +10,20 @@
 
 const VIGNETTE_CACHE = new Map()
 
+/**
+ * Bespoke AI-illustrated dusty slate-indigo watercolor light-wash keepsakes (轻上色淡彩手绘)
+ * painted to match Jasper & Cynthia's bench poster palette 1-to-1.
+ */
+const STATIC_VIGNETTE_URLS = Object.freeze({
+  mochi: './art/vignette_cat_mochi.webp?v=1',
+  marmalade: './art/vignette_cat_marmalade.webp?v=1',
+  sooty: './art/vignette_cat_sooty.webp?v=1',
+  lab_researcher: './art/vignette_npc_lab.webp?v=1',
+  grad_jobhunter: './art/vignette_npc_job.webp?v=1',
+  yanzi_walker: './art/vignette_npc_yanzi.webp?v=1',
+  sketch_senior: './art/vignette_npc_sketch.webp?v=1'
+})
+
 function mulberry32(seed) {
   let a = seed >>> 0
   return () => {
@@ -581,6 +595,7 @@ function paintAnimeCat(g, x, footY, kind, scale = 1.0) {
  * @returns {string}
  */
 export function getCampusVignetteDataUrl(id) {
+  if (STATIC_VIGNETTE_URLS[id]) return STATIC_VIGNETTE_URLS[id]
   if (VIGNETTE_CACHE.has(id)) return VIGNETTE_CACHE.get(id)
   if (typeof document === 'undefined') return ''
 

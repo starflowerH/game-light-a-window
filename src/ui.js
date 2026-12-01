@@ -2544,7 +2544,23 @@ export class UI {
   showCatModal({ cat, allCats = [], onSelectCat, onPet, onFeed, onFocusCat, onClose }) {
     this.hideEncounterDock()
     const s = this._layer()
+    s.classList.add('couple-poster-screen')
+    document.body.classList.add('couple-poster-open')
     let current = cat
+
+    const closeModal = () => {
+      document.body.classList.remove('couple-poster-open')
+      window.removeEventListener('keydown', onKeyDown)
+      s.remove()
+      this._cur = null
+      if (onClose) onClose()
+    }
+    /** @param {KeyboardEvent} e */
+    const onKeyDown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeModal() }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    s.addEventListener('click', e => { if (e.target === s) closeModal() })
 
     const renderBody = () => {
       const chips = allCats.map(item =>
@@ -2612,16 +2628,10 @@ export class UI {
       }
       qs(s, '[data-act="focus-cat"]').onclick = () => {
         const targetId = current.id
-        s.remove()
-        this._cur = null
         if (onFocusCat) onFocusCat(targetId)
-        if (onClose) onClose()
+        closeModal()
       }
-      qs(s, '[data-act="close-cat"]').onclick = () => {
-        s.remove()
-        this._cur = null
-        if (onClose) onClose()
-      }
+      qs(s, '[data-act="close-cat"]').onclick = closeModal
     }
     renderBody()
   }
