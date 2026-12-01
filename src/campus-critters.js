@@ -113,8 +113,20 @@ export const COUPLE_BENCH_INFO = {
     '石阶前落着细雪，谁也没有先开口道别，只是并肩坐在门口暖黄的路灯长椅上。' +
     '寒风把围巾吹得微凉，可她靠在他肩头的那一瞬间，整座安静下来的校园都变得好暖。',
   posters: [
-    { id: 'main', label: '淡彩剧场版', url: './art/jasper_cynthia_poster_main.webp' },
-    { id: 'alt', label: '月色全景版', url: './art/jasper_cynthia_poster_alt.webp' }
+    {
+      id: 'wide',
+      orientation: 'wide',
+      label: '横版宽画',
+      caption: 'Jasper & Cynthia · 横版冬夜淡彩纪念画',
+      url: './art/jasper_cynthia_poster_main.webp'
+    },
+    {
+      id: 'vertical',
+      orientation: 'vertical',
+      label: '竖版扩图',
+      caption: 'Jasper & Cynthia · 竖版月夜扩图（适配手机屏）',
+      url: './art/jasper_cynthia_poster_vertical.webp'
+    }
   ],
   lines: [
     { speaker: '长椅微风', mood: 'shared', text: '真希望能一直这样，永远永远……' },

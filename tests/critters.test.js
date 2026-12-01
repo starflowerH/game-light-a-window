@@ -19,6 +19,7 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     expect(CAMPUS_PEDESTRIANS).toHaveLength(4)
     expect(COUPLE_BENCH_INFO.inscription).toBe('寒风凄微，庚子年冬，临别依依')
     expect(COUPLE_BENCH_INFO.lines).toHaveLength(5)
+    expect(COUPLE_BENCH_INFO.posters.map(p => p.orientation)).toEqual(['wide', 'vertical'])
     expect(CAMPUS_TREE_SPECS).toHaveLength(14)
     expect(DORM_FLANK_TREE_SPECS.grad).toHaveLength(2)
     expect(DORM_FLANK_TREE_SPECS.highschool).toHaveLength(1)

@@ -3350,8 +3350,12 @@ export class UI {
     if (!info) return
     const posters = Array.isArray(info.posters) && info.posters.length
       ? info.posters
-      : [{ id: 'main', label: '淡彩剧场版', url: './art/jasper_cynthia_poster_main.webp' }]
-    let activeIdx = 0
+      : [{ id: 'wide', orientation: 'wide', label: '横版宽画', caption: 'Jasper & Cynthia · 冬夜淡彩手绘纪念画', url: './art/jasper_cynthia_poster_main.webp' }]
+    const isPortraitViewport = window.innerWidth <= 820 || window.innerHeight > window.innerWidth * 1.08
+    const preferredOrient = isPortraitViewport ? 'vertical' : 'wide'
+    let activeIdx = Math.max(0, posters.findIndex(p => p.orientation === preferredOrient))
+    const initPoster = posters[activeIdx] || posters[0]
+    const initIsVert = initPoster.orientation === 'vertical'
 
     const s = this._layer()
     s.classList.add('couple-poster-screen')
@@ -3361,17 +3365,18 @@ export class UI {
           backBtnHtml('close-cp', '返回', '返回校园') +
           '<span class="cp-nav-kicker">CAMPUS KEEPSAKE · 宿舍楼下的彩蛋</span>' +
           '<div class="cp-ver-tabs">' +
-            posters.map((p, i) => '<button type="button" class="chip-sm' + (i === 0 ? ' on' : '') + '" data-cpver="' + i + '">' + esc(p.label) + '</button>').join('') +
+            posters.map((p, i) => '<button type="button" class="chip-sm' + (i === activeIdx ? ' on' : '') + '" data-cpver="' + i + '">' + esc(p.label) + '</button>').join('') +
           '</div>' +
         '</div>' +
         '<div class="cp-grid">' +
           '<div class="cp-art-stage">' +
-            '<div class="cp-frame">' +
-              '<img class="cp-img" data-cpimg src="' + esc(posters[0].url) + '" alt="Jasper 与 Cynthia 在宿舍楼前冬夜长椅相依的淡彩油画海报" />' +
+            '<div class="cp-frame' + (initIsVert ? ' is-vertical' : '') + '" data-cpframe>' +
+              '<img class="cp-img" data-cpimg src="' + esc(initPoster.url) + '" alt="Jasper 与 Cynthia 在宿舍楼前冬夜长椅相依的淡彩手绘纪念画" title="点击全屏赏画" />' +
+              '<button type="button" class="cp-zoom-hint" data-cpzoom aria-label="全屏查看大图">🔍 全屏赏画</button>' +
             '</div>' +
             '<div class="cp-art-foot">' +
-              '<span>Jasper &amp; Cynthia · 冬夜淡彩手绘纪念画</span>' +
-              '<a class="cp-dl-link" data-cpdl href="' + esc(posters[0].url) + '" download="jasper-cynthia-winter-campus.webp">💾 保存高清纪念画</a>' +
+              '<span data-cpcap>' + esc(initPoster.caption || 'Jasper & Cynthia · 冬夜淡彩手绘纪念画') + '</span>' +
+              '<a class="cp-dl-link" data-cpdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">💾 保存高清纪念画</a>' +
             '</div>' +
           '</div>' +
           '<aside class="cp-story-card">' +
@@ -3392,21 +3397,62 @@ export class UI {
             '</div>' +
           '</aside>' +
         '</div>' +
+      '</div>' +
+      '<div class="cp-lightbox" data-cplb hidden>' +
+        '<img class="cp-lb-img" data-cplbimg src="' + esc(initPoster.url) + '" alt="全屏冬夜纪念画" />' +
+        '<div class="cp-lb-bar">' +
+          '<span data-cplbcap>' + esc(initPoster.caption || '') + '</span>' +
+          '<div class="cp-lb-acts">' +
+            '<a class="cp-dl-link" data-cplbdl href="' + esc(initPoster.url) + '" download="jasper-cynthia-' + esc(initPoster.id) + '.webp">💾 保存原图</a>' +
+            '<button type="button" class="chip-sm" data-cplbclose>关闭全屏</button>' +
+          '</div>' +
+        '</div>' +
       '</div>'
 
+    const frameEl = qs(s, '[data-cpframe]')
     const imgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-cpimg]'))
+    const capEl = qs(s, '[data-cpcap]')
     const dlEl = /** @type {HTMLAnchorElement|null} */ (qs(s, '[data-cpdl]'))
-    for (const tb of qsa(s, '[data-cpver]')) {
-      tb.onclick = () => {
-        activeIdx = Number(tb.getAttribute('data-cpver')) || 0
-        const cur = posters[activeIdx] || posters[0]
-        if (imgEl) imgEl.src = cur.url
-        if (dlEl) {
-          dlEl.href = cur.url
-          dlEl.download = `jasper-cynthia-${cur.id}.webp`
-        }
-        for (const o of qsa(s, '[data-cpver]')) o.classList.toggle('on', Number(o.getAttribute('data-cpver')) === activeIdx)
+    const lbEl = qs(s, '[data-cplb]')
+    const lbImgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-cplbimg]'))
+    const lbCapEl = qs(s, '[data-cplbcap]')
+    const lbDlEl = /** @type {HTMLAnchorElement|null} */ (qs(s, '[data-cplbdl]'))
+
+    const applyPoster = idx => {
+      activeIdx = idx
+      const cur = posters[activeIdx] || posters[0]
+      const isVert = cur.orientation === 'vertical'
+      if (frameEl) frameEl.classList.toggle('is-vertical', isVert)
+      if (imgEl) imgEl.src = cur.url
+      if (capEl) capEl.textContent = cur.caption || 'Jasper & Cynthia · 冬夜淡彩手绘纪念画'
+      if (dlEl) {
+        dlEl.href = cur.url
+        dlEl.download = `jasper-cynthia-${cur.id}.webp`
       }
+      if (lbImgEl) lbImgEl.src = cur.url
+      if (lbCapEl) lbCapEl.textContent = cur.caption || ''
+      if (lbDlEl) {
+        lbDlEl.href = cur.url
+        lbDlEl.download = `jasper-cynthia-${cur.id}.webp`
+      }
+      for (const o of qsa(s, '[data-cpver]')) o.classList.toggle('on', Number(o.getAttribute('data-cpver')) === activeIdx)
+    }
+
+    for (const tb of qsa(s, '[data-cpver]')) {
+      tb.onclick = () => applyPoster(Number(tb.getAttribute('data-cpver')) || 0)
+    }
+
+    const openLb = () => { if (lbEl) lbEl.hidden = false }
+    const closeLb = () => { if (lbEl) lbEl.hidden = true }
+    if (imgEl) imgEl.onclick = openLb
+    const zoomBtn = qs(s, '[data-cpzoom]')
+    if (zoomBtn) zoomBtn.onclick = openLb
+    const lbCloseBtn = qs(s, '[data-cplbclose]')
+    if (lbCloseBtn) lbCloseBtn.onclick = closeLb
+    if (lbEl) {
+      lbEl.addEventListener('click', e => {
+        if (e.target === lbEl || e.target === lbImgEl) closeLb()
+      })
     }
 
     const close = () => {
@@ -3417,7 +3463,8 @@ export class UI {
     const onKeyDown = e => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        close()
+        if (lbEl && !lbEl.hidden) closeLb()
+        else close()
       }
     }
     window.addEventListener('keydown', onKeyDown)
