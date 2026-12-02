@@ -22,6 +22,7 @@ import {
   moodToken,
   roomIdForIndex
 } from '../shared/constants.js'
+import { getMainStoryArtForRoom } from './campus-vignettes.js'
 
 /** @typedef {{ id: 'A'|'B', label: string, outcome: string }} Choice */
 /** @typedef {{ text: string, choices: Choice[] }} StoryNode */
@@ -925,7 +926,7 @@ export function endingGallery() {
  * number of choices made in that room.
  *
  * @param {Record<string, number>} bonds roomId -> level
- * @param {Array<{ roomId: number }>} choices the choices made this run
+ * @param {Array<{ roomId?: number }>} choices the choices made this run
  * @returns {number}
  */
 export function deepestBondRoom(bonds, choices) {
@@ -1046,12 +1047,16 @@ export const LIFE_ENDINGS = Object.freeze([
     story:
       '三月初的清晨，积雪从研思楼屋檐化成细亮的水滴。304 室的苏知夏没有熬夜死盯屏幕，而是在睡饱七个半小时后，迎着晨光点开了拟录取名单——名字稳稳停在第一页。整层走廊先是安静了两秒，紧接着爆发出拖鞋奔跑与拥抱的欢呼；203 的姜晚棠笑着画下她捧着热豆浆红了眼眶的样子，天台上的橘座在柔风里晃着尾巴，看着几盏暖灯顺着钟楼缓缓飘向天亮。',
     sublimationTitle: '献给在时代浪潮里认真赶路的你',
+    sublimationArtUrl: './art/ending_admitted_sunrise.webp?v=1',
+    sublimationArtAlt: '初春清晨阳光洒满宿舍书桌，熄灭的台灯与合上的笔记本 · 淡彩手绘',
+    sublimationCaption: '三月晨光漫进书桌 · 曾陪你度过寒冬的台灯也安稳合眼',
     sublimationParagraphs: [
       '在这个人人都在被进度条追赶、连发呆都像在掉队的年代，我们总习惯把「上岸」当成一切辛苦的终点。',
       '可真正熬过那个冬天才明白——世上从来没有一劳永逸的岸。真正的圆满，不是你比多少人更能透支自己，而是在无数个几乎崩溃的深夜里，你依然替自己留了一盏按时熄灭的灯，没有在风浪里弄丢睡眠、胃口与爱人的力气。',
       '榜上有名的那一刻固然耀眼，但更值得落泪的，是那个在寒冬里没有放弃、也没有伤害自己的你。春山在望，这一次，你可以慢慢走了。'
     ],
-    useBushbySublimation: false
+    useBushbySublimation: false,
+    unlockHint: '在 304 / 406 窗前稳住作息与笃定抉择，陪他们走完寒冬'
   },
   {
     id: 'unadmitted_peace',
@@ -1063,9 +1068,13 @@ export const LIFE_ENDINGS = Object.freeze([
     artAlt: '晨光慢车驶向海边旷野 · 淡彩手绘',
     story:
       '二月下旬查分那天，楼下还飘着最后一场细雪，总分停在复试线前两分。没有崩溃，也没有自我苛责——她在宿舍门口的木长椅上安静坐了十分钟，去食堂吃了一碗加蛋的热汤面，回屋把摞了半米高的复习书整整齐齐捆好送给学妹。三月里，她背起速写本与轻便行囊，坐上一列开往海边小城的绿皮慢车，去了一家绘制乡野植物图谱的小工作室。两年来第一个不用设凌晨闹钟的清晨，海风吹起车厢纱帘，她在微亮的晨光里睡到自然醒，才发现原来人生的轨道从来不止眼前那一条。',
-    sublimationTitle: '',
+    sublimationTitle: '终章余韵 · 写给远行的人',
+    sublimationArtUrl: KARL_BUSHBY_SUBLIMATION.artUrl,
+    sublimationArtAlt: KARL_BUSHBY_SUBLIMATION.artAlt,
+    sublimationCaption: KARL_BUSHBY_SUBLIMATION.caption,
     sublimationParagraphs: [],
-    useBushbySublimation: true
+    useBushbySublimation: true,
+    unlockHint: '在岔路口多选松一口气、不硬撑的温柔抉择'
   },
   {
     id: 'beyond_exam',
@@ -1077,28 +1086,207 @@ export const LIFE_ENDINGS = Object.freeze([
     artAlt: '提灯独行雪夜校园的旅人与小猫 · 淡彩手绘',
     story:
       '那个冬天，整栋楼似乎都在倒计时同一场考试，但他们从一开始就没有点开过报名页面。当所有人挤在自习室里追逐同一个标准答案时，有人在 205 的夜风里修好了十台旧收音机，录下整座校园细碎的雨声与笑声；有人提着一盏小灯穿过落雪的银杏道，沿着河堤记录冬候鸟的足迹，并在春暖前与三两好友在老街巷口开起了一间亮着暖黄小灯的旧书与手作铺。没有准考证，也没有上岸与落榜——可当推门迎进第一阵晚风、手心握着自己亲手点亮的灯火时，他们比谁都笃定：这一生，本就该由自己走过。',
-    sublimationTitle: '',
+    sublimationTitle: '终章余韵 · 写给远行的人',
+    sublimationArtUrl: KARL_BUSHBY_SUBLIMATION.artUrl,
+    sublimationArtAlt: KARL_BUSHBY_SUBLIMATION.artAlt,
+    sublimationCaption: KARL_BUSHBY_SUBLIMATION.caption,
     sublimationParagraphs: [],
-    useBushbySublimation: true
+    useBushbySublimation: true,
+    unlockHint: '多驻足在 203 / 205 / 301 考试之外的人间烟火里'
   }
 ])
 
 /**
- * Resolve which of the 3 life-path endings matches the player's three-night story run.
- * @param {{ endingId?: string, bondRoomId?: number, totalWarmth?: number, stampsEarned?: number }} [run]
+ * Resolve which of the 3 life-path endings matches the player's actual choices, bonds & warmth.
+ * @param {{
+ *   endingId?: string,
+ *   bondRoomId?: number,
+ *   totalWarmth?: number,
+ *   stampsEarned?: number,
+ *   choices?: Array<{ roomId?: number, choiceId?: string, label?: string }>,
+ *   residentBonds?: Record<string, number>
+ * }} [run]
  */
 export function resolveLifeEnding(run = {}) {
+  const choices = Array.isArray(run.choices) ? run.choices : []
   const eid = run.endingId || ''
-  const bond = Number(run.bondRoomId) || 0
+  const bond = Number(run.bondRoomId) || deepestBondRoom(run.residentBonds || {}, choices) || 102
   const warmth = Number(run.totalWarmth) || 0
   const stamps = Number(run.stampsEarned) || 0
-  if (eid === 'ENDING_C_STARGAZER' || eid === 'ENDING_D_HARMONY' || bond === 406 || bond === 205) {
-    return LIFE_ENDINGS[2] // beyond_exam
+
+  let examChoices = 0
+  let lifeChoices = 0
+  let aCount = 0
+  let bCount = 0
+  for (const ch of choices) {
+    const rid = Number(ch && ch.roomId)
+    if (rid === 304 || rid === 406) examChoices += 1
+    else if (rid === 102 || rid === 203 || rid === 205 || rid === 301) lifeChoices += 1
+    if (ch && ch.choiceId === 'A') aCount += 1
+    else if (ch && ch.choiceId === 'B') bCount += 1
   }
-  if (eid === 'ENDING_E_DAWN' || eid === 'ENDING_A_WARMTH' || stamps >= 5 || warmth >= 300) {
+
+  // 1. Beyond exam: player gravitated toward non-exam campus life rooms (203/205/301/102)
+  //    or unlocked stargazer/harmony Resonance paths
+  if (choices.length > 0) {
+    if (
+      (lifeChoices >= 2 && lifeChoices > examChoices) ||
+      (examChoices === 0 && (bond === 203 || bond === 205 || bond === 301)) ||
+      (eid === 'ENDING_C_STARGAZER' && examChoices === 0) ||
+      eid === 'ENDING_D_HARMONY'
+    ) {
+      return LIFE_ENDINGS[2] // beyond_exam
+    }
+  } else if (eid === 'ENDING_C_STARGAZER' || eid === 'ENDING_D_HARMONY' || bond === 406 || bond === 205) {
+    return LIFE_ENDINGS[2] // beyond_exam (summary-only backward compatibility)
+  }
+
+  // 2. Unadmitted peace: player consistently chose gentler "release / rest" (B) over pushing forward
+  if (choices.length >= 2 && bCount > aCount) {
+    return LIFE_ENDINGS[1] // unadmitted_peace
+  }
+
+  // 3. Admitted spring: steady companionship with 304/406 or earnest care (A-leaning / high warmth/stamps)
+  if (
+    (examChoices >= 1 && aCount >= bCount && (stamps >= 3 || warmth >= 200)) ||
+    eid === 'ENDING_E_DAWN' ||
+    (eid === 'ENDING_A_WARMTH' && bCount <= aCount) ||
+    (choices.length === 0 && (stamps >= 5 || warmth >= 300))
+  ) {
     return LIFE_ENDINGS[0] // admitted
   }
+
   return LIFE_ENDINGS[1] // unadmitted_peace
+}
+
+/**
+ * Build a personalized 4-page illustrated storybook for the player's earned life ending.
+ * @param {any} [run]
+ * @param {{ fromRoom?: string, salutation?: string, body?: string, sign?: string } | null} [letter]
+ */
+export function buildEndingStorybook(run = {}, letter = null) {
+  const choices = Array.isArray(run.choices) ? run.choices : []
+  const bondRoomId = Number(run.bondRoomId) || deepestBondRoom(run.residentBonds || {}, choices) || 102
+  const res = RESIDENT_BY_ROOM[bondRoomId] || RESIDENTS[0]
+  const ending = resolveLifeEnding({ ...run, bondRoomId })
+
+  let examChoices = 0
+  let lifeChoices = 0
+  let aCount = 0
+  let bCount = 0
+  for (const ch of choices) {
+    const rid = Number(ch && ch.roomId)
+    if (rid === 304 || rid === 406) examChoices += 1
+    else if (rid === 102 || rid === 203 || rid === 205 || rid === 301) lifeChoices += 1
+    if (ch && ch.choiceId === 'A') aCount += 1
+    else if (ch && ch.choiceId === 'B') bCount += 1
+  }
+
+  const lastChoiceForBond = [...choices].reverse().find(c => Number(c && c.roomId) === bondRoomId && c.label)
+  const sampleChoice = lastChoiceForBond || choices[choices.length - 1] || null
+  const litTotal = Number(run.litTotal) || 0
+
+  let reason = ''
+  if (ending.id === 'admitted') {
+    reason = examChoices >= 1
+      ? `你在 304 与 406 的备考灯火下给出了沉稳回应，没有让他们靠熬夜透支自己——这份恰到好处的陪伴，汇成了次年春天的如愿以偿。`
+      : `三夜里你攒下了足够笃定的暖意（共点亮 ${litTotal} 扇窗），整栋楼记住了你在寒夜里守住的那盏长明灯。`
+  } else if (ending.id === 'beyond_exam') {
+    reason = lifeChoices >= 2
+      ? `你没有把目光只停在倒计时上，而是多次走进了 ${res.roomId} 室等考场之外的人间烟火里——原来山海本就在标准答案以外。`
+      : `你与 ${res.name} 在夜风里接上了最默契的频率，在热热闹闹的日常里提前找到了属于自己的路。`
+  } else {
+    reason = bCount > aCount
+      ? `你在岔路口多次替他们选了“先松一口气、体面停一停”，所以当那扇窄门合上时，风把整片旷野吹到了你们眼前。`
+      : `冬夜巡完，你留住了一份不急不躁的从容——有些路就算绕个弯再走，天也一样会亮。`
+  }
+
+  const recapFirst = litTotal > 0
+    ? `这三晚你点亮了 ${litTotal} 扇夜窗，在 ${res.roomId} 室「${res.name}」门前停留最久。`
+    : `研思楼的三夜灯影落下，${res.roomId} 室「${res.name}」的窗一直记得你的脚步声。`
+  const recapSecond = sampleChoice && sampleChoice.label
+    ? `那晚你替 ${sampleChoice.roomId || res.roomId} 室选下的「${sampleChoice.label}」，悄悄改写了接下来半年的春天：`
+    : reason
+
+  const p1Paras = sampleChoice && sampleChoice.label
+    ? [recapFirst, recapSecond, reason]
+    : [recapFirst, reason]
+
+  const finalLetter = (letter && letter.body)
+    ? letter
+    : buildOfflineEpilogue({
+      endingId: run.endingId || 'ENDING_B_COMPANION',
+      bondRoomId,
+      path: run.path || (bCount > aCount ? 'B' : 'A'),
+      totalWarmth: run.totalWarmth,
+      litTotal
+    }).letter
+
+  const subParas = ending.useBushbySublimation
+    ? KARL_BUSHBY_SUBLIMATION.paragraphs
+    : (ending.sublimationParagraphs || [])
+
+  const pages = [
+    {
+      key: 'prologue',
+      stepLabel: '序 · 冬夜回响',
+      nextLabel: '翻开次年春天 →',
+      kicker: `你停驻最久的窗口 · ${res.resident}`,
+      title: '你走过的这三个夜晚',
+      subtitle: sampleChoice && sampleChoice.label ? `「${sampleChoice.label}」成为那夜的转折点` : '每一扇亮起的窗，都会在春天回信',
+      artUrl: getMainStoryArtForRoom(bondRoomId),
+      artAlt: `${res.name} 的深夜灯火 · 淡彩手绘`,
+      caption: '',
+      paragraphs: p1Paras,
+      letter: null,
+      bondRoomId
+    },
+    {
+      key: 'ending',
+      stepLabel: '章 · 次年春光',
+      nextLabel: '读终章余韵 →',
+      kicker: ending.badge,
+      title: ending.title,
+      subtitle: ending.subtitle,
+      artUrl: ending.artUrl,
+      artAlt: ending.artAlt,
+      caption: '',
+      paragraphs: [ending.story],
+      letter: null,
+      bondRoomId
+    },
+    {
+      key: 'sublimation',
+      stepLabel: '韵 · 终章余韵',
+      nextLabel: '拆开窗边来信 →',
+      kicker: ending.sublimationTitle || '终章余韵',
+      title: ending.useBushbySublimation ? '用你喜欢的方式度过一生' : '春山在望，这一次可以慢慢走了',
+      subtitle: '',
+      artUrl: ending.sublimationArtUrl,
+      artAlt: ending.sublimationArtAlt,
+      caption: ending.sublimationCaption,
+      paragraphs: subParas,
+      isQuoteTone: true,
+      letter: null,
+      bondRoomId
+    },
+    {
+      key: 'letter',
+      stepLabel: '信 · 窗边寄语',
+      nextLabel: '收好今夜留念 →',
+      kicker: '三月风暖 · 留给你的纸条',
+      title: `${res.name} 从 ${res.roomId} 室寄来的信`,
+      subtitle: '',
+      artUrl: './art/ending_spring_letter.webp?v=1',
+      artAlt: '初春窗台上的火漆信笺与暖茶 · 淡彩手绘',
+      caption: '',
+      paragraphs: [],
+      letter: finalLetter,
+      bondRoomId
+    }
+  ]
+
+  return { ending, reason, bondRoomId, pages }
 }
 
 export { ENDING_BY_ID, ENDINGS, MOOD_TOKENS, INDEX_TO_ROOM }

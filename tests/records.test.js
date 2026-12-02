@@ -113,9 +113,17 @@ describe('mergeRun v3 fields', () => {
   it('starts a fresh record set with all v3 fields present', () => {
     const r = loadRecords()
     expect(r.unlockedEndings).toEqual([])
+    expect(r.unlockedLifeEndings).toEqual([])
     expect(r.residentBonds).toEqual({})
     expect(Array.isArray(r.titles)).toBe(true)
     expect(r.titles.length).toBeGreaterThan(0)
+  })
+
+  it('unions and deduplicates unlockedLifeEndings including lifeEndingId', () => {
+    let r = mergeRun(empty(), run({ lifeEndingId: 'admitted', unlockedLifeEndings: ['admitted'] }))
+    r = mergeRun(r, run({ lifeEndingId: 'unadmitted_peace', unlockedLifeEndings: ['admitted', 'unadmitted_peace'] }))
+    expect(r.unlockedLifeEndings).toEqual(['admitted', 'unadmitted_peace'])
+    expect(new Set(r.unlockedLifeEndings).size).toBe(2)
   })
 })
 

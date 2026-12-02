@@ -31,10 +31,9 @@ import { NPC_CATALOG, OUTFIT_LABELS, ROOM_TO_SPEAKER, renderNpcPortraitImg } fro
 import { renderCatPortraitSvg } from './campus-critters.js'
 import { getCampusVignetteDataUrl, getEncounterArt, getMainStoryArtForRoom } from './campus-vignettes.js'
 import {
-  KARL_BUSHBY_SUBLIMATION,
   LIFE_ENDINGS,
   bondLabel,
-  buildSpringReunionCards,
+  buildEndingStorybook,
   endingGallery,
   endingScript,
   resolveLifeEnding
@@ -158,6 +157,7 @@ export class UI {
     this._lastTierCode = ''
     this._hubPanelOpen = false
     this._encounterTimer = null
+    /** @type {(() => void) | null} */ this._sbCleanup = null
     this.musicDial = new MusicDial(root)
     this.icpFooter = mountIcpFooter(root)
   }
@@ -182,6 +182,7 @@ export class UI {
 
   _layer() {
     document.body.classList.remove('couple-poster-open')
+    if (this._sbCleanup) { this._sbCleanup(); this._sbCleanup = null }
     for (const n of qsa(this.el, '.screen')) n.remove()
     this.hideCoach()
     this.hideHintBubble()
@@ -195,6 +196,7 @@ export class UI {
 
   hideAll() {
     document.body.classList.remove('couple-poster-open')
+    if (this._sbCleanup) { this._sbCleanup(); this._sbCleanup = null }
     clearTimeout(this._dlgTimer)
     clearTimeout(this._toastTimer)
     for (const n of qsa(this.el, '.screen')) n.remove()
@@ -2087,15 +2089,16 @@ export class UI {
     qs(s, '[data-act="next"]').onclick = onNext
   }
 
-  showEnding({ ending }) {
+  showEnding({ ending, lifeEnding, run }) {
     const script = endingScript(ending.id)
+    const life = lifeEnding || resolveLifeEnding(run || { endingId: ending.id })
     const d = document.createElement('div')
     d.className = 'ending-card'
     d.innerHTML = '<div class="ending-badge" data-icon="star"></div>' +
-      '<div class="kicker">ENDING · ' + esc(ending.type) + '</div>' +
-      '<h2 class="ending-name">' + esc(ending.name) + '</h2>' +
-      '<p class="ending-narration">' + esc(script.narration) + '</p>' +
-      '<div class="ending-title">称号 · ' + esc(ending.title) + '</div>' +
+      '<div class="kicker">' + esc(life.badge) + '</div>' +
+      '<h2 class="ending-name">' + esc(life.title) + '</h2>' +
+      '<p class="ending-narration">' + esc(life.subtitle || script.narration) + '</p>' +
+      '<div class="ending-title">此夜注脚 · ' + esc(ending.title) + '</div>' +
       '<div class="ending-motto">' + esc(script.motto) + '</div>'
     this.el.appendChild(d)
     paintIcons(d)
@@ -2103,9 +2106,56 @@ export class UI {
     setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 700) }, 3600)
   }
 
+  /**
+   * Render one self-contained illustrated storybook page (image + cohesive narrative copy).
+   * Used identically by both end-of-run `showResult` and Hub `showSpringReunionModal`.
+   * @param {any} page
+   */
+  _renderStoryPageHtml(page) {
+    const artBlock = page.artUrl
+      ? '<div class="sb-art-wrap">' +
+          '<img class="sb-art-img" src="' + esc(page.artUrl) + '" alt="' + esc(page.artAlt || page.title) + '" />' +
+          (page.caption ? '<span class="sb-art-cap">' + esc(page.caption) + '</span>' : '') +
+        '</div>'
+      : ''
+
+    if (page.letter) {
+      const l = page.letter
+      return artBlock +
+        '<div class="sb-copy">' +
+          '<div class="sb-kicker">' + esc(page.kicker) + '</div>' +
+          '<h2 class="sb-title">' + esc(page.title) + '</h2>' +
+          '<div class="sb-letter-card">' +
+            '<div class="sb-letter-head">' +
+              renderNpcPortraitImg(page.bondRoomId || 102, 'sb-letter-ava') +
+              '<div class="sb-letter-meta">' +
+                '<div class="sb-letter-from">' + esc(l.fromRoom || '') + '</div>' +
+                '<div class="sb-letter-sal">' + esc(l.salutation || '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<p class="sb-letter-body">' + esc(normalizeStoryNames(l.body || '')) + '</p>' +
+            '<div class="sb-letter-sign">' + esc(l.sign || '') + '</div>' +
+          '</div>' +
+        '</div>'
+    }
+
+    return artBlock +
+      '<div class="sb-copy' + (page.isQuoteTone ? ' is-quote' : '') + '">' +
+        '<div class="sb-kicker">' + esc(page.kicker) + '</div>' +
+        '<h2 class="sb-title">' + esc(page.title) + '</h2>' +
+        (page.subtitle ? '<p class="sb-sub">' + esc(page.subtitle) + '</p>' : '') +
+        '<div class="sb-paras">' +
+          (page.paragraphs || []).map(p => '<p>' + esc(normalizeStoryNames(p)) + '</p>').join('') +
+        '</div>' +
+      '</div>'
+  }
+
+  /**
+   * Personalized 5-page Flip-Page Storybook ending + keepsake archive curtain.
+   */
   showResult(opts) {
     this.hideAll()
-    const { run, records, postcard, ending, letter, rank, aiSource, suggestedWhisper } = opts
+    const { run, records, postcard, letter, rank, aiSource, suggestedWhisper } = opts
     const dorm = dormDef(run.dormType || 'grad')
     const gridWindows = buildWindowIds(dorm.rows, dorm.cols)
     const stageReached = Math.max(1, (run.nights && run.nights.length) || 3)
@@ -2115,132 +2165,245 @@ export class UI {
       stageReached,
       stampsEarned: run.stampsEarned || 0
     })
-    const storyNext = tier.nextTier
-      ? '距 <b>' + tier.nextTier.icon + ' ' + tier.nextTier.code + ' · ' + esc(tier.nextTier.title) + '</b> 还差 <b>' + tier.pointsToNext + '</b> 温暖'
-      : '👑 已达成三夜传奇守灯传说！'
 
-    const unlockedSet = new Set((records && records.unlockedEndings) || [])
-    const winCount = dorm.windowCount || 24
-    const fullLitNights = (run.nights || []).filter(n => ((n.litRooms && n.litRooms.length) || 0) >= winCount).length
-    const warmLeft = Math.max(0, 480 - (run.totalWarmth || 0))
-    const stampsLeft = Math.max(0, 7 - (run.stampsEarned || 0))
-    const fullLeft = Math.max(0, 2 - fullLitNights)
-    const litLeft = Math.max(0, 54 - (run.litTotal || 0))
-    const awokenLeft = Math.max(0, 4 - ((run.residentsAwoken && run.residentsAwoken.length) || 0))
-    const choicesLeft = Math.max(0, 3 - ((run.choices && run.choices.length) || 0))
-    const hiddenLeft = ['ENDING_C_STARGAZER', 'ENDING_D_HARMONY'].filter(id => !unlockedSet.has(id)).length
-
-    const progressRows = []
-    if (!unlockedSet.has('ENDING_A_WARMTH')) {
-      const parts = []
-      if (litLeft > 0) parts.push('累计点亮还差 <b>' + litLeft + '</b> 窗')
-      if (awokenLeft > 0) parts.push('唤醒住户还差 <b>' + awokenLeft + '</b> 位')
-      progressRows.push('<div class="ep-row">🏮 <b>万家灯火</b>：' + (parts.length ? parts.join(' · ') : '条件已齐！') + '</div>')
-    }
-    if (!unlockedSet.has('ENDING_B_COMPANION')) {
-      progressRows.push('<div class="ep-row">🍵 <b>留一盏夜灯</b>：' + (choicesLeft > 0 ? '微光抉择还差 <b>' + choicesLeft + '</b> 次（留意 301/304 窗）' : '留心点亮 301 或 304 室即可达成') + '</div>')
-    }
-    if (!unlockedSet.has('ENDING_E_DAWN')) {
-      const parts = []
-      if (warmLeft > 0) parts.push('温暖差 <b>' + warmLeft + '</b>')
-      if (stampsLeft > 0) parts.push('火漆差 <b>' + stampsLeft + '</b> 枚')
-      if (fullLeft > 0) parts.push('整栋全亮差 <b>' + fullLeft + '</b> 晚')
-      progressRows.push('<div class="ep-row">🌅 <b>破晓第一缕光</b>：' + (parts.length ? parts.join(' · ') : '巅峰条件已齐！') + '</div>')
-    }
-    const endingProgHtml = (progressRows.length || hiddenLeft > 0)
-      ? '<div class="ending-progress-box">' +
-          '<div class="ep-head">🎯 结局图鉴进度（已解锁 ' + unlockedSet.size + '/6）</div>' +
-          progressRows.join('') +
-          (hiddenLeft > 0 ? '<div class="ep-hidden">✦ 尚有 <b>' + hiddenLeft + '</b> 条隐藏分支结局待探索（剧情夜巡中会有特殊线索）</div>' : '') +
-        '</div>'
-      : ''
+    const earnedEnding = resolveLifeEnding(run)
+    const earnedSet = new Set([...(records.unlockedLifeEndings || []), earnedEnding.id])
+    let activeLifeId = earnedEnding.id
+    let pageIdx = 0
+    let whisperOpen = false
+    let pickedRoom = run.bondRoomId || gridWindows[0].roomId
+    let whisperDraft = ''
+    let whisperStatus = { text: '', cls: '' }
 
     const s = this._layer()
-    s.classList.add('result-screen')
-    s.innerHTML = '<div class="result-scroll">' +
-      '<div class="panel glass result-panel">' +
-        '<div class="kicker">今晚的明信片 · ' + esc(dorm.shortName) + '</div>' +
-        '<h2 class="h2">你点亮了 <span class="accent">' + run.litTotal + '</span> 扇窗</h2>' +
-        '<div class="tier-medal-card">' +
-          '<div class="tmc-top">' +
-            '<div class="tmc-badge"><span class="tmc-code ' + tier.cssClass + '">' + tier.icon + ' ' + tier.code + '</span><span class="tmc-title">' + esc(tier.title) + '</span></div>' +
-            '<div class="tmc-stage">' + esc(tier.milestoneText) + ' · ' + (run.stampsEarned || 0) + ' 枚火漆印</div>' +
+    s.classList.add('sb-screen')
+
+    const buildBook = (lifeId) => {
+      const targetRun = lifeId === earnedEnding.id
+        ? run
+        : {
+          ...run,
+          bondRoomId: lifeId === 'admitted' ? 304 : lifeId === 'beyond_exam' ? 205 : 102,
+          choices: [],
+          endingId: lifeId === 'admitted' ? 'ENDING_E_DAWN' : lifeId === 'beyond_exam' ? 'ENDING_D_HARMONY' : 'ENDING_B_COMPANION',
+          totalWarmth: lifeId === 'admitted' ? 360 : 180
+        }
+      return buildEndingStorybook(targetRun, lifeId === earnedEnding.id ? letter : null)
+    }
+
+    let curBook = buildBook(activeLifeId)
+    for (const p of curBook.pages) {
+      if (p.artUrl) { const im = new Image(); im.src = p.artUrl }
+    }
+
+    const totalPages = 5
+    const deck = document.createElement('div')
+    deck.className = 'sb-deck glass'
+    s.appendChild(deck)
+
+    const renderPage = () => {
+      if (!document.body.contains(s)) return
+      const isKeepsake = pageIdx === totalPages - 1
+      const page = !isKeepsake ? curBook.pages[pageIdx] : null
+
+      const dotsHtml = Array.from({ length: totalPages }, (_, i) =>
+        '<button type="button" class="sb-dot' + (i === pageIdx ? ' on' : '') + '" data-sbdot="' + i + '" aria-label="第 ' + (i + 1) + ' 页"></button>'
+      ).join('')
+
+      const stepLabel = isKeepsake ? '留念 · 今夜档案' : page.stepLabel
+      const topAction = isKeepsake
+        ? '<button type="button" class="sb-skip" data-sbgoto="0">← 重温故事</button>'
+        : '<button type="button" class="sb-skip" data-sbgoto="4">收尾档案 ▸</button>'
+
+      let stageHtml = ''
+      if (!isKeepsake) {
+        stageHtml = '<div class="sb-page">' + this._renderStoryPageHtml(page) + '</div>'
+      } else {
+        const archiveHtml = LIFE_ENDINGS.map(le => {
+          const isCur = le.id === earnedEnding.id
+          const isUnlocked = earnedSet.has(le.id)
+          if (!isUnlocked) {
+            return '<div class="sb-arch-card is-locked">' +
+              '<div class="sb-arch-row"><b>🔒 ' + esc(le.tabLabel) + ' · 尚未抵达</b><span>平行终章</span></div>' +
+              '<p>' + esc(le.unlockHint) + '</p>' +
+            '</div>'
+          }
+          return '<button type="button" class="sb-arch-card is-open' + (le.id === activeLifeId ? ' on' : '') + '" data-sbopen="' + esc(le.id) + '">' +
+            '<div class="sb-arch-row"><b>' + esc(le.title) + '</b><span class="sb-arch-tag">' + (isCur ? '此夜所赴' : '已解锁') + ' · 翻阅 ▸</span></div>' +
+            '<p>' + esc(le.badge) + '</p>' +
+          '</button>'
+        }).join('')
+
+        const pickerHtml = gridWindows.map(w =>
+          '<button type="button" class="wp' + (w.roomId === pickedRoom ? ' on' : '') + '" data-pickroom="' + w.roomId + '">' + w.roomId + '</button>'
+        ).join('')
+
+        const whisperDrawerHtml = whisperOpen
+          ? '<div class="sb-whisper-drawer">' +
+              '<div class="window-picker" style="grid-template-columns:repeat(' + dorm.cols + ',1fr)">' + pickerHtml + '</div>' +
+              '<div class="seal-row">' +
+                '<input data-whisper maxlength="40" value="' + esc(whisperDraft) + '" placeholder="' + esc(suggestedWhisper || '今晚的雨很轻，祝你也做个好梦。') + '"/>' +
+                '<button type="button" class="btn primary" data-act="seal">封存</button>' +
+              '</div>' +
+              '<div class="seal-status ' + esc(whisperStatus.cls) + '" data-status>' + esc(whisperStatus.text) + '</div>' +
+            '</div>'
+          : ''
+
+        stageHtml = '<div class="sb-page sb-keepsake">' +
+          '<div class="sb-rank-card">' +
+            '<div class="sb-rank-left">' +
+              '<span class="tmc-code ' + tier.cssClass + '">' + tier.icon + ' ' + tier.code + '</span>' +
+              '<div><b>' + esc(tier.title) + ' · ' + esc(dorm.shortName) + '</b>' +
+                '<span>点亮 ' + run.litTotal + ' 窗 · 温暖 ' + run.totalWarmth + ' · 火漆 ' + (run.stampsEarned || 0) + ' 枚' + (rank ? ' · 全校 #' + rank : '') + '</span></div>' +
+            '</div>' +
+            '<span class="sb-arch-count">终章 ' + earnedSet.size + '/3</span>' +
           '</div>' +
-          '<div class="tmc-bar"><i style="width:' + Math.round(tier.stageRatio * 100) + '%"></i></div>' +
-          '<div class="tmc-next">' + storyNext + '</div>' +
-        '</div>' +
-        '<div class="ending-chip"><span class="badge" data-icon="star"></span><span>' + esc(ending.name) + '</span><em>' + esc(run.archetype) + '</em></div>' +
-        '<div class="spring-reunion-host" data-reunionhost></div>' +
-        endingProgHtml +
-        '<img class="postcard" alt="今晚的明信片" src="' + postcard + '"/>' +
-        '<a class="btn ghost" data-act="save" download="light-a-window-' + Date.now() + '.png" href="' + postcard + '"><span data-icon="download"></span>保存明信片</a>' +
-        '<div class="statgrid">' +
-          '<div class="cell"><b>' + run.totalWarmth + '</b><span>温暖值</span></div>' +
-          '<div class="cell"><b>' + run.maxCombo + '</b><span>最高连击</span></div>' +
-          '<div class="cell"><b>' + run.resonanceCount + '</b><span>星轨共鸣</span></div>' +
-          '<div class="cell"><b>' + run.stampsEarned + '</b><span>火漆章</span></div>' +
-        '</div>' +
-        (rank ? '<div class="rank-line">全校排行榜第 <b>#' + rank + '</b> 名</div>' : '') +
-        '<div class="letter">' +
-          '<div class="letter-from">' + esc(letter ? letter.fromRoom : '') + '</div>' +
-          '<div class="letter-salutation">' + esc(letter ? letter.salutation : '') + '</div>' +
-          '<p class="letter-body">' + esc(letter ? letter.body : '') + '</p>' +
-          '<div class="letter-sign">' + esc(letter ? letter.sign : '') + '</div>' +
-        '</div>' +
-        '<div class="seal-block">' +
-          '<div class="kicker">把一句微光封存进窗户</div>' +
-          '<p class="lede small">它会留在服务端，被后来路过的人点亮时看见。</p>' +
-          '<div class="window-picker" data-picker style="grid-template-columns:repeat(' + dorm.cols + ',1fr)"></div>' +
-          '<div class="seal-row"><input data-whisper maxlength="40" placeholder="' + esc(suggestedWhisper || '今晚的雨很轻，祝你也做个好梦。') + '"/><button class="btn primary" data-act="seal"><span data-icon="send"></span>封存</button></div>' +
-          '<div class="seal-status" data-status></div>' +
-        '</div>' +
-        '<div class="result-actions">' +
-          '<button class="btn primary" data-act="replay"><span data-icon="replay"></span>再来三晚</button>' +
-          (opts.replayEvents && opts.replayEvents.length ? '<button class="btn secondary btn-replay" data-act="watch-replay">🎬 6秒夜巡延时回放</button>' : '') +
-          (opts.onLeaderboard ? '<button class="btn ghost" data-act="board">🏆 查看排名</button>' : '') +
-          '<button class="btn ghost" data-act="home"><span data-icon="home"></span>回到标题</button>' +
-        '</div>' +
-        '<div class="note">AI 来源：' + esc(sourceLabel(aiSource)) + ' · 历史最佳 ' + (records.bestWarmth || 0) + '</div>' +
-      '</div>' +
-    '</div>'
-    paintIcons(s)
-    const reunionHost = qs(s, '[data-reunionhost]')
-    if (reunionHost) this._mountSpringReunionBox(reunionHost, run)
-
-    const picker = qs(s, '[data-picker]')
-    let picked = run.bondRoomId || gridWindows[0].roomId
-    for (const win of gridWindows) {
-      const b = document.createElement('button')
-      b.className = 'wp' + (win.roomId === picked ? ' on' : '')
-      b.textContent = String(win.roomId)
-      b.title = String(win.roomId) + ' 室'
-      b.onclick = () => {
-        picked = win.roomId
-        for (const other of qsa(picker, '.wp')) other.classList.remove('on')
-        b.classList.add('on')
+          '<div class="sb-arch-head">你走出的春天 · 可随时翻阅已抵达的终章</div>' +
+          '<div class="sb-archive-grid">' + archiveHtml + '</div>' +
+          '<div class="sb-tools-row">' +
+            '<button type="button" class="chip-sm ' + (whisperOpen ? 'on' : '') + '" data-sbwhisper>✉️ 把一句微光封存进窗 ' + (whisperOpen ? '▴' : '▾') + '</button>' +
+            (postcard ? '<a class="chip-sm" download="light-a-window-' + Date.now() + '.png" href="' + postcard + '">🖼️ 保存明信片</a>' : '') +
+          '</div>' +
+          whisperDrawerHtml +
+          '<div class="sb-actions">' +
+            '<button type="button" class="btn primary" data-act="replay">再来三晚</button>' +
+            (opts.replayEvents && opts.replayEvents.length
+              ? '<button type="button" class="btn secondary btn-replay" data-act="watch-replay" style="margin-top:0;">🎬 6秒夜巡回放</button>'
+              : '<button type="button" class="btn ghost" data-act="board">🏆 查看排名</button>') +
+            (opts.replayEvents && opts.replayEvents.length && opts.onLeaderboard
+              ? '<button type="button" class="btn ghost" data-act="board">🏆 查看排名</button>'
+              : '') +
+            '<button type="button" class="btn ghost" data-act="home">回到校园</button>' +
+          '</div>' +
+          '<div class="sb-source-note">' + esc(sourceLabel(aiSource)) + ' · 历史最高温暖 ' + (records.bestWarmth || 0) + '</div>' +
+        '</div>'
       }
-      picker.appendChild(b)
+
+      const pagerHtml = !isKeepsake
+        ? '<div class="sb-pager">' +
+            '<button type="button" class="btn ghost sb-prev" data-sbdir="-1"' + (pageIdx === 0 ? ' disabled' : '') + '>← 上一页</button>' +
+            '<button type="button" class="btn primary sb-next" data-sbdir="1">' + esc(page.nextLabel || '下一页 →') + '</button>' +
+          '</div>'
+        : ''
+
+      deck.innerHTML =
+        '<div class="sb-top">' +
+          '<span class="sb-step">' + (pageIdx + 1) + ' / ' + totalPages + ' · ' + esc(stepLabel) + '</span>' +
+          '<div class="sb-dots">' + dotsHtml + '</div>' +
+          topAction +
+        '</div>' +
+        '<div class="sb-stage" data-sbstage>' + stageHtml + '</div>' +
+        pagerHtml
+
+      const stageEl = qs(deck, '[data-sbstage]')
+      if (stageEl) stageEl.scrollTop = 0
+
+      for (const b of qsa(deck, '[data-sbdot]')) {
+        b.onclick = () => { pageIdx = Number(b.getAttribute('data-sbdot')) || 0; renderPage() }
+      }
+      for (const b of qsa(deck, '[data-sbgoto]')) {
+        b.onclick = () => { pageIdx = Number(b.getAttribute('data-sbgoto')) || 0; renderPage() }
+      }
+      for (const b of qsa(deck, '[data-sbdir]')) {
+        b.onclick = () => {
+          const dir = Number(b.getAttribute('data-sbdir')) || 0
+          pageIdx = Math.max(0, Math.min(totalPages - 1, pageIdx + dir))
+          renderPage()
+        }
+      }
+      for (const b of qsa(deck, '[data-sbopen]')) {
+        b.onclick = () => {
+          const id = b.getAttribute('data-sbopen') || earnedEnding.id
+          activeLifeId = id
+          curBook = buildBook(id)
+          pageIdx = 1
+          renderPage()
+        }
+      }
+      const wToggle = qs(deck, '[data-sbwhisper]')
+      if (wToggle) {
+        wToggle.onclick = () => { whisperOpen = !whisperOpen; renderPage() }
+      }
+      for (const pr of qsa(deck, '[data-pickroom]')) {
+        pr.onclick = () => { pickedRoom = Number(pr.getAttribute('data-pickroom')) || pickedRoom; renderPage() }
+      }
+      const input = qs(deck, 'input[data-whisper]')
+      if (input) {
+        input.oninput = () => { whisperDraft = input.value }
+      }
+      const sealBtn = qs(deck, '[data-act="seal"]')
+      if (sealBtn) {
+        sealBtn.onclick = async () => {
+          const content = (whisperDraft || (input ? input.value : '') || '').trim() || String(suggestedWhisper || '').trim()
+          if (content.length < 6) {
+            whisperStatus = { text: '再写长一点点吧', cls: 'bad' }
+            renderPage()
+            return
+          }
+          whisperStatus = { text: '正在封存…', cls: '' }
+          renderPage()
+          const out = await opts.onSealWhisper({ roomId: pickedRoom, content })
+          if (out) {
+            whisperDraft = ''
+            whisperStatus = { text: '已封存进 ' + pickedRoom + ' 室，等下一个路过的人', cls: 'good' }
+          } else {
+            whisperStatus = { text: '暂时封存不了，稍后再试', cls: 'bad' }
+          }
+          renderPage()
+        }
+      }
+      const replayBtn = qs(deck, '[data-act="replay"]')
+      if (replayBtn) replayBtn.onclick = () => opts.onReplay()
+      const homeBtn = qs(deck, '[data-act="home"]')
+      if (homeBtn) homeBtn.onclick = () => opts.onHome()
+      const watchReplayBtn = qs(deck, '[data-act="watch-replay"]')
+      if (watchReplayBtn) {
+        watchReplayBtn.onclick = () => this.playAcceleratedReplay(opts.replayEvents, opts.scene, opts.audio)
+      }
+      const boardBtn = qs(deck, '[data-act="board"]')
+      if (boardBtn && opts.onLeaderboard) boardBtn.onclick = () => opts.onLeaderboard()
     }
 
-    qs(s, '[data-act="replay"]').onclick = () => opts.onReplay()
-    qs(s, '[data-act="home"]').onclick = () => opts.onHome()
-    const replayBtn = qs(s, '[data-act="watch-replay"]')
-    if (replayBtn) {
-      replayBtn.onclick = () => {
-        this.playAcceleratedReplay(opts.replayEvents, opts.scene, opts.audio)
+    // Touch horizontal swipe + ArrowLeft/Right keyboard flip
+    let touchX = 0
+    let touchY = 0
+    const onTouchStart = e => {
+      const t = e.touches && e.touches[0]
+      if (!t) return
+      touchX = t.clientX; touchY = t.clientY
+    }
+    const onTouchEnd = e => {
+      const t = e.changedTouches && e.changedTouches[0]
+      if (!t || (e.target instanceof HTMLElement && e.target.closest('input, button, a'))) return
+      const dx = t.clientX - touchX
+      const dy = t.clientY - touchY
+      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        const dir = dx < 0 ? 1 : -1
+        const next = Math.max(0, Math.min(totalPages - 1, pageIdx + dir))
+        if (next !== pageIdx) { pageIdx = next; renderPage() }
       }
     }
-    if (opts.onLeaderboard) qs(s, '[data-act="board"]').onclick = () => opts.onLeaderboard()
-    const input = qs(s, 'input[data-whisper]')
-    const status = qs(s, '[data-status]')
-    qs(s, '[data-act="seal"]').onclick = async () => {
-      const content = (input.value || '').trim() || String(suggestedWhisper || '').trim()
-      if (content.length < 6) { status.textContent = '再写长一点点吧'; status.className = 'seal-status bad'; return }
-      status.textContent = '正在封存…'; status.className = 'seal-status'
-      const out = await opts.onSealWhisper({ roomId: picked, content })
-      if (out) { status.textContent = '已封存进 ' + picked + ' 室，等下一个路过的人'; status.className = 'seal-status good'; input.value = '' }
-      else { status.textContent = '暂时封存不了，稍后再试'; status.className = 'seal-status bad' }
+    const onKeyDown = e => {
+      if (!document.body.contains(s)) return
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return
+      if (e.key === 'ArrowRight') {
+        const next = Math.min(totalPages - 1, pageIdx + 1)
+        if (next !== pageIdx) { e.preventDefault(); pageIdx = next; renderPage() }
+      } else if (e.key === 'ArrowLeft') {
+        const prev = Math.max(0, pageIdx - 1)
+        if (prev !== pageIdx) { e.preventDefault(); pageIdx = prev; renderPage() }
+      }
     }
+    deck.addEventListener('touchstart', onTouchStart, { passive: true })
+    deck.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('keydown', onKeyDown)
+    this._sbCleanup = () => {
+      window.removeEventListener('keydown', onKeyDown)
+      deck.removeEventListener('touchstart', onTouchStart)
+      deck.removeEventListener('touchend', onTouchEnd)
+    }
+
+    renderPage()
   }
 
   // ------------------------------------------------------- collection & rank-aware leaderboard
@@ -3117,15 +3280,13 @@ export class UI {
     const rem = Math.max(0, crisis.remainingSec || crisis.durationSec).toFixed(1)
     const prog = Math.min(1.0, (crisis.progress || 0)) * 100
     card.innerHTML =
-      '<div class="crisis-badge">' + esc(crisis.tag || '⚡ 突发事件') + '</div>' +
-      '<div class="crisis-content">' +
-        '<div class="crisis-title">' + esc(crisis.title) + '</div>' +
-        '<div class="crisis-prompt">' + esc(crisis.prompt) + '</div>' +
+      '<div class="crisis-top">' +
+        '<span class="crisis-badge">' + esc(crisis.tag || '⚡ 突发事件') + '</span>' +
+        '<span class="crisis-title">' + esc(crisis.title) + '</span>' +
+        '<span class="crisis-time">' + rem + 's</span>' +
       '</div>' +
-      '<div class="crisis-timer-block">' +
-        '<div class="crisis-time">' + rem + 's</div>' +
-        '<div class="crisis-bar"><i style="width:' + (100 - prog).toFixed(1) + '%"></i></div>' +
-      '</div>'
+      '<div class="crisis-prompt">' + esc(crisis.prompt) + '</div>' +
+      '<div class="crisis-bar"><i style="width:' + (100 - prog).toFixed(1) + '%"></i></div>'
     requestAnimationFrame(() => card.classList.add('on'))
   }
 
@@ -3213,142 +3374,144 @@ export class UI {
   }
 
   /**
-   * Mount the Three Life-Path Story Endings & Karl Bushby Sublimation Theater
-   * (with a quiet expandable resident spring-letter archive below).
-   * @param {HTMLElement} host
-   * @param {any} [run]
+   * Standalone Flip-Page Storybook archive modal accessible from Campus Hub.
+   * Only shows already-unlocked life endings; shows a calm non-spoiling cover if none unlocked yet.
+   * @param {{ run?: any, records?: any, onClose?: () => void }} [opts]
    */
-  _mountSpringReunionBox(host, run = {}) {
-    const earned = resolveLifeEnding(run || {})
-    let activeId = (run && (run.endingId || run.totalWarmth)) ? earned.id : LIFE_ENDINGS[0].id
-    const cards = buildSpringReunionCards(run || {})
-    let cardIdx = 0
-    let lettersOpen = false
+  showSpringReunionModal({ run, records, onClose } = {}) {
+    const s = this._layer()
+    s.classList.add('sb-screen')
+    document.body.classList.add('couple-poster-open')
+
+    const unlocked = Array.isArray(records && records.unlockedLifeEndings) ? [...records.unlockedLifeEndings] : []
+    const lastId = (run && (run.lifeEndingId || (run.totalWarmth ? resolveLifeEnding(run).id : ''))) || ''
+    if (lastId && !unlocked.includes(lastId)) unlocked.push(lastId)
+
+    const deck = document.createElement('div')
+    deck.className = 'sb-deck glass'
+    s.appendChild(deck)
+
+    const close = () => {
+      document.body.classList.remove('couple-poster-open')
+      if (this._sbCleanup) { this._sbCleanup(); this._sbCleanup = null }
+      if (onClose) onClose()
+    }
+
+    if (unlocked.length === 0) {
+      deck.innerHTML =
+        '<div class="sb-top">' +
+          backBtnHtml('close-sr', '返回', '回到校园夜色') +
+          '<span class="sb-step">冬尽春来 · 个人终章书架</span>' +
+          '<span style="width:42px;"></span>' +
+        '</div>' +
+        '<div class="sb-stage">' +
+          '<div class="sb-page sb-locked-cover">' +
+            '<div class="sb-art-wrap">' +
+              '<img class="sb-art-img" src="./art/ending_spring_letter.webp?v=1" alt="等待亲手翻开的春日信笺" />' +
+            '</div>' +
+            '<div class="sb-copy">' +
+              '<div class="sb-kicker">🔒 尚未写就的个人结局</div>' +
+              '<h2 class="sb-title">这一年春天，由你在三夜里亲手写下</h2>' +
+              '<div class="sb-paras">' +
+                '<p>这本春信集不会提前剧透。完成一次「剧情夜巡」的三晚值守后，系统会根据你停驻最多的宿舍、每次岔路抉择与暖意积累，为你翻开专属于你的那一页春天。</p>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sb-pager">' +
+          '<button type="button" class="btn primary" style="flex:1;" data-act="close-sr">返回校园大厅 · 开启夜巡 ▸</button>' +
+        '</div>'
+
+      for (const b of qsa(deck, '[data-act="close-sr"]')) b.onclick = close
+      const onKeyDown = e => { if (e.key === 'Escape') { e.preventDefault(); close() } }
+      window.addEventListener('keydown', onKeyDown)
+      s.addEventListener('click', e => { if (e.target === s) close() })
+      this._sbCleanup = () => window.removeEventListener('keydown', onKeyDown)
+      return
+    }
+
+    let activeId = (lastId && unlocked.includes(lastId)) ? lastId : unlocked[unlocked.length - 1]
+    let pageIdx = 0
+
+    const buildBook = (id) => {
+      const targetRun = (run && run.lifeEndingId === id && Array.isArray(run.choices) && run.choices.length)
+        ? run
+        : {
+          bondRoomId: id === 'admitted' ? 304 : id === 'beyond_exam' ? 205 : 102,
+          endingId: id === 'admitted' ? 'ENDING_E_DAWN' : id === 'beyond_exam' ? 'ENDING_D_HARMONY' : 'ENDING_B_COMPANION',
+          totalWarmth: id === 'admitted' ? 360 : 180,
+          litTotal: 42
+        }
+      return buildEndingStorybook(targetRun, null)
+    }
+
+    let curBook = buildBook(activeId)
 
     const render = () => {
-      const ending = LIFE_ENDINGS.find(e => e.id === activeId) || LIFE_ENDINGS[0]
-      const bushbyHtml = ending.useBushbySublimation
-        ? '<div class="le-sublimation is-bushby">' +
-            '<div class="le-sub-kicker">终章余韵</div>' +
-            '<div class="le-sub-paras">' +
-              KARL_BUSHBY_SUBLIMATION.paragraphs.map(p => '<p>' + esc(p) + '</p>').join('') +
-            '</div>' +
-            '<div class="cp-gallery-frame le-bushby-frame">' +
-              '<img class="cp-gallery-img le-bushby-img" src="' + esc(KARL_BUSHBY_SUBLIMATION.artUrl) + '" alt="' + esc(KARL_BUSHBY_SUBLIMATION.artAlt) + '" />' +
-            '</div>' +
-            '<div class="le-bushby-cap">' + esc(KARL_BUSHBY_SUBLIMATION.caption) + '</div>' +
-          '</div>'
-        : '<div class="le-sublimation">' +
-            '<div class="le-sub-kicker">' + esc(ending.sublimationTitle || '终章余韵') + '</div>' +
-            '<div class="le-sub-paras">' +
-              (ending.sublimationParagraphs || []).map(p => '<p>' + esc(p) + '</p>').join('') +
-            '</div>' +
-          '</div>'
+      const page = curBook.pages[pageIdx]
+      const dotsHtml = curBook.pages.map((_, i) =>
+        '<button type="button" class="sb-dot' + (i === pageIdx ? ' on' : '') + '" data-sbdot="' + i + '" aria-label="第 ' + (i + 1) + ' 页"></button>'
+      ).join('')
 
-      const curCard = cards[cardIdx] || cards[0]
-      const shortTabs = ['304 苏知夏', '203 姜晚棠', '205 江屿白', '301 程燃', '102 林晚晴']
-      const lettersHtml = curCard
-        ? '<div class="le-letters-wrap">' +
-            '<button type="button" class="le-letters-toggle" data-leletters>' +
-              (lettersOpen ? '收起各室春日来信 ▴' : '展读 17 号楼各室春日来信 ▾') +
-            '</button>' +
-            '<div class="le-letters-body"' + (lettersOpen ? '' : ' hidden') + '>' +
-              '<div class="sr-tabs le-room-tabs" role="tablist">' +
-                cards.map((c, i) => '<button type="button" role="tab" class="sr-tab' + (i === cardIdx ? ' on' : '') + '" data-srtab="' + i + '">' + esc(shortTabs[i] || c.title) + '</button>').join('') +
-              '</div>' +
-              '<div class="le-room-card">' +
-                '<div class="le-room-head"><b>' + esc(curCard.title) + '</b><span>' + esc(String(curCard.badge || '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').trim()) + '</span></div>' +
-                '<h4 class="le-room-headline">' + esc(curCard.headline) + '</h4>' +
-                '<p class="le-room-story">' + esc(curCard.story) + '</p>' +
-              '</div>' +
-            '</div>' +
+      const unlockedSwitchHtml = unlocked.length > 1
+        ? '<div class="sb-unlocked-pills">' +
+            unlocked.map(id => {
+              const le = LIFE_ENDINGS.find(e => e.id === id)
+              return le
+                ? '<button type="button" class="chip-sm ' + (id === activeId ? 'on' : '') + '" data-sbpick="' + esc(id) + '">' + esc(le.tabLabel) + '</button>'
+                : ''
+            }).join('') +
           '</div>'
         : ''
 
-      host.innerHTML =
-        '<div class="le-theater">' +
-          '<div class="le-tabs" role="tablist" aria-label="三条人生终章">' +
-            LIFE_ENDINGS.map(e =>
-              '<button type="button" role="tab" class="le-tab' + (e.id === ending.id ? ' on' : '') + '" data-letab="' + esc(e.id) + '" aria-selected="' + (e.id === ending.id ? 'true' : 'false') + '">' +
-                esc(e.tabLabel) +
-              '</button>'
-            ).join('') +
-          '</div>' +
-          '<div class="le-hero-block">' +
-            '<div class="le-meta-row">' +
-              '<span class="le-badge">' + esc(ending.badge) + '</span>' +
-              ((run && (run.endingId || run.totalWarmth) && ending.id === earned.id) ? '<span class="le-earned-pill">此夜所赴</span>' : '') +
-            '</div>' +
-            '<h3 class="le-title">' + esc(ending.title) + '</h3>' +
-            '<p class="le-subtitle">' + esc(ending.subtitle) + '</p>' +
-            '<div class="cp-gallery-frame le-art-frame">' +
-              '<img class="cp-gallery-img le-art-img" src="' + esc(ending.artUrl) + '" alt="' + esc(ending.artAlt) + '" />' +
-            '</div>' +
-            '<p class="le-story">' + esc(ending.story) + '</p>' +
-          '</div>' +
-          bushbyHtml +
-          lettersHtml +
+      deck.innerHTML =
+        '<div class="sb-top">' +
+          backBtnHtml('close-sr', '返回', '回到校园夜色') +
+          '<div class="sb-dots">' + dotsHtml + '</div>' +
+          '<span class="sb-step">' + (pageIdx + 1) + ' / ' + curBook.pages.length + '</span>' +
+        '</div>' +
+        unlockedSwitchHtml +
+        '<div class="sb-stage" data-sbstage><div class="sb-page">' + this._renderStoryPageHtml(page) + '</div></div>' +
+        '<div class="sb-pager">' +
+          '<button type="button" class="btn ghost sb-prev" data-sbdir="-1"' + (pageIdx === 0 ? ' disabled' : '') + '>← 上一页</button>' +
+          (pageIdx < curBook.pages.length - 1
+            ? '<button type="button" class="btn primary sb-next" data-sbdir="1">' + esc(page.nextLabel || '下一页 →') + '</button>'
+            : '<button type="button" class="btn primary sb-next" data-act="close-sr">合上书页 · 回到校园</button>') +
         '</div>'
 
-      for (const tb of qsa(host, '[data-letab]')) {
-        tb.onclick = () => {
-          activeId = tb.getAttribute('data-letab') || LIFE_ENDINGS[0].id
+      const st = qs(deck, '[data-sbstage]')
+      if (st) st.scrollTop = 0
+      for (const b of qsa(deck, '[data-act="close-sr"]')) b.onclick = close
+      for (const b of qsa(deck, '[data-sbdot]')) {
+        b.onclick = () => { pageIdx = Number(b.getAttribute('data-sbdot')) || 0; render() }
+      }
+      for (const b of qsa(deck, '[data-sbdir]')) {
+        b.onclick = () => {
+          const dir = Number(b.getAttribute('data-sbdir')) || 0
+          pageIdx = Math.max(0, Math.min(curBook.pages.length - 1, pageIdx + dir))
           render()
         }
       }
-      const lToggle = qs(host, '[data-leletters]')
-      if (lToggle) {
-        lToggle.onclick = () => {
-          lettersOpen = !lettersOpen
-          render()
-        }
-      }
-      for (const rb of qsa(host, '[data-srtab]')) {
-        rb.onclick = () => {
-          cardIdx = Number(rb.getAttribute('data-srtab')) || 0
+      for (const b of qsa(deck, '[data-sbpick]')) {
+        b.onclick = () => {
+          activeId = b.getAttribute('data-sbpick') || activeId
+          curBook = buildBook(activeId)
+          pageIdx = 0
           render()
         }
       }
     }
-    render()
-  }
 
-  /**
-   * Standalone full-screen Three Life-Path Endings & Sublimation showcase accessible from Campus Hub.
-   * @param {{ run?: any, onClose?: () => void }} [opts]
-   */
-  showSpringReunionModal({ run, onClose } = {}) {
-    const s = this._layer()
-    s.classList.add('couple-poster-screen')
-    document.body.classList.add('couple-poster-open')
-    s.innerHTML =
-      '<div class="panel glass wide sr-modal-shell le-modal-shell">' +
-        '<div class="panel-top-nav cp-nav-minimal">' +
-          backBtnHtml('close-sr', '返回', '回到校园夜色') +
-          '<span class="sr-modal-subtag">冬尽春来 · 三途终章</span>' +
-          '<span style="width:42px;"></span>' +
-        '</div>' +
-        '<div data-reunionmodalhost></div>' +
-        '<div class="dialog-actions" style="margin-top:14px;justify-content:center;">' +
-          '<button type="button" class="btn ghost" data-act="close-sr">收起信笺 · 回到冬夜校园</button>' +
-        '</div>' +
-      '</div>'
-    const host = qs(s, '[data-reunionmodalhost]')
-    if (host) this._mountSpringReunionBox(host, run)
-    const close = () => {
-      document.body.classList.remove('couple-poster-open')
-      window.removeEventListener('keydown', onKeyDown)
-      if (onClose) onClose()
-    }
-    /** @param {KeyboardEvent} e */
     const onKeyDown = e => {
+      if (!document.body.contains(s)) return
       if (e.key === 'Escape') { e.preventDefault(); close() }
+      else if (e.key === 'ArrowRight' && pageIdx < curBook.pages.length - 1) { pageIdx += 1; render() }
+      else if (e.key === 'ArrowLeft' && pageIdx > 0) { pageIdx -= 1; render() }
     }
     window.addEventListener('keydown', onKeyDown)
     s.addEventListener('click', e => { if (e.target === s) close() })
-    for (const b of qsa(s, '[data-act="close-sr"]')) {
-      b.onclick = close
-    }
+    this._sbCleanup = () => window.removeEventListener('keydown', onKeyDown)
+    render()
   }
 
   /**

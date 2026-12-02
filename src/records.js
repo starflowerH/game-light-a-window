@@ -23,6 +23,7 @@ function emptyRecords() {
     passCode: '',
     nickname: '',
     unlockedEndings: [],
+    unlockedLifeEndings: [],
     residentBonds: {},
     titles: ['夜巡新人'],
     lastEnding: '',
@@ -53,6 +54,7 @@ export function loadRecords() {
       items: Array.isArray(raw.items) ? raw.items : [],
       history: Array.isArray(raw.history) ? raw.history : [],
       unlockedEndings: Array.isArray(raw.unlockedEndings) ? raw.unlockedEndings : [],
+      unlockedLifeEndings: Array.isArray(raw.unlockedLifeEndings) ? raw.unlockedLifeEndings : [],
       titles: Array.isArray(raw.titles) && raw.titles.length ? raw.titles : base.titles,
       residentBonds: raw.residentBonds && typeof raw.residentBonds === 'object' ? raw.residentBonds : {}
     }
@@ -105,6 +107,7 @@ export function saveNickname(name) {
  * @param {{
  *   totalWarmth?: number, maxCombo?: number, litTotal?: number, bestNightWarmth?: number,
  *   items?: string[], nights?: number, endingId?: string, unlockedEndings?: string[],
+ *   lifeEndingId?: string, unlockedLifeEndings?: string[],
  *   residentBonds?: Record<string, number>, titles?: string[]
  * }} run
  * @returns {any}
@@ -116,6 +119,7 @@ export function mergeRun(records, run) {
     items: [...(base.items || [])],
     history: [...(base.history || [])],
     unlockedEndings: [...(base.unlockedEndings || [])],
+    unlockedLifeEndings: [...(base.unlockedLifeEndings || [])],
     titles: [...(base.titles || [])],
     residentBonds: { ...(base.residentBonds || {}) }
   }
@@ -127,6 +131,11 @@ export function mergeRun(records, run) {
   r.items = Array.from(new Set([...(r.items || []), ...(run.items || [])])).slice(0, 60)
   r.history = [{ t: Date.now(), warmth: run.totalWarmth || 0, combo: run.maxCombo || 0, lit: run.litTotal || 0, nights: run.nights }, ...(r.history || [])].slice(0, 20)
   r.unlockedEndings = Array.from(new Set([...r.unlockedEndings, ...(run.unlockedEndings || [])]))
+  r.unlockedLifeEndings = Array.from(new Set([
+    ...(r.unlockedLifeEndings || []),
+    ...(run.unlockedLifeEndings || []),
+    ...(run.lifeEndingId ? [run.lifeEndingId] : [])
+  ]))
   for (const [room, level] of Object.entries(run.residentBonds || {})) {
     r.residentBonds[room] = Math.max(Number(r.residentBonds[room]) || 0, Number(level) || 0)
   }
@@ -152,6 +161,7 @@ export function adoptCloudPlayer(local, player) {
   r.bestCombo = Math.max(Number(r.bestCombo) || 0, Number(player.bestCombo) || 0)
   r.totalWindows = Math.max(Number(r.totalWindows) || 0, Number(player.totalWindows) || 0)
   r.unlockedEndings = Array.from(new Set([...(r.unlockedEndings || []), ...(player.unlockedEndings || [])]))
+  r.unlockedLifeEndings = Array.from(new Set([...(r.unlockedLifeEndings || []), ...(player.unlockedLifeEndings || [])]))
   r.items = Array.from(new Set([...(r.items || []), ...(player.unlockedItems || [])])).slice(0, 60)
   r.titles = Array.from(new Set([...(r.titles || []), ...(player.titles || [])]))
   for (const [room, level] of Object.entries(player.residentBonds || {})) {

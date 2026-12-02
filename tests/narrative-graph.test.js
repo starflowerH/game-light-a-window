@@ -19,7 +19,10 @@ import {
   buildOfflineEpilogue,
   deepestBondRoom,
   bondLabel,
-  endingGallery
+  endingGallery,
+  LIFE_ENDINGS,
+  resolveLifeEnding,
+  buildEndingStorybook
 } from '../src/narrative-graph.js'
 import {
   CORE_RESIDENT_ROOMS,
@@ -354,5 +357,88 @@ describe('narration stays inside the content policy', () => {
 
   it('does not mention the five-state enum inside prose by accident', () => {
     expect(WINDOW_STATES.LIT).toBe('lit')
+  })
+})
+
+describe('choice-driven life endings & storybook', () => {
+  it('routes an exam-room A-leaning run with solid warmth/stamps to admitted', () => {
+    const ending = resolveLifeEnding({
+      choices: [
+        { roomId: 304, choiceId: 'A', label: '留一盏护眼小灯，十一点半准时合书' },
+        { roomId: 406, choiceId: 'A', label: '合上 408 错题本去走廊伸个懒腰' }
+      ],
+      bondRoomId: 304,
+      stampsEarned: 4,
+      totalWarmth: 260,
+      endingId: 'ENDING_A_WARMTH'
+    })
+    expect(ending.id).toBe('admitted')
+  })
+
+  it('routes a B-leaning gentler rest run to unadmitted_peace', () => {
+    const ending = resolveLifeEnding({
+      choices: [
+        { roomId: 304, choiceId: 'B', label: '合上真题，先吃碗热汤面早点睡' },
+        { roomId: 406, choiceId: 'B', label: '今晚不刷 408 了，去楼下吹会儿风' }
+      ],
+      bondRoomId: 304,
+      stampsEarned: 4,
+      totalWarmth: 240,
+      endingId: 'ENDING_B_COMPANION'
+    })
+    expect(ending.id).toBe('unadmitted_peace')
+  })
+
+  it('routes a life-room (203/205/301) run to beyond_exam', () => {
+    const ending = resolveLifeEnding({
+      choices: [
+        { roomId: 203, choiceId: 'A', label: '帮她给窗台绿萝浇水顺便听首歌' },
+        { roomId: 205, choiceId: 'B', label: '修完最后一台旧收音机就闭眼' },
+        { roomId: 301, choiceId: 'A', label: '喝完半碗热汤把锅涮干净' }
+      ],
+      bondRoomId: 205,
+      stampsEarned: 4,
+      totalWarmth: 250,
+      endingId: 'ENDING_A_WARMTH'
+    })
+    expect(ending.id).toBe('beyond_exam')
+  })
+
+  it('builds 4 distinct-art storybook pages tailored to each ending', () => {
+    const choiceLabel = '留一盏护眼小灯，十一点半准时合书'
+    const admittedBook = buildEndingStorybook({
+      choices: [{ roomId: 304, choiceId: 'A', label: choiceLabel }],
+      bondRoomId: 304,
+      stampsEarned: 4,
+      totalWarmth: 260,
+      litTotal: 32,
+      endingId: 'ENDING_E_DAWN'
+    }, null)
+    expect(admittedBook.ending.id).toBe('admitted')
+    expect(admittedBook.pages).toHaveLength(4)
+    expect(admittedBook.pages.map(p => p.key)).toEqual(['prologue', 'ending', 'sublimation', 'letter'])
+    const admittedArts = admittedBook.pages.map(p => p.artUrl)
+    for (const url of admittedArts) expect(url.length).toBeGreaterThan(5)
+    expect(new Set(admittedArts).size).toBe(4)
+    expect(admittedBook.pages[0].paragraphs.join('')).toContain(choiceLabel)
+    expect(admittedBook.pages[2].artUrl).toContain('ending_admitted_sunrise.webp')
+    expect(admittedBook.pages[3].artUrl).toContain('ending_spring_letter.webp')
+    expect(admittedBook.pages[3].letter).toBeTruthy()
+
+    const peaceBook = buildEndingStorybook({
+      choices: [
+        { roomId: 304, choiceId: 'B', label: '合上真题，先吃碗热汤面早点睡' },
+        { roomId: 406, choiceId: 'B', label: '今晚不刷 408 了，去楼下吹会儿风' }
+      ],
+      bondRoomId: 304,
+      stampsEarned: 4,
+      totalWarmth: 240,
+      litTotal: 25
+    }, null)
+    expect(peaceBook.ending.id).toBe('unadmitted_peace')
+    expect(peaceBook.pages[2].artUrl).toContain('ending_bushby_homecoming.webp')
+    expect(peaceBook.pages[2].paragraphs.join('')).toContain('卡尔·布什比')
+
+    expect(LIFE_ENDINGS.every(e => typeof e.unlockHint === 'string' && e.unlockHint.length > 4)).toBe(true)
   })
 })

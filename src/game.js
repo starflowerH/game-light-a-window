@@ -43,7 +43,7 @@ import {
   dormDef, gameModeDef, endingMeta, seasonDef
 } from '../shared/constants.js'
 import { evaluateRunTier } from '../shared/ranks.js'
-import { RESIDENT_BY_ROOM, chapterMeta } from './narrative-graph.js'
+import { RESIDENT_BY_ROOM, chapterMeta, resolveLifeEnding } from './narrative-graph.js'
 import { buildOfflineDialogue } from './npc-portraits.js'
 import { pickRandomEvent } from './random-events.js'
 import {
@@ -1113,6 +1113,7 @@ export class Game {
     this.scene.releaseLanterns(5)
     this.ui.showSpringReunionModal({
       run: this.run,
+      records: this.records,
       onClose: () => {
         this.scene.setDawn(0)
         this.scene.setSeason(this.season)
@@ -3541,11 +3542,14 @@ export class Game {
     })
     const meta = endingMeta(resolved.endingId)
     this.run.endingId = resolved.endingId; this.run.archetype = meta.title; this.run.bondRoomId = resolved.bondRoomId
+    const lifeEnding = resolveLifeEnding(this.run)
+    this.run.lifeEndingId = lifeEnding.id
     this.run.dormType = this.dormId; this.run.season = this.season; this.run.weather = this.weather; this.run.gameMode = 'star_sweep'
     this.run.unlockedEndings = uniq([...this.records.unlockedEndings, resolved.endingId])
+    this.run.unlockedLifeEndings = uniq([...(this.records.unlockedLifeEndings || []), lifeEnding.id])
     this.run.titles = uniq([...(this.records.titles || []), meta.title]).slice(0, 12)
 
-    this.ui.showEnding({ ending: meta, run: this.run })
+    this.ui.showEnding({ ending: meta, lifeEnding, run: this.run })
     // Transition campus into warm Spring Cherry-Blossom Dawn for the "Next Spring · Where Are They Now" finale
     this.scene.setPaused(false)
     this.scene.setSeason('spring')
@@ -3580,6 +3584,7 @@ export class Game {
       totalWindows: (this.records.totalWindows || 0) + this.run.litTotal,
       plays: (this.records.plays || 0) + 1,
       unlockedEndings: this.run.unlockedEndings,
+      unlockedLifeEndings: this.run.unlockedLifeEndings,
       unlockedItems: this.run.items,
       residentBonds: this.run.residentBonds,
       titles: this.run.titles
