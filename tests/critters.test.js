@@ -7,7 +7,7 @@ import {
   CampusCritterSystem,
   renderCatPortraitSvg
 } from '../src/campus-critters.js'
-import { WINDOW_SCENE_THEMES, WINDOW_VIGNETTE_POOL, getWindowEventVignette } from '../src/campus-vignettes.js'
+import { WINDOW_SCENE_THEMES, WINDOW_VIGNETTE_POOL, getWindowEventVignette, getWindowStoryNode } from '../src/campus-vignettes.js'
 import { CAMPUS_TREE_SPECS, DORM_FLANK_TREE_SPECS } from '../src/campus-trees.js'
 import { RANDOM_EVENTS } from '../src/random-events.js'
 import { loadRecords } from '../src/records.js'
@@ -90,13 +90,28 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     const urls = new Set(WINDOW_SCENE_THEMES.map(t => t.artUrl))
     expect(urls.size).toBe(9)
     for (const u of urls) expect(u).toContain('./art/win_dorm_')
-    expect(WINDOW_VIGNETTE_POOL.length).toBe(27)
+    expect(WINDOW_VIGNETTE_POOL.length).toBe(45)
     const poolText = JSON.stringify(WINDOW_VIGNETTE_POOL)
     expect(poolText).not.toMatch(/望远镜|红枣茶|绿豆汤|送汤/)
     expect(getWindowEventVignette(304, 0, 1).artUrl).toContain('win_dorm_408_math')
     expect(getWindowEventVignette(105, 0, 6).artUrl).toContain('win_dorm_bbq_feast')
     expect(getWindowEventVignette(402, 0, 7).artUrl).toContain('win_dorm_squad_gaming')
     expect(getWindowEventVignette(504, 0, 8).artUrl).toContain('win_dorm_poker_cards')
+
+    // Multi-act branching checks (warm natural vs contrast twist paths across all 9 dorm themes)
+    for (let idx = 0; idx < 9; idx++) {
+      const root = getWindowStoryNode(301, 'root', idx)
+      expect(root.isRoot).toBe(true)
+      expect(root.choices.length).toBe(2)
+      for (const ch of root.choices) {
+        const act2 = getWindowStoryNode(301, ch.nextId, idx)
+        expect(act2.isRoot).toBe(false)
+        expect(act2.artPrompt).toBeTruthy()
+        expect(act2.choices.length).toBe(1)
+        const act3 = getWindowStoryNode(301, act2.choices[0].nextId, idx)
+        expect(act3.endTag).toBeTruthy()
+      }
+    }
 
     const windows = [
       { roomId: 101, r: 0, c: 0, state: WINDOW_STATES.DARK, lit: false },

@@ -9,7 +9,7 @@
 
 import { PALETTES } from './scene.js'
 import { COUPLE_BENCH_INFO } from './campus-critters.js'
-import { WINDOW_SCENE_THEMES, getWindowEventVignette } from './campus-vignettes.js'
+import { WINDOW_SCENE_THEMES, getWindowStoryNode } from './campus-vignettes.js'
 
 const HUB_EXCLAIM_EXPIRED_COOLDOWN_MS = 28000
 const HUB_EXCLAIM_VIEWED_COOLDOWN_MS = 180000
@@ -1293,29 +1293,30 @@ export class Game {
     if (!this._winVignetteStep) this._winVignetteStep = new Map()
     let activeRoom = Number(roomId) || 304
 
-    const lightAndFetch = (rId, advance = false) => {
+    const fetchNode = (rId, nodeId = 'root', burst = false) => {
       const targetWin = this.scene.windows.find(item => item.roomId === rId)
-      if (targetWin) {
+      if (targetWin && burst) {
         this.scene.setWindowState(targetWin, WINDOW_STATES.LIT)
         this.scene.burstAt(targetWin, 0xffe4a0)
       }
-      const prevStep = this._winVignetteStep.get(rId) || 0
-      const step = advance ? prevStep + 1 : prevStep
-      this._winVignetteStep.set(rId, step + 1)
       const themeIdx = this._hubExclaimTheme ? this._hubExclaimTheme.get(rId) : null
-      const v = getWindowEventVignette(rId, step, typeof themeIdx === 'number' ? themeIdx : null)
-      if (v && typeof v.themeIdx === 'number') this._markHubThemeViewed(v.themeIdx)
+      const node = getWindowStoryNode(rId, nodeId, typeof themeIdx === 'number' ? themeIdx : null)
+      if (node && typeof node.themeIdx === 'number') this._markHubThemeViewed(node.themeIdx)
       if (this._hubExclaimViewedAt) this._hubExclaimViewedAt.set(rId, performance.now())
-      return v
+      return node
     }
 
-    const first = lightAndFetch(activeRoom, false)
+    const first = fetchNode(activeRoom, 'root', true)
     this.ui.hideAll()
     this.ui.showWindowVignetteModal({
       vignette: first,
-      onMoreInWindow: () => {
+      onChooseBranch: nextId => {
         if (this.audio && this.audio.cue) this.audio.cue(3)
-        return lightAndFetch(activeRoom, true)
+        return fetchNode(activeRoom, nextId, false)
+      },
+      onRewindRoom: () => {
+        if (this.audio && this.audio.cue) this.audio.cue(2)
+        return fetchNode(activeRoom, 'root', false)
       },
       onExploreOtherWindow: () => {
         this._consumeHubExclaimRoom(activeRoom, { viewed: true })
@@ -1334,7 +1335,7 @@ export class Game {
           : activeRoom
         activeRoom = nextRoomId
         if (this.audio && this.audio.lit) this.audio.lit(activeRoom)
-        return lightAndFetch(activeRoom, false)
+        return fetchNode(activeRoom, 'root', true)
       },
       onClose: () => {
         this._consumeHubExclaimRoom(activeRoom, { viewed: true })

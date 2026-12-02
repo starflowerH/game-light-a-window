@@ -4713,6 +4713,60 @@ body.is-gameplay #icp-footer {
   background: rgba(255, 255, 255, 0.05);
   color: #d6e0f4;
 }
+.nv-ask-btn.is-twist {
+  border-color: rgba(164, 188, 232, 0.40);
+  background: rgba(114, 146, 204, 0.14);
+  color: #e4ecfc;
+}
+.nv-ask-btn.is-twist:hover {
+  background: rgba(114, 146, 204, 0.24);
+  border-color: rgba(182, 204, 244, 0.62);
+}
+.wv-mood-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgba(244, 226, 192, 0.88);
+  border: 1px solid rgba(244, 222, 184, 0.26);
+  background: rgba(255, 226, 174, 0.08);
+  white-space: nowrap;
+}
+.wv-mood-pill.is-twist {
+  color: rgba(202, 218, 248, 0.92);
+  border-color: rgba(164, 188, 232, 0.34);
+  background: rgba(114, 146, 204, 0.14);
+}
+.wv-mood-pill.is-end {
+  color: rgba(212, 224, 244, 0.82);
+  border-color: rgba(212, 224, 244, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+}
+.wv-end-seal {
+  margin: 2px auto 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: rgba(244, 224, 186, 0.86);
+  border: 1px dashed rgba(244, 224, 186, 0.28);
+  background: rgba(255, 226, 174, 0.06);
+  text-align: center;
+  width: fit-content;
+}
+.win-vignette-panel .nv-role {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.win-vignette-panel .win-vignette-acts {
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
 .win-vignette-text {
   text-align: left;
   font-size: clamp(13.5px, 1.5vw, 15.5px);

@@ -3620,16 +3620,18 @@ export class UI {
   }
 
   /**
-   * Minimalist Light-Wash Window Story Vignette Modal (triggered when clicking any dorm window in Hub).
-   * Supports natural poetic follow-up & drifting to another glowing dormitory window!
+   * Minimalist Light-Wash Window Story Vignette Modal (triggered when clicking a lit `!` dorm window in Hub).
+   * Supports rich multi-act branching follow-ups (natural / contrast twists), rewinding, & hopping to another lit window!
    * @param {{
-   *   vignette: { title: string, artUrl: string, text: string, askMore?: string },
-   *   onMoreInWindow?: () => ({ title: string, artUrl: string, text: string, askMore?: string } | null),
-   *   onExploreOtherWindow?: () => ({ title: string, artUrl: string, text: string, askMore?: string } | null),
+   *   vignette: { title: string, artUrl: string, text: string, moodTag?: string, endTag?: string, isRoot?: boolean, choices?: Array<{ label: string, nextId: string, mood?: string }>, askMore?: string },
+   *   onChooseBranch?: (nextId: string) => any,
+   *   onRewindRoom?: () => any,
+   *   onMoreInWindow?: () => any,
+   *   onExploreOtherWindow?: () => any,
    *   onClose?: () => void
    * }} opts
    */
-  showWindowVignetteModal({ vignette, onMoreInWindow, onExploreOtherWindow, onClose }) {
+  showWindowVignetteModal({ vignette, onChooseBranch, onRewindRoom, onMoreInWindow, onExploreOtherWindow, onClose }) {
     if (!vignette) return
     const s = this._layer()
     s.classList.add('couple-poster-screen')
@@ -3641,28 +3643,36 @@ export class UI {
         '<div class="panel-top-nav cp-nav-minimal">' +
           backBtnHtml('close-wv', '返回', '回到校园夜色') +
           '<span class="nv-role" data-wvtitle></span>' +
-          '<span style="width:42px;"></span>' +
+          '<span class="wv-mood-pill" data-wvmood hidden></span>' +
         '</div>' +
         '<div class="cp-gallery-frame nv-frame">' +
           '<img class="cp-gallery-img" data-wvimg src="" alt="" />' +
         '</div>' +
         '<p class="nv-quote win-vignette-text" data-wvtext></p>' +
-        '<div class="nv-foot-ask win-vignette-acts">' +
-          (onMoreInWindow ? '<button type="button" class="nv-ask-btn" data-wvmore></button>' : '') +
-          (onExploreOtherWindow ? '<button type="button" class="nv-ask-btn subtle" data-wvother>去看看另一扇带「！」的亮窗</button>' : '') +
-        '</div>' +
+        '<div class="wv-end-seal" data-wvend hidden></div>' +
+        '<div class="nv-foot-ask win-vignette-acts" data-wvacts></div>' +
       '</div>'
 
     const panelEl = qs(s, '.win-vignette-panel')
     const titleEl = qs(s, '[data-wvtitle]')
+    const moodEl = qs(s, '[data-wvmood]')
     const imgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-wvimg]'))
     const textEl = qs(s, '[data-wvtext]')
-    const moreBtn = qs(s, '[data-wvmore]')
-    const otherBtn = qs(s, '[data-wvother]')
+    const endEl = qs(s, '[data-wvend]')
+    const actsEl = qs(s, '[data-wvacts]')
 
     const renderBody = () => {
       if (panelEl) panelEl.setAttribute('aria-label', cur.title)
       if (titleEl) titleEl.textContent = cur.title
+      if (moodEl) {
+        if (cur.moodTag) {
+          moodEl.hidden = false
+          moodEl.textContent = cur.moodTag
+          moodEl.className = 'wv-mood-pill' + (cur.moodTag.includes('反差') ? ' is-twist' : cur.moodTag.includes('尾声') ? ' is-end' : '')
+        } else {
+          moodEl.hidden = true
+        }
+      }
       if (imgEl) {
         if (imgEl.getAttribute('src') !== cur.artUrl) {
           imgEl.classList.add('is-swapping')
@@ -3674,7 +3684,62 @@ export class UI {
         imgEl.alt = cur.title
       }
       if (textEl) textEl.textContent = cur.text
-      if (moreBtn) moreBtn.textContent = cur.askMore || '窗里后来怎么了？'
+      if (endEl) {
+        if (cur.endTag) {
+          endEl.hidden = false
+          endEl.textContent = cur.endTag
+        } else {
+          endEl.hidden = true
+        }
+      }
+      if (actsEl) {
+        const parts = []
+        const choices = Array.isArray(cur.choices) ? cur.choices : []
+        if (choices.length && onChooseBranch) {
+          for (const ch of choices) {
+            const cls = 'nv-ask-btn' + (ch.mood === 'twist' || ch.mood === 'sad' ? ' is-twist' : '')
+            parts.push('<button type="button" class="' + cls + '" data-wvchoice="' + esc(ch.nextId) + '">' + esc(ch.label) + '</button>')
+          }
+        } else if (!choices.length && onMoreInWindow && !cur.endTag) {
+          parts.push('<button type="button" class="nv-ask-btn" data-wvmore>' + esc(cur.askMore || '窗里后来怎么了？') + '</button>')
+        }
+        if (cur.endTag && !cur.isRoot && onRewindRoom) {
+          parts.push('<button type="button" class="nv-ask-btn" data-wvrewind>回到刚才岔路口，试试另一种后续</button>')
+        }
+        if (onExploreOtherWindow) {
+          parts.push('<button type="button" class="nv-ask-btn subtle" data-wvother>去看看另一扇带「！」的亮窗</button>')
+        }
+        actsEl.innerHTML = parts.join('')
+
+        for (const chBtn of qsa(actsEl, '[data-wvchoice]')) {
+          chBtn.onclick = () => {
+            const nextId = chBtn.getAttribute('data-wvchoice') || ''
+            const next = onChooseBranch && nextId ? onChooseBranch(nextId) : null
+            if (next) { cur = next; renderBody() }
+          }
+        }
+        const moreBtn = qs(actsEl, '[data-wvmore]')
+        if (moreBtn && onMoreInWindow) {
+          moreBtn.onclick = () => {
+            const next = onMoreInWindow()
+            if (next) { cur = next; renderBody() }
+          }
+        }
+        const rewindBtn = qs(actsEl, '[data-wvrewind]')
+        if (rewindBtn && onRewindRoom) {
+          rewindBtn.onclick = () => {
+            const next = onRewindRoom()
+            if (next) { cur = next; renderBody() }
+          }
+        }
+        const otherBtn = qs(actsEl, '[data-wvother]')
+        if (otherBtn && onExploreOtherWindow) {
+          otherBtn.onclick = () => {
+            const next = onExploreOtherWindow()
+            if (next) { cur = next; renderBody() }
+          }
+        }
+      }
     }
 
     const close = () => {
@@ -3689,18 +3754,6 @@ export class UI {
     window.addEventListener('keydown', onKeyDown)
     s.addEventListener('click', e => { if (e.target === s) close() })
     for (const b of qsa(s, '[data-act="close-wv"]')) b.onclick = close
-    if (moreBtn && onMoreInWindow) {
-      moreBtn.onclick = () => {
-        const next = onMoreInWindow()
-        if (next) { cur = next; renderBody() }
-      }
-    }
-    if (otherBtn && onExploreOtherWindow) {
-      otherBtn.onclick = () => {
-        const next = onExploreOtherWindow()
-        if (next) { cur = next; renderBody() }
-      }
-    }
     renderBody()
   }
 

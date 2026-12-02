@@ -46,226 +46,507 @@ const WINDOW_ART_ROTATION = [
 ]
 
 /**
- * Nine authentic Chinese university dormitory winter-night scenes (three follow-up slices each),
- * spanning coding, 408/math study, English prep, fitness, balcony breaks, BBQ takeout feast, squad gaming, and poker cards.
+ * Build flat slice compatibility array from a rich multi-act story graph.
+ * @param {string} rootNodeId
+ * @param {Record<string, any>} nodes
+ */
+function flattenGraphSlices(rootNodeId, nodes) {
+  const ordered = [nodes[rootNodeId]]
+  for (const [k, v] of Object.entries(nodes)) {
+    if (k !== rootNodeId) ordered.push(v)
+  }
+  return ordered.filter(Boolean).map(n => ({
+    id: n.id,
+    subtitle: n.subtitle,
+    askMore: (n.choices && n.choices[0] && n.choices[0].label) || '往下看看',
+    text: n.text
+  }))
+}
+
+function makeGraphTheme({ key, artUrl, nodes }) {
+  return {
+    key,
+    artUrl,
+    rootNodeId: 'root',
+    nodes,
+    items: flattenGraphSlices('root', nodes)
+  }
+}
+
+/**
+ * Nine grounded contemporary Chinese university dormitory multi-act story graphs.
+ * Every window builds atmosphere first, then branches into contrasting paths
+ * (logical/warm/funny vs unexpected twist/bittersweet/oppressive/cathartic).
  */
 export const WINDOW_SCENE_THEMES = [
-  {
+  makeGraphTheme({
     key: 'coding',
     artUrl: './art/win_dorm_coding.webp?v=2',
-    items: [
-      {
-        id: 'w_coding_a',
-        subtitle: '写到零点前的最后一行代码',
-        askMore: '跑通测试之后他准备睡了吗？',
-        text: '台灯把上床下桌的木桌面照得暖黄，笔记本屏幕上最后一个单元测试终于全绿通过。他把代码推上远程仓库，抿了一口晾温的白开水——今晚不再死磕新需求，明天早八前刚好够睡足七小时。'
+    nodes: {
+      root: {
+        id: 'w_coding_root',
+        subtitle: '测试全绿推上仓库的零点十分',
+        moodTag: '初见 · 零点桌前',
+        text: '台灯把木桌面烤得发暖，终端最后一行绿色 PASS 跳出来时，程宇重重吁出一口闷气，顺手敲下 git push。磨了两天两夜的并发死锁终于咽了气，他端起彻底凉透的白开水喝了一口，瞥见屏幕右下角的时间——00:10，明早八点还有节全勤实验课全凭一口仙气硬撑。',
+        choices: [
+          { label: '点开右下角刚跳出来的邮箱红点', nextId: 'tense_a', mood: 'twist' },
+          { label: '在寝室小群发个「下班」表情包', nextId: 'warm_a', mood: 'natural' }
+        ]
       },
-      {
-        id: 'w_coding_b',
-        subtitle: '合上电脑前的代码备忘',
-        askMore: '桌角还压着什么便签？',
-        text: '顺手把明早要改的两个边界条件记在桌面便签上，电脑合盖进入休眠。窗外阳台门透着细雪寒气，屋里这盏小台灯安静得正好。'
+      tense_a: {
+        id: 'w_coding_tense_a',
+        subtitle: '凌晨准点自动投递的「感谢信」',
+        moodTag: '反差 · 现实',
+        artPrompt: 'Dark late-night dorm desk lit only by dim blue laptop screen showing a polite rejection email icon, empty cold mug beside mechanical keyboard, protagonist sitting still in slate-indigo shadows.',
+        text: '鬼使神差顺手点了一次刷新。收件箱最上方立刻多出一封主题无比礼貌的邮件——投递两个月、硬过完两轮技术面还连肝三晚笔试项目的公司，赶在零点整准时群发回复：「经综合评估，本次岗位暂未能与您进一步推进，简历已纳入我司人才库。」空调正吹出干冷的白噪风，他盯着「综合评估」四个字足足发了两分钟呆，连风扇散热声都忽然显得刺耳。',
+        choices: [
+          { label: '关掉这页邮箱前，他最后又点了哪里', nextId: 'tense_b', mood: 'sad' }
+        ]
       },
-      {
-        id: 'w_coding_c',
-        subtitle: '键盘停下之后的冬夜静谧',
-        askMore: '他临睡前还会翻看桌面记事吗？',
-        text: '室友打着哈欠从下铺路过，顺手把喝空的马克杯搁进塑料洗漱篮。关掉屏幕护眼灯的瞬间，瓷砖地面反射着一点阳台窗外落雪的微白。'
+      tense_b: {
+        id: 'w_coding_tense_b',
+        subtitle: '把筛选条件调宽一格再爬上床',
+        moodTag: '尾声 · 成年人的体面',
+        artPrompt: 'Same upper-lower bunk dorm almost completely dark now, tiny phone screen faintly glowing under the upper bunk railing before locking.',
+        text: '没人能替他重写简历，也没什么奇迹般的反转电话。程宇吸了口气点下归档，一口咽干杯底冷水，顺手切到招聘软件把预期城市从「只看一线」改成了「不限」，又记下明天上午十点那家小公司的一面提醒。合盖，关灯，顺着冰脚的铁梯往上爬——难受大概只批了两分钟，剩下还得靠明早醒来接着面。',
+        endTag: '夜深微凉 · 明早十点还有一面'
+      },
+      warm_a: {
+        id: 'w_coding_warm_a',
+        subtitle: '门把手上挂着半份温热的烤冷面',
+        moodTag: '顺理成章 · 暖意',
+        artPrompt: 'Slightly ajar dorm security door showing a plastic insulated bag hanging cleanly on the inner door handle under warm corridor light strip.',
+        text: '群里刚甩出去一只瘫软小猫表情包，上铺床帘后立刻传出老四闷在被窝里的嗓门：「就知道你小子还在死磕那破项目，下床往防盗门把手上瞧一眼。」程宇摸过去拧开锁，里侧果然勾着个小保温袋，里面是一份加双蛋火腿的烤冷面——外头裹着两层锡纸，摸起来居然还有温度。',
+        choices: [
+          { label: '他往上铺探头问「这大半夜哪来的」', nextId: 'warm_b', mood: 'warm' }
+        ]
+      },
+      warm_b: {
+        id: 'w_coding_warm_b',
+        subtitle: '「快炫了吧，下周脚本我还指望你捞我！」',
+        moodTag: '尾声 · 宿舍义气',
+        artPrompt: 'Guy sitting cheerfully on dorm chair holding chopsticks over steaming folded grilled noodle snack at desk, smiling up toward upper bunk rail.',
+        text: '上铺露出一截毛茸茸的脑袋理直气壮：「十点下晚自习顺路带了两份，怕放外头凉透刚才特地在暖气片旁烤着等你。别感动啊，后天大作业压测脚本我还指望抱你大腿！」程宇笑着狠咬一大口微甜带辣的烤冷面，回了一句「明儿给你写全套中文注释」。',
+        endTag: '胃里热乎 · 冬天没那么冷了'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'math_408',
     artUrl: './art/win_dorm_408_math.webp?v=2',
-    items: [
-      {
-        id: 'w_408_a',
-        subtitle: '高数真题与 408 的草稿纸',
-        askMore: '便利贴上写着什么计划？',
-        text: '夹灯照亮摊开的《数据结构》二叉树草图和写满积分推导的 A4 草稿纸。卡了半晚的操作系统 PV 同步题总算画清了状态流转，旁边银色保温杯正好喝见底——今晚的进度已经很稳了。'
+    nodes: {
+      root: {
+        id: 'w_408_root',
+        subtitle: '写穿第十张草稿纸的 PV 原语',
+        moodTag: '初见 · 刷题深夜',
+        text: '小夹灯罩着半桌真题与写得密密麻麻的草稿。阿铭卡了整晚的操作系统多生产者同步总算画顺信号量流转，黑笔啪嗒一声搁上书页，银色保温杯也刚好见了底。看着旁边叠得快能垫桌脚的 A4 草稿，心里难得冒出点实打实的底气。',
+        choices: [
+          { label: '扫一眼考研百人群突然弹出的截图', nextId: 'tense_a', mood: 'twist' },
+          { label: '接住对面桌面突然抛过来的一盒东西', nextId: 'warm_a', mood: 'natural' }
+        ]
       },
-      {
-        id: 'w_408_b',
-        subtitle: '木书格旁贴着的三行明日清单',
-        askMore: '他今晚大概几点爬上床？',
-        text: '书架夹层上贴着一张小纸条：「明早背三十个高频词、刷两道树形 DP、下午四点下楼跑两圈」。合上 408 真题卷，明天继续一题一题慢慢啃。'
+      tense_a: {
+        id: 'w_408_tense_a',
+        subtitle: '考研交流群半夜刷屏的「缩招公示」',
+        moodTag: '反差 · 压抑',
+        artPrompt: 'Close-up atmosphere of the dorm desk illuminated by harsh phone white glow reading an unsettling chart while textbook lies open under amber lamp, tense slumped posture.',
+        text: '刚抓起手机想调闹钟，那个考研信息群忽然被一张刚流出的院系推免公示表炸醒——目标专业推免生比去年暴涨一倍，统考名额直接砍成了个位数。群里瞬间刷出满屏「鼠了」「快跑」「大晚上能不能让人安生睡觉」。阿铭盯着那个缩到一巴掌数得过来的名额看了五分钟，握在指间忘记按回笔帽的中性笔，在刚算完的大题纸角悄悄阴出了一团黑。',
+        choices: [
+          { label: '盯着桌上一大摞旧资料，他最后怎么选', nextId: 'tense_b', mood: 'sad' }
+        ]
       },
-      {
-        id: 'w_408_c',
-        subtitle: '写完第十张草稿纸的松弛感',
-        askMore: '铅笔盒里又少了几支替芯？',
-        text: '对面桌的兄弟刚好翻身扔过来半盒黑色中性笔芯：「别攒了，先去洗把热水脸。」他笑了笑把最后一道计组流水线题收进文件夹，起身伸了个大懒腰。'
+      tense_b: {
+        id: 'w_408_tense_b',
+        subtitle: '把千人大群折叠，只把闹钟调早十分钟',
+        moodTag: '尾声 · 硬扛',
+        artPrompt: 'Quiet empty chair and neatly stacked tall pile of 408 and calculus notebooks under warm small clip lamp, alarm clock set beside mug.',
+        text: '确实难，确实概率又往下掉了一截；可真题已经刷过两轮、笔记攒了三大本，这时候把笔摔了明天难道就不找工作了吗？阿铭长吐一口气，顺手把那个制造焦虑的群点成「折叠并免打扰」，撕掉被墨洇花的那角纸，把明早闹钟往前提了十分钟：「行了，刷到这儿谁退谁亏，按自己节奏接着啃吧。」',
+        endTag: '关掉群聊 · 只管自己往前走'
+      },
+      warm_a: {
+        id: 'w_408_warm_a',
+        subtitle: '隔着一米过道精准扔来的替芯与黑巧',
+        moodTag: '顺理成章 · 战友',
+        artPrompt: 'Two roommates across the dorm aisle tossing stationery and chocolate under warm glowing desk lights, relaxed tired grins.',
+        text: '对面一直闷头对答案的大磊头也没抬，顺手朝他这边丢来两根拆封的 0.5 黑笔芯和半板黑巧克力：「听你从九点半起叹了七口气了，高数压轴反常积分卡住了？歇五分钟，要不咱们摸去走廊尽头吹口冷风醒醒神。」',
+        choices: [
+          { label: '两人披着外套真摸出房门了吗？', nextId: 'warm_b', mood: 'warm' }
+        ]
+      },
+      warm_b: {
+        id: 'w_408_warm_b',
+        subtitle: '贴着走廊暖气片对完半道压轴大题',
+        moodTag: '尾声 · 默契',
+        artPrompt: 'Two hoodie-clad students leaning against a winter dormitory hallway radiator with thermoses chatting quietly under dim corridor light.',
+        text: '怕惊动楼下宿管大爷到底没下楼，两个穿加绒睡衣的家伙抱着保温杯贴在走廊安全门边的暖气片上站了五分钟，借着安全出口绿光争完一种简便放缩法，哈哈一乐回屋躺下——这晚上居然比吃褪黑素睡得还沉。',
+        endTag: '有人搭腔 · 长夜就不会太难熬'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'fitness',
     artUrl: './art/win_dorm_fitness.webp?v=2',
-    items: [
-      {
-        id: 'w_fit_a',
-        subtitle: '熄灯前的过道哑铃加练',
-        askMore: '练完这一组他们聊了些啥？',
-        text: '写完一套数学卷子坐得腰酸，干脆在两排上床下桌中间的瓷砖过道铺开健身垫，拿起哑铃做了三组弯举与俯卧撑。斜靠在梯子旁的室友一边晃着摇摇杯一边帮数最后五下。'
+    nodes: {
+      root: {
+        id: 'w_fit_root',
+        subtitle: '瓷砖过道上的三组弯举与摇摇杯',
+        moodTag: '初见 · 过道加练',
+        text: '连写了三个小时代码腰快断成两截，阿野干脆在过道铺上瑜伽垫拎起一对黑哑铃。斜靠在左床铁梯上的室友阿涛晃着蛋白粉摇摇杯充当人形节拍器：「十七、十八——哎别借腰甩啊，最后两下起不来我明早帮你发校园墙公开处刑！」',
+        choices: [
+          { label: '咬牙做完二十下后，听见他们怎么打赌', nextId: 'warm_a', mood: 'natural' },
+          { label: '擦汗低头看了一眼手机余额，笑意慢慢收住', nextId: 'sad_a', mood: 'twist' }
+        ]
       },
-      {
-        id: 'w_fit_b',
-        subtitle: '轻放回墙角的哑铃与拉伸',
-        askMore: '冲完澡是不是就能秒睡了？',
-        text: '练完出了一层微汗，整个人反倒从一天盯屏幕的疲惫里松弛下来。把黑哑铃轻轻放回墙角免得吵到楼下，冲个热水澡刚好赶上熄灯躺平。'
+      warm_a: {
+        id: 'w_fit_warm_a',
+        subtitle: '一拍脑袋约下的明晨五公里和灌汤包',
+        moodTag: '顺理成章 · 明朗',
+        artPrompt: 'Two roommates grinning and bumping fists beside dorm desk and gym mat after finishing sets.',
+        text: '练完背心微潮，闷坐一整天涨痛的太阳穴一下散了个七七八八。阿涛把卷起来的防滑垫靠墙塞稳当，顺嘴激了一句：「明早没早八，敢不敢六点半爬起来跟我去西操场刷五公里？跑完直接冲一食堂头锅肉沫粉丝！」两个家伙原地击了次掌。',
+        choices: [
+          { label: '结果第二天六点半的闹钟叫醒谁了？', nextId: 'warm_b', mood: 'warm' }
+        ]
       },
-      {
-        id: 'w_fit_c',
-        subtitle: '靠着铁梯立下的早跑之约',
-        askMore: '真能按时在清晨六点半起床吗？',
-        text: '梯子旁的室友晃晃手里的蛋白粉摇摇杯乐道：「明儿下午没课去西操场跑十圈啊，跑完正好顺路打包三笼灌汤包回来。」两人碰了下拳头笑出声来。'
+      warm_b: {
+        id: 'w_fit_warm_b',
+        subtitle: '七点二十才并排溜达在操场跑道边',
+        moodTag: '尾声 · 真实快乐',
+        artPrompt: 'Morning winter campus light outside dorm balcony window as two sneakers stand neatly lined up inside warm dorm doorway.',
+        text: '事实再次验证六点半闹钟对当代大学生基本无效——两人在被窝相互敷衍按停三次响铃，硬拖到七点二十才顶着鸡窝头套羽绒服冲下楼，绕西操场边跑边喘凑够三公里，照样神清气爽抢空了一笼热腾腾的灌汤包。',
+        endTag: '三公里也是跑 · 灌汤包真香'
+      },
+      sad_a: {
+        id: 'w_fit_sad_a',
+        subtitle: '不是卷身材，只是得把自己累到能睡着',
+        moodTag: '反差 · 隐忍压力',
+        artPrompt: 'Boy sitting quietly on the edge of the lower wooden chair holding towel with head slightly bowed while roommate is unaware in background.',
+        text: '阿涛拿毛巾扔他打趣：「天天这么狠练，小心明天拿笔写字手都在抖。」阿野笑着抹了把额头没往下解释——上个月家里的小门面遇到退租赔款一下子背了不少账，他这学期生活费全靠周末连赶三家初三数学家教硬凑；最近一躺平闭眼脑子就自动算开支根本睡不着，只能赶在熄灯前把自己胳膊练酸练透，好歹钻被窝能倒头晕过去。',
+        choices: [
+          { label: '熄灯钻进被窝后，枕边手机忽然震了一声', nextId: 'sad_b', mood: 'warm' }
+        ]
+      },
+      sad_b: {
+        id: 'w_fit_sad_b',
+        subtitle: '「这个月孩子数学多考十五分，老师辛苦啦」',
+        moodTag: '尾声 · 喘息微光',
+        artPrompt: 'Warm tiny amber glow from phone notification inside dark upper bunk bed rail showing quiet relief.',
+        text: '黑灯十分钟后，枕边微信忽然震了这晚最后一下。是家教学生家长发来一笔提前结清的当月课时费，零头直接凑成整数，附带一行语音转文字：「阿野老师早点休息哈，这次月考孩子刚说有十来分都是你押中的题型，下周六还老时间！」他悄悄收款截好账本，呼出一口长气翻身裹紧棉被——今晚不用硬撑，也能睡个整觉了。',
+        endTag: '黑夜里攒下的体面 · 这晚终于踏实'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'english_bunk',
     artUrl: './art/win_dorm_english_bunk.webp?v=2',
-    items: [
-      {
-        id: 'w_eng_a',
-        subtitle: '上铺夹灯下的考研英语单词',
-        askMore: '明天早读打算怎么过这一单元？',
-        text: '踩着灰色铁梯爬上铺，靠在厚被子上拧开暖黄小夹灯。耳机里循环着英语阅读长难句精讲，对照着平板里的生词本划掉最后二十个词——阳台玻璃外飘着细雪，上铺的角落却安静又踏实。'
+    nodes: {
+      root: {
+        id: 'w_eng_root',
+        subtitle: '贴近天花板的那一小块暖光',
+        moodTag: '初见 · 上铺角落',
+        text: '光着脚踩上冰凉铁梯爬回上铺，拉严实遮光帘一半再打开夹灯。头戴耳机里正 1.25 倍速循环阅读外刊精讲，平板生词本上还剩最后十九个眼熟又老拼混的长难词。窗外冷风吹过阳台纱窗轻响，衬得这方一米宽小床铺安静得像台太空舱。',
+        choices: [
+          { label: '最后一个词刚划完绿勾，下铺床板轻轻叩了两下', nextId: 'warm_a', mood: 'natural' },
+          { label: '摘下耳机那一秒，底下全熄了灯的寂静涌上来', nextId: 'sad_a', mood: 'twist' }
+        ]
       },
-      {
-        id: 'w_eng_b',
-        subtitle: '护栏边亮着微光的单词书',
-        askMore: '耳机摘下之后窗外有什么声音？',
-        text: '顺手把今天总背错的几个熟词僻义标上荧光记号，摘下头戴耳机挂上梯柱。冷风从阳台门缝轻轻掠过，这一页背完就可以放心闭眼啦。'
+      warm_a: {
+        id: 'w_eng_warm_a',
+        subtitle: '属于整间屋子的三下「关灯暗号」',
+        moodTag: '顺理成章 · 默契',
+        artPrompt: 'Soft glance peeking over upper wooden bedrail down toward lower desk warm mug cleanly framed in cozy dorm ink watercolor.',
+        text: '下方床板被人用指关节清脆地笃笃敲了三下——那是屋里默认的「晚安协议」：水壶烧好最后一轮，问问楼上还有谁要下去接温水，或者大家一起倒数三秒熄夹灯睡觉。小宇朝梯子探出半个头比了个大大的 OK，赶紧喝两口温水爬回来缩进厚棉被里。',
+        choices: [
+          { label: '第二天早读翻开平板壳，发现张叠好的纸条', nextId: 'warm_b', mood: 'warm' }
+        ]
       },
-      {
-        id: 'w_eng_c',
-        subtitle: '裹紧被角留给明天的一张小标签',
-        askMore: '他今晚还打算复盘一遍阅读吗？',
-        text: '把蓝色金属护栏内侧的小台灯调暗一档，明天作文模板只需要顺两遍就够。被窝慢慢暖透上来，整间屋子只剩楼道偶有脚步走过的轻响。'
+      warm_b: {
+        id: 'w_eng_warm_b',
+        subtitle: '「桌角鸡蛋灌饼放保温袋里了，早自习带走」',
+        moodTag: '尾声 · 日常温柔',
+        artPrompt: 'Handwritten folded sticky note tucked nicely beside closed tablet and thermos on sunny morning dorm desk edge.',
+        text: '早上六点四十摸黑下床穿外套，发现生词本封面下压着下铺室友留的便利贴——原来人家五点多起来去赶校车实习，顺手在楼下买多了一张现烙肉蛋灌饼用报纸包着捂进他桌角保温袋里：「昨晚顺路多买了一张，别空着胃上早读！」',
+        endTag: '素昧平生的照顾变成自家人'
+      },
+      sad_a: {
+        id: 'w_eng_sad_a',
+        subtitle: '背到第 142 天打卡时突然的自我怀疑',
+        moodTag: '反差 · 孤独怀疑',
+        artPrompt: 'Boy crouched in upper bunk looking quietly toward dark glass balcony night snow with open tablet light reflecting dimly.',
+        text: '摘掉头戴耳机那刻，耳畔静得连楼道老旧水表走字声都能听清。全寝另外三个人里一个保研上岸每晚十点半秒睡，一个秋招签完三方在被窝刷剧发笑，还有一个早已定好留学路子；整间屋只剩下自己头顶倔强悬着一团孤单小黄灯。盯着「连续背词第 142 天」的数字，一个最讨厌却怎么都按不下去的念头冒出来：「万一年底线压根没过……现在挨的这半年冻算什么呢？」',
+        choices: [
+          { label: '他趴上蓝色护栏，掀开半角玻璃窗帘往对面楼看去', nextId: 'sad_b', mood: 'warm' }
+        ]
+      },
+      sad_b: {
+        id: 'w_eng_sad_b',
+        subtitle: '对面楼层里还有二十几扇没关的灯',
+        moodTag: '尾声 · 静默同行',
+        artPrompt: 'View looking through snowy dorm balcony window out across courtyard toward neighboring dorm facade dotted with warm lonely lit windows.',
+        text: '隔着飘碎雪的寒夜校园，对面那栋研究生宿舍与南区教学楼玻璃幕墙里，居然也稀稀落落亮着一排排同样固执没灭的小灯。看不清那边是写代码还是刷真题，可莫名其妙心里那股憋得喘不过气的孤立感一下散开半截。他把手机明天六点的闹钟划亮确认绿灯：「行吧，先不用想年底，先把明早这页单词过了再说。」',
+        endTag: '不是一个人 · 这夜熄灯安心睡'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'girl_study',
     artUrl: './art/win_dorm_study_night.webp?v=2',
-    items: [
-      {
-        id: 'w_study_a',
-        subtitle: '便利贴与英语阅读精翻',
-        askMore: '书格上还压着哪本笔记？',
-        text: '木书格贴着一排彩色便利贴，牛津高阶词典旁摊着写满长难句结构批注的英语真题本。她把今天整理好的高数错题抄进活页本，保温杯还冒着一丝温热水汽，决定到点就关灯护肤休息。'
+    nodes: {
+      root: {
+        id: 'w_study_root',
+        subtitle: '书格边排成一列的彩色便利贴',
+        moodTag: '初见 · 台灯夜读',
+        text: '暖灯铺在摊开的英语阅读真题卷上，右手木书格贴满红蓝黄三色易错提醒，水杯还冒着一丝温白热气。林溪把刚拆顺结构的长难句用红笔标好斜杠，瞄了眼桌面电子钟——23:42，写完最后两道完形填空正好赶去冷水房接水擦洗休息。',
+        choices: [
+          { label: '刚写完最后一句，微信跳出妈妈连着两条又撤回的语音', nextId: 'sad_a', mood: 'twist' },
+          { label: '刚伸了个懒腰，对面床上突然垂下一只手里握着的东西', nextId: 'warm_a', mood: 'natural' }
+        ]
       },
-      {
-        id: 'w_study_b',
-        subtitle: '整理好桌面与明早的书包',
-        askMore: '临睡前她还有点什么小习惯？',
-        text: '她顺手把草稿纸叠整齐压进文具袋，路过阳台门旁的穿衣镜检查了一下明天早课要穿的厚针织外套——哪怕每天只啃透几道题，也算实打实往前走了一步。'
+      sad_a: {
+        id: 'w_study_sad_a',
+        subtitle: '凌晨一点先撤回语音、再输入半天的那行字',
+        moodTag: '反差 · 破防瞬间',
+        artPrompt: 'Girl sitting frozen at desk holding phone screen close while red-marked practice exam papers stay spread under the warm desk lamp.',
+        text: '都快零点了，桌面手机屏忽然连着亮了三下——妈妈先后发来两条只有四秒的微信语音，林溪指尖还没点上去就被立刻显示成「对方已撤回一条消息」。随后顶部足足亮了将近一分钟「对方正在输入…」，最后蹦出来的只有淡淡一行：「闺女没睡着啊？妈刚看天气预报说你们那下冻雪了，实在累了咱就不拼那个破证了，回来考个家里单位也体体面面。」握着中性笔的右手忽然一僵，眼眶一下子红透——她前阵子报喜不报忧说「特轻松」，原来全被一眼看穿了。',
+        choices: [
+          { label: '擦掉眼角后，她最后给妈妈拍过去一张什么照片？', nextId: 'sad_b', mood: 'sad' }
+        ]
       },
-      {
-        id: 'w_study_c',
-        subtitle: '合上词典前偷瞄一眼的雪夜窗户',
-        askMore: '同屋姐妹刚刚聊起什么好玩的事？',
-        text: '上铺传来室友轻轻翻身笑声，说昨天网购的加绒围巾明天就能进快递驿站。她把荧光笔帽咔哒盖严实，心里轻快得像提前闻到了春天的甜橙香。'
+      sad_b: {
+        id: 'w_study_sad_b',
+        subtitle: '把红笔真题拨出镜头外，只拍了一角暖台灯和杯子',
+        moodTag: '尾声 · 报喜不报忧',
+        artPrompt: 'Carefully angled phone photo frame focusing only on a steaming warm mug and cozy lamp edge while cluttered notes are pushed outside the frame.',
+        text: '林溪深吸一口气拿出湿巾按掉眼泪，悄悄拿手肘把摊得满桌的红字改错卷全部拨到手机摄像头角落外，只对准冒热气的保温杯和一盏鹅黄色小台灯咔嚓拍一张发过去：「妈您快睡吧！寝室暖气给得超级足，我早就不考太难的那个方向啦，刚才刚涂完润肤露正上床呢！」按完发送，她才把歪斜的草稿纸慢慢叠进书袋里。',
+        endTag: '山海相隔的懂事 · 把委屈留给夜晚'
+      },
+      warm_a: {
+        id: 'w_study_warm_a',
+        subtitle: '从对面铁梯缝里偷偷降下来的冰糖橘',
+        moodTag: '顺理成章 · 姐妹治愈',
+        artPrompt: 'Roommate leaning cheerfully down from opposite upper bunk handing a peeled tangerine over to smiling girl at study desk.',
+        text: '对面床帘哗啦一响掀开半角，室友小唐半个身子探在蓝护栏边缘冲她挑眉笑：「大小姐，听你翻真题哗啦哗啦跟打机关枪似的，嘴里发不发苦啊？张嘴接投喂——昨天拼团买一箱的脆蜜橘超甜！」一颗剥得干干净净连白丝都去掉的整橘瞬间精准落进她摊开的左手心里。',
+        choices: [
+          { label: '关灯躺回各自被窝后，两人悄悄聊起什么约定了？', nextId: 'warm_b', mood: 'warm' }
+        ]
+      },
+      warm_b: {
+        id: 'w_study_warm_b',
+        subtitle: '盘算考完试冲去校外吃的第一顿大锅部队锅',
+        moodTag: '尾声 · 青春轻快',
+        artPrompt: 'Two dark cozy bunk curtains glowing slightly inside sleepy dorm night room while moon snow dots balcony glass.',
+        text: '橘子的清甜汁水直接冲走一脑门发昏的阅读长难句。熄大灯躺上去之后，两个人隔着黑乎乎一米走道用气音盘点下个月收官当天的大餐清单——先去哪家抢靠窗座位、谁点两份芝士拉面、顺路拍几张不修原图的合照，说着说着差点把早睡的隔壁姐妹逗笑醒。',
+        endTag: '一颗糖橘的电量 · 熬到下个月吃大餐'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'balcony_break',
     artUrl: './art/win_dorm_balcony_break.webp?v=2',
-    items: [
-      {
-        id: 'w_balc_a',
-        subtitle: '阳台玻璃门边的睡前透气',
-        askMore: '关上门之前他们约了明天干啥？',
-        text: '左桌电脑刚跑完实验脚本，墙角哑铃和水桶也收得整整齐齐。两个穿卫衣和羽绒服的室友推开半扇阳台门吹了口清冽冬风，看着外头飘雪和晾衣架上的厚外套相视一笑：「行了，今天不卷了，睡觉！」'
+    nodes: {
+      root: {
+        id: 'w_balc_root',
+        subtitle: '推开半扇阳台玻璃门的清冷呼吸',
+        moodTag: '初见 · 阳台透气',
+        text: '左桌电脑总算跑通最后一轮实验批处理停住轰鸣，墙角哑铃和水桶也顺手码进了固定点。两个穿着厚卫衣与羽绒马甲的室友同时推开半扇阳台推拉门探进头去，吸一大口冷冽带雪味的空气进肺。挂在铁晾杆上的棉服被吹得微微摇晃，看着楼下零星亮着的路灯，俩人不约而同吐了口气。',
+        choices: [
+          { label: '刚要回身卡上门锁，隔壁阳台隔板后却响起声压低的呜咽', nextId: 'sad_a', mood: 'twist' },
+          { label: '打个寒颤关严门后，立刻把明晨早饭安排上日程', nextId: 'warm_a', mood: 'natural' }
+        ]
       },
-      {
-        id: 'w_balc_b',
-        subtitle: '反锁防盗门前的最后一句叮嘱',
-        askMore: '桌上的台灯什么时候熄掉？',
-        text: '「明早七点半闹钟响了记得踢我床板一下，去二食堂抢现煎鸡蛋灌饼，吃完回来看计组流水线！」屋里大灯随之咔哒关上，只余下一屋踏实安睡。'
+      sad_a: {
+        id: 'w_balc_sad_a',
+        subtitle: '一墙磨砂隔断背后蹲着的陌生背影',
+        moodTag: '反差 · 体面的善意',
+        artPrompt: 'Two boys quietly pausing at the open dorm balcony door staring gently toward a frosted glass divider where faint winter shadow sits crouched.',
+        text: '夜风停的那一秒，隔壁只隔了一道半透明磨砂玻璃的阳台上，传来极力咬着袖口却仍有点断续发抖的压低抽气声，像是正打完一通没敢当着屋里室友接的电话：「……嗯，我知道了爸，复试差了两分……没事儿我挺好的，先把毕设改出来再打算。」两个站门边原本打算大声打趣的男生瞬间收回半截话头，谁也没有冒失地探头过去乱安慰让人难堪，只是轻手轻脚掩好玻璃门插销，把这方角落还给那个陌生邻舍自己慢慢缓过来。',
+        choices: [
+          { label: '第二天一早出门去水房，他们做了个什么不言而喻的小举动？', nextId: 'sad_b', mood: 'warm' }
+        ]
       },
-      {
-        id: 'w_balc_c',
-        subtitle: '雪花落在阳台不锈钢晾杆的微响',
-        askMore: '睡前谁最后顺手拉上了窗帘？',
-        text: '外头路灯透过磨砂阳台门晕出淡淡一层橘黄，两人吸了最后一口清甜冷空气反手掩好门插销——忙碌一天最松一口气的时刻，大概就在这扇玻璃门边。'
+      sad_b: {
+        id: 'w_balc_sad_b',
+        subtitle: '门口隔断外台沿悄悄放下的暖宝宝与两颗奶糖',
+        moodTag: '尾声 · 无声互助',
+        artPrompt: 'Two unopened winter hand-warmer packets and milk candies placed silently along frosted balcony divider ledge under dawn snow light.',
+        text: '昨晚进屋前阿宇拉住门把手，顺手把书桌抽屉里全新的两片撕开热贴和两颗大白兔奶糖从阳台隔板缝底悄悄推进了相邻角；早晨七点拿漱口杯出门时外头静悄悄空了，只在公共晾衣架这头的门框把手上，端端正正多出了一罐没拆封的热乌龙茶。',
+        endTag: '不用照面的温柔 · 大家都体面体谅着'
+      },
+      warm_a: {
+        id: 'w_balc_warm_a',
+        subtitle: '赌上全天占座权的清晨灌饼军令状',
+        moodTag: '顺理成章 · 鲜活',
+        artPrompt: 'Boy locking balcony door bolt shivering playfully while pointing at roommate leaning over bunk ladder smiling.',
+        text: '「嘶——外面得零下两度了吧快拉上！再站两分钟我嗓子直接报废成破锣！」两人哆嗦着咔嗒反锁插销，一边踢掉棉鞋准备各回各窝，一边敲定明晨日程：「七点二十闹钟响了谁起不来谁包全场早饭，直接冲二食堂头一锅现炸加里脊灌饼！」屋里大灯应声灭掉。',
+        choices: [
+          { label: '第二天那把不锈钢晾衣杆最后到底起作用了吗？', nextId: 'warm_b', mood: 'warm' }
+        ]
+      },
+      warm_b: {
+        id: 'w_balc_warm_b',
+        subtitle: '七点二十一分的上铺床板精准「三连敲」',
+        moodTag: '尾声 · 满血复活',
+        artPrompt: 'Bright cold dawn stream over dorm tiles with empty slippers kicked neatly beside steel ladder as boys rush out.',
+        text: '作用奇大——七点二十一分，一根不锈钢晾衣杆准确且富有节奏地对着上铺木板三连敲，直接把某人从「四级准考证丢了」噩梦里震回人间，五分钟后两颗裹得跟黑面包一样的羽绒服冲进门外飞雪，怀里分别揣着一个烫手酥脆灌饼笑成了傻子。',
+        endTag: '哪怕冷到缩脖子 · 早饭一定要吃热乎的'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'bbq_feast',
     artUrl: './art/win_dorm_bbq_feast.webp?v=1',
-    items: [
-      {
-        id: 'w_bbq_a',
-        subtitle: '冬夜里的寝室烧烤外卖局',
-        askMore: '锡纸盒掀开时最先抢光的是哪几串？',
-        text: '折叠小方桌直接支在两排上床下桌中间的瓷砖过道，锡纸盒刚掀开就冒出热腾腾的孜然焦香。四个穿着卫衣和毛绒拖鞋的家伙举着冰可乐吸管杯碰在一起——哪怕门外正落着雪，屋里也快乐得像提前放了寒假。'
+    nodes: {
+      root: {
+        id: 'w_bbq_root',
+        subtitle: '冬夜过道里支起来的烧烤局',
+        moodTag: '初见 · 热腾腾烟火',
+        text: '十一点半外头正下雪粒子，宿舍过道硬是被四条壮汉挤出一张晃悠悠的小折叠桌。三大盒锡纸外卖掀盖瞬间，炭烤五花肉和孜然味直接飘满天花板。老周举着吸管可乐当酒杯，在热气腾腾中一嗓子吼出局规：「今晚严禁提毕设、严禁提绩效排名，谁嘴欠自罚三瓣生烤蒜！」一屋子哈哈哈哈震天响。',
+        choices: [
+          { label: '刚抢到最后那两根焦脆鸡翅，门口传来手电筒晃过的脚步声', nextId: 'warm_a', mood: 'natural' },
+          { label: '等大伙终于散场爬上铺睡稳，只有老周独自没睡还在下面蹲着', nextId: 'sad_a', mood: 'twist' }
+        ]
       },
-      {
-        id: 'w_bbq_b',
-        subtitle: '谁把加辣烤鸡翅藏在了盒底',
-        askMore: '碰完冰可乐杯之后大家又聊起了啥？',
-        text: '「别动别动，那串多刷了特辣蒜蓉酱的掌中宝是我点的！」蓝塑料凳上的室友一边护着锡纸角一边笑出眼泪。卡了一天的报错与作业先放到一边，今晚的目标只有把烤茄子和掌中宝全数扫光。'
+      warm_a: {
+        id: 'w_bbq_warm_a',
+        subtitle: '宿管阿姨上楼巡视的三秒战时疏散',
+        moodTag: '顺理成章 · 爆笑',
+        artPrompt: 'Comic lively moment of boys hastily folding small table and hiding snack bags near wardrobes under warm light with whispered giggles.',
+        text: '楼道尽头熟悉的那把光束晃上台阶！老周瞬间切进气声战时频道：「阿姨查到四楼口了！吊扇最大档、阳台推条缝散香！」三秒内全屋完成战区清理：塑料盒盖扣死套两层黑垃圾袋，木签统统塞进喝空的大号冰红茶瓶，老三直接缩进大木衣柜转角一边嚼鸡脆骨一边屏气。等门外手电晃了一圈飘过去，衣柜里传来一句「真香差点没憋住」。',
+        choices: [
+          { label: '最后到底是谁猜拳输掉踩雪下楼扔这三大袋签子的？', nextId: 'warm_b', mood: 'warm' }
+        ]
       },
-      {
-        id: 'w_bbq_c',
-        subtitle: '吃饱喝足后顺口立下的毕业约定',
-        askMore: '打包盒收拾干净后谁主动揽了倒垃圾？',
-        text: '「以后就算真各奔东西去不同城市上班，哪天休年假也要约回来再搓一顿烧烤！」吸管搅着杯里咔哒响的冰块，四个人同时举杯应下来，满屋烧烤香气比暖气还滚烫。'
+      warm_b: {
+        id: 'w_bbq_warm_b',
+        subtitle: '扔完垃圾还顺路带回每人一罐热玉米汁',
+        moodTag: '尾声 · 不散的饭搭子',
+        artPrompt: 'Warm happy table cleared and wiped clean under dorm floor tiles with three warm canned corn drinks lined up by doorway.',
+        text: '猜拳连续出三轮「剪刀」败北的老二套着厚羽绒服踩雪下楼扔签子，回来居然还自掏腰包在宿管楼底自动贩卖机给每人拎回来一罐滚烫甜玉米汁。那晚四人小群置顶了一句话，后来一直挂到大四离开：「谁以后先年薪三十万，必须原地找回折叠桌请这顿。」',
+        endTag: '青春就是半夜敢一起挨骂干串'
+      },
+      sad_a: {
+        id: 'w_bbq_sad_a',
+        subtitle: '两点半蹲在桌边擦油渍的人与那句「我这周可开心了」',
+        moodTag: '反差 · 悲伤克制',
+        artPrompt: 'After everyone else climbed asleep into dark upper bunks, one boy squats alone under dim desk glow wiping oil spots on floor with phone screen faintly lit.',
+        text: '刚才拿着冰可乐吼笑得比谁都欢、还不停给大家往盒里分肥瘦烤串的是老周——可谁都不知道，其实上周五他签了一整年的三方公司刚刚正式发函毁约，原本打算拿实习工资贴补家里下学期学费全打了水漂；十点妈刚微信问「春招是不是定下心了，什么时候放假」。凌晨两点半，所有人爬上铺睡匀之后，他独自蹲在瓷砖地边拿纸一遍遍擦净桌板辣油怕明天弄脏别人早八裤脚，对着手机屏幕上妈妈那句消息敲完发送：「妈放心，我挺顺的，刚还喊室友在屋里撸大串呢！」',
+        choices: [
+          { label: '正往塑料袋打结时，旁边铁梯忽然滑下来半件东西', nextId: 'sad_b', mood: 'sad' }
+        ]
+      },
+      sad_b: {
+        id: 'w_bbq_sad_b',
+        subtitle: '没开灯的黑暗里，床帘外递出来一张便签与微信私聊',
+        moodTag: '尾声 · 没说破的撑腰',
+        artPrompt: 'Dark shadowy silhouette reaching softly out from lower bunk rail dropping a small note on the corner of the desk.',
+        text: '左边上铺床帘悄无声息滑开一条缝，黑灯瞎火没人说话也没打开刺眼大灯，只伸下一只手往桌面角啪嗒放了一板刚撕下来的铝箔胃药——两秒后老周口袋里微信亮了一条仅自己可见的私信，发件人正是平时最不爱多废话的大磊：「刚才你在阳台上接电话我全听见了，别搁那一个人死扛着擦桌子。我前天退出的那个大厂后端外包直推名额还在有效期内，一天三百五现结，明儿早上起床发你简历改两行直接先递上去救急，不缺你那口面子。」老周蹲在垃圾袋旁边死死咬住后槽牙半天，鼻尖到底还是没忍住湿透一圈。',
+        endTag: '难熬时候 · 室友永远悄悄站在背后'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'squad_gaming',
     artUrl: './art/win_dorm_squad_gaming.webp?v=1',
-    items: [
-      {
-        id: 'w_gaming_a',
-        subtitle: '深夜四排开黑的翻盘团战',
-        askMore: '这一把打完大家还在嘴硬什么？',
-        text: '戴耳麦的室友死死盯着屏幕键盘敲得飞起，旁边哥们干脆趴在蓝椅背上手指比划站位，对面木桌也同步拉满嗓门报点：「左翼包抄！奶妈跟紧！漂亮——这波一波推掉了！」桌角珍珠奶茶晃了半天都没顾上吸一口。'
+    nodes: {
+      root: {
+        id: 'w_gaming_root',
+        subtitle: '「左翼包抄保大核！这把翻了！！」',
+        moodTag: '初见 · 高燃四排',
+        text: '两点差十分大灯早息了，四台笔记本外加炫彩背光把瓷砖过道闪得跟电竞网吧似的。阿哲耳麦扣得严实键盘咔哒乱飞，旁边老杨干脆直接趴上椅子背拿手指戳屏幕指挥站位：「放线别管高地！奶妈捏死大招跟上输出——卧槽漂亮！！这波真一波推掉高地了！」桌角奶茶差点被震飞。',
+        choices: [
+          { label: '大大的「VICTORY」弹满屏幕后，四个人摘下耳机互喷起来', nextId: 'warm_a', mood: 'natural' },
+          { label: '退回大厅组队房间时，队形底端露出个空了两个月的灰头像', nextId: 'sad_a', mood: 'twist' }
+        ]
       },
-      {
-        id: 'w_gaming_b',
-        subtitle: '结算界面跳出胜利时的彼此甩锅',
-        askMore: '嘴上喊着「最后一把」结果又点开了吗？',
-        text: '屏幕炸开大大的胜利图标，几个人立刻歪过身子互相复盘拌嘴，笑得滚轮座椅在瓷砖地上咕噜打转，最后还是异口同声吼了一句：「趁手感烫再来一局赢了就睡，谁反悔谁明早替全场带热豆浆！」'
+      warm_a: {
+        id: 'w_gaming_warm_a',
+        subtitle: '喊了六句「最后一把赢了就睡」后的三点半',
+        moodTag: '顺理成章 · 爆笑沙雕',
+        artPrompt: 'Boys laughing and pointing fingers jokingly across desks with messy snack cups after victory screen dims.',
+        text: '结算 MVP 一公布全寝甩锅模式秒开：打野埋怨中单刚才绕野区蹭掉两条兵，射手嘶吼「没我最后极限走 A 你们仨全得坐牢一百年」。争完三分钟谁也懒得算账，眼光一碰立刻异口同声点下「再来一把赢完收工」。结果毫无悬念连吃两场惨败滑向凌晨三点四十，四个熊猫眼排一字长队站在阳台刷牙，谁也不敢承认自己定了个早八全勤奖。',
+        choices: [
+          { label: '于是第二天高数早八第一排现场长什么样？', nextId: 'warm_b', mood: 'warm' }
+        ]
       },
-      {
-        id: 'w_gaming_c',
-        subtitle: '摘下耳机才觉得热闹散得很温柔',
-        askMore: '散场关机后还有谁赖着不想去刷牙？',
-        text: '赢下「最后一把」退出房间时，四个桌面台灯依然亮在各自角落。其实大伙心里都明白，真正舍不得下线的从不是那点段位分，而是屋里随时喊一嗓子、立刻有三个人跟着接梗的热乎气。'
+      warm_b: {
+        id: 'w_gaming_warm_b',
+        subtitle: '后排靠窗四个同步猛点头的「人形打桩机」',
+        moodTag: '尾声 · 集体社死',
+        artPrompt: 'Dorm corridor bathed in early morning pale blue light with four messy winter sneakers tossed hastily near door.',
+        text: '早八讲台上教授写微分写一半突然搁下粉笔回头乐：「最后一排穿灰卫衣那四个男生啊，昨晚是不是一起去通宵推水晶了？那磕桌子的节奏齐得能拿学院大合唱金奖！」全阶梯教室憋笑到爆炸时，半睡半醒的老杨还下意识举起半只手喊了一句「到！」，彻底把寝室四条汉子钉进年度名场面。',
+        endTag: '菜得整齐 · 快乐得震天响'
+      },
+      sad_a: {
+        id: 'w_gaming_sad_a',
+        subtitle: '斜对面空了六十三天的一张空铁床',
+        moodTag: '反差 · 沉重真实',
+        artPrompt: 'One empty upper-lower bunk across the dorm cleanly stripped to bare wooden planks and a lonely baseball cap hanging on the cold grey steel rail in dark slate shadows.',
+        text: '外人看着刚才那声「一波推掉了」疯得像群没长大的傻小子，只有这屋子自己心里清楚——阿哲右斜对面的 4 号床位，从十月中旬起就一直空到现在，铁栏杆上孤零零挂着一只没人寄走的鸭舌帽。原本整支队伍最会玩指挥的永远是他，直到老家电话打来说母亲突然重病倒下需要陪床休学，临拖箱子出门那天大伙在底下坐着抽光一包薄荷糖，他笑着讲「先卸载游戏一阵子，等明年我回来带你们接着冲王者」。刚才开房间前屏幕悄悄跳出系统提示【您的挚友已连续 63 天未登录】，阿哲面无表情飞快叉掉弹窗，转头喊了一嗓子「缺一开吗，今天我玩他位置！」。',
+        choices: [
+          { label: '推完水晶大家摘下耳麦时，群里安静地弹了一张图', nextId: 'sad_b', mood: 'sad' }
+        ]
+      },
+      sad_b: {
+        id: 'w_gaming_sad_b',
+        subtitle: '「替你打回来了。」和十分钟后亮起的大拇指',
+        moodTag: '尾声 · 不用催的牵挂',
+        artPrompt: 'Dorm screens dark now; faint small notification bubble glowing gently on dark oak desk surface beside folded headset.',
+        text: '推完基地后老杨沉默两秒按了截屏发进四人群里，没有打一句安慰鸡汤，只写上五个字：「替你打回来了。」没有人艾特那个人免得他夜里分心，直到十二分钟后医院陪护廊灯熄下来，屏幕安静回过来一个暗色大拇指。窗外雪越下越密，屋里三个大小伙同时沉默着摘掉耳麦，谁也没多开一句玩笑去洗漱睡下了。',
+        endTag: '位置一直留着 · 我们等你回来'
       }
-    ]
-  },
-  {
+    }
+  }),
+  makeGraphTheme({
     key: 'dorm_poker',
     artUrl: './art/win_dorm_poker_cards.webp?v=1',
-    items: [
-      {
-        id: 'w_poker_a',
-        subtitle: '熄灯前过道方桌上的扑克欢呼',
-        askMore: '上一把输家到底有没有老实贴纸条？',
-        text: '折叠小桌摆开两瓶冰红茶和半袋锅巴零食，靠右蓝塑料凳上的室友「啪」地把手里的王炸高高举过头顶，笑得眼睛眯成一条缝；对面捏着一把散牌的三个人同时捂脸笑骂，整间宿舍差点震动楼板。'
+    nodes: {
+      root: {
+        id: 'w_poker_root',
+        subtitle: '几乎掀翻楼板的最后一手王炸',
+        moodTag: '初见 · 牌局高潮',
+        text: '折叠小桌占满寝室正中空隙，两支冰红茶配半包锅巴是今晚全屋唯一物资。靠右蓝塑料凳上的小陈熬了两圈终于等来翻身一刻，「啪」地把一对大小王连带四个二直接举过脑袋甩出去，两眼笑成一条缝：「行行好各位，今天到此打住——明早楼下顺道帮取四个快递外带双倍热豆浆，准时到货哈！」',
+        choices: [
+          { label: '对家三个人同时捂脸哀嚎，开始拿手里纸条往输家脸上糊', nextId: 'warm_a', mood: 'natural' },
+          { label: '大家笑着把牌一张张收到铁盒里时，小高眼光扫到门边角落', nextId: 'sad_a', mood: 'twist' }
+        ]
       },
-      {
-        id: 'w_poker_b',
-        subtitle: '「最后两张牌别想跑出我的顺子！」',
-        askMore: '洗完牌之后他们又换了什么新规则？',
-        text: '「记住了啊，谁最后一个出完牌谁就承包明天楼下取快递！」桌面塑料吸管杯旁散着打过的扑克牌，被逼到绝境的庄家一边死死捂住手中仅剩的两张牌，一边嘴硬还想借着连对逆风翻盘。'
+      warm_a: {
+        id: 'w_poker_warm_a',
+        subtitle: '糊成猫胡子还要强硬约战下一圈的倔强',
+        moodTag: '顺理成章 · 撒欢',
+        artPrompt: 'Comic lively dormitory poker table with funny paper slips taped gently to losing roommate cheek while friends crack up.',
+        text: '头号怨种小高鼻梁到下巴贴满白便签，嘴硬到最后一秒还在拿手中半拉剩牌拍桌子：「作弊！绝对串货了！！刚那手单K明明我算数只剩一张怎么在三号位里蹦出来！」气冲冲逼着重洗三把反而接连吃瘪糊成圣诞树，拎两个空塑料水壶出去接热水前还不忘放狠话：「都别睡啊！明晚洗完澡再来战三百回合！」',
+        choices: [
+          { label: '等他两手拎着沉水壶咚咚回来撞门时……', nextId: 'warm_b', mood: 'warm' }
+        ]
       },
-      {
-        id: 'w_poker_c',
-        subtitle: '收牌进盒时仍意犹未尽的笑声',
-        askMore: '明天晚上他们还约着接着续这一局吗？',
-        text: '一连打了七八圈终于心满意足把牌沓整齐塞回纸盒，有人顺手拧开冰红茶灌了一大口：「今天算你们走运！明晚洗完澡继续摆桌，看我不连庄三把赢回来！」'
+      warm_b: {
+        id: 'w_poker_warm_b',
+        subtitle: '走廊里站着两眼懵掉的「0 胜战神」',
+        moodTag: '尾声 · 青春混战',
+        artPrompt: 'Slightly open dormitory hallway door backlit brightly while friends laugh inside pulling back the door.',
+        text: '刚抓着两把沉水壶一屁股顶开宿舍门，屋里三个老六不知何时把电闸一按集体装死潜伏十秒，等他骂骂咧咧找开关时唰啦一声开灯齐吼「恭迎零胜大将军回朝！」，差点逼得小高直接拎着暖壶满三楼追打一遍。',
+        endTag: '鸡飞狗跳 · 也就这几年这样闹过'
+      },
+      sad_a: {
+        id: 'w_poker_sad_a',
+        subtitle: '铁牌盒合扣上之后，谁也没先提的那两只蛇皮袋',
+        moodTag: '反差 · 毕业前夕的安静',
+        artPrompt: 'Two bulging woven luggage bags wrapped in packing tape leaning silently beside the blue dorm door as the poker cards rest untouched inside their tin box.',
+        text: '闹完这把顺手把泛起毛边的扑克挨张叠回盒子里时，原本叽叽喳喳的小屋一下莫名冷场了十秒。门边靠着两只拿快递黄胶带捆得结实的编织袋——老周签在南方总部那家企业要求下周先去提前报到实习，早上刚把厚的秋冬季棉被和电脑配件封进去一大半。小高抬手撕掉糊在眉骨上的白纸条，试着笑了笑问句「哎，过完元宵你还回校照毕业相吧」，小陈低头拿指甲抠了抠黑桃 3 发毛的边角，嗓音明显放低了八度：「说是春招项目最吃紧那阵……应该赶得回来一趟吧，到时候咱四号桌再补。」',
+        choices: [
+          { label: '最后那副打了一千多把、差点磨秃角的扑克牌归谁收走了？', nextId: 'sad_b', mood: 'sad' }
+        ]
+      },
+      sad_b: {
+        id: 'w_poker_sad_b',
+        subtitle: '留在黑桃 A 背面的四个歪斜签名',
+        moodTag: '尾声 · 各自奔赴前',
+        artPrompt: 'Close-up calm dorm table at dawn light with an open metal card tin showing a worn Ace card signed by four black markers next to quiet empty stools.',
+        text: '没人再装作轻松讲搞笑烂梗了。老周找出一支粗头记号笔，在那张被折过无数次的黑桃 A 背面签了个鬼画符，接着四个人挨个蹲桌边签上各自丑丑的大名。「好了，谁最后拎箱子离开这间 105，谁负责先保管着，等哪天大家各自混出个样、哪怕头发都全秃了也得再拎副新扑克凑齐补这一局！」那晚黑了灯很久，屋里再没响起平时必有的打呼和笑声。',
+        endTag: '大学快翻到末页 · 总还舍不得合书'
       }
-    ]
-  }
+    }
+  })
 ]
 
 export const WINDOW_VIGNETTE_POOL = WINDOW_SCENE_THEMES.flatMap((theme, tIdx) =>
@@ -300,14 +581,7 @@ export function getWindowArtForRoom(roomId, speakerId = '') {
   return WINDOW_ART_ROTATION[idx]
 }
 
-/**
- * Pick a refreshable authentic Chinese dormitory slice-of-life vignette for a clicked `!` window.
- * @param {number} roomId
- * @param {number} [step=0]
- * @param {number|null} [themeIdxOverride]
- */
-export function getWindowEventVignette(roomId, step = 0, themeIdxOverride = null) {
-  const r = Number(roomId) || 0
+function resolveWindowThemeIndex(r, themeIdxOverride = null) {
   const roomDefaultIdx = {
     302: 0,
     406: 0,
@@ -323,9 +597,51 @@ export function getWindowEventVignette(roomId, step = 0, themeIdxOverride = null
     305: 8,
     504: 8
   }[r]
-  const themeIdx = (typeof themeIdxOverride === 'number' && themeIdxOverride >= 0)
+  return (typeof themeIdxOverride === 'number' && themeIdxOverride >= 0)
     ? (themeIdxOverride % WINDOW_SCENE_THEMES.length)
     : (typeof roomDefaultIdx === 'number' ? roomDefaultIdx : (Math.abs(r * 5) % WINDOW_SCENE_THEMES.length))
+}
+
+/**
+ * Retrieve a full multi-act branching node (`root`, `warm_a`/`warm_b`, `sad_a`/`sad_b`, etc.)
+ * for an illuminated `!` dormitory window.
+ * @param {number} roomId
+ * @param {string} [nodeId='root']
+ * @param {number|null} [themeIdxOverride=null]
+ */
+export function getWindowStoryNode(roomId, nodeId = 'root', themeIdxOverride = null) {
+  const r = Number(roomId) || 0
+  const themeIdx = resolveWindowThemeIndex(r, themeIdxOverride)
+  const theme = WINDOW_SCENE_THEMES[themeIdx]
+  const node = (theme.nodes && theme.nodes[nodeId]) || (theme.nodes && theme.nodes.root)
+  const prefix = r > 0 ? `${r} 寝室 · ` : ''
+  return {
+    id: node.id,
+    nodeId: nodeId in (theme.nodes || {}) ? nodeId : 'root',
+    isRoot: (nodeId === 'root' || !(nodeId in (theme.nodes || {}))),
+    roomId: r,
+    themeKey: theme.key,
+    themeIdx,
+    title: `${prefix}${node.subtitle}`,
+    artUrl: node.artUrl || theme.artUrl,
+    artPrompt: node.artPrompt || '',
+    moodTag: node.moodTag || '',
+    text: node.text,
+    choices: Array.isArray(node.choices) ? node.choices : [],
+    askMore: (node.choices && node.choices[0] && node.choices[0].label) || '',
+    endTag: node.endTag || ''
+  }
+}
+
+/**
+ * Pick a refreshable authentic Chinese dormitory slice-of-life vignette for a clicked `!` window.
+ * @param {number} roomId
+ * @param {number} [step=0]
+ * @param {number|null} [themeIdxOverride]
+ */
+export function getWindowEventVignette(roomId, step = 0, themeIdxOverride = null) {
+  const r = Number(roomId) || 0
+  const themeIdx = resolveWindowThemeIndex(r, themeIdxOverride)
   const theme = WINDOW_SCENE_THEMES[themeIdx]
   const slice = theme.items[Math.abs(step) % theme.items.length]
   const prefix = r > 0 ? `${r} 寝室 · ` : ''
