@@ -198,7 +198,7 @@ export class Game {
     this._tutorialActive = false
     this._tutorialTargetRooms = []
     this._pendingRes = null
-    cancelAnimationFrame(this._coachRaf)
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._coachRaf)
     if (this.scene && this.scene.clearResonancePair) this.scene.clearResonancePair()
     if (this.ui) {
       if (this.ui.hideTutorialOverlay) this.ui.hideTutorialOverlay()
@@ -659,7 +659,7 @@ export class Game {
     this._coachTimer = setTimeout(() => {
       this._coachTimer = null
       if (this.state !== 'title' && this.state !== 'hub') return
-      if (typeof document !== 'undefined' && (document.querySelector('.modal-backdrop') || document.querySelector('.tutorial-panel'))) return
+      if (typeof document !== 'undefined' && (document.querySelector('.modal-backdrop') || document.querySelector('.tutorial-panel') || document.querySelector('#ui .screen'))) return
       this.ui.maybeStartMusicCoach(false)
     }, 1100)
   }
@@ -1183,6 +1183,8 @@ export class Game {
   }
 
   openNpcGallery(onClose) {
+    this._clearMusicCoachTimer()
+    if (this.ui) this.ui.hideMusicCoach()
     this.ui.showNpcGallery({
       season: this.season,
       weather: this.weather,
@@ -1459,6 +1461,8 @@ export class Game {
   }
 
   openLeaderboard(onClose, filterMode = '') {
+    this._clearMusicCoachTimer()
+    if (this.ui) this.ui.hideMusicCoach()
     this.ui.showLeaderboard({
       uid: this.records.uid,
       nickname: this.nickname,
@@ -2520,7 +2524,7 @@ export class Game {
   }
 
   _showCoachIfNeeded() {
-    cancelAnimationFrame(this._coachRaf)
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._coachRaf)
     if (this.nightIndex !== 0) return
     const startedAt = performance.now()
     const track = () => {
@@ -3162,6 +3166,7 @@ export class Game {
     this._choiceOpen = true
     clearTimeout(this._pendingEncounterTimer)
     this._pendingEncounterTimer = 0
+    this._cleanupTutorialUi()
     if (this.ui && this.ui.hideEncounterDock) this.ui.hideEncounterDock()
     this._choicePausedAt = performance.now()
     this._comboFreezeUntil = this._choicePausedAt + COMBO_FREEZE_MS

@@ -152,7 +152,7 @@ export function createAgentHub({
           }
         : null
 
-      const cacheKey = 'plan_v6|' + fnv1a([mood, playCount % 4, unlocked.join(','), memory ? memory.roomId : 0].join('|'))
+      const cacheKey = 'plan_v7|' + fnv1a([mood, playCount % 4, unlocked.join(','), memory ? memory.roomId : 0].join('|'))
 
       const cached = db.getCachedAiPayload(cacheKey)
       if (cached) {
@@ -220,7 +220,7 @@ export function createAgentHub({
           : []
       }
       const firstNight = Math.max(2, Math.min(3, Number(input.firstNight) || 2))
-      const cacheKey = 'evolve_v6|' + fnv1a([mood, firstNight, telemetryBucket(telemetry)].join('|'))
+      const cacheKey = 'evolve_v7|' + fnv1a([mood, firstNight, telemetryBucket(telemetry)].join('|'))
 
       const cached = db.getCachedAiPayload(cacheKey)
       if (cached) {
@@ -276,7 +276,7 @@ export function createAgentHub({
       const bondRoomId = Number(input.bondRoomId) || 0
       const totalWarmth = Math.max(0, Number(input.totalWarmth) || 0)
       const path = input.path === 'B' ? 'B' : 'A'
-      const cacheKey = 'epilogue_v6|' + fnv1a([endingId, bondRoomId, Math.floor(totalWarmth / 60), path].join('|'))
+      const cacheKey = 'epilogue_v7|' + fnv1a([endingId, bondRoomId, Math.floor(totalWarmth / 60), path].join('|'))
 
       const cached = db.getCachedAiPayload(cacheKey)
       if (cached) {
@@ -330,7 +330,7 @@ export function createAgentHub({
       const season = sanitizeText(input.season, 16) || 'autumn'
       const weather = sanitizeText(input.weather, 16) || 'clear'
       const dorm = dormDef(dormType)
-      const cacheKey = 'dialogue_v6|' + fnv1a([dormType, season, weather].join('|'))
+      const cacheKey = 'dialogue_v7|' + fnv1a([dormType, season, weather].join('|'))
       const cached = db.getCachedAiPayload(cacheKey)
       if (cached) {
         const normalised = normalizeDialoguePayload(cached)
@@ -409,17 +409,17 @@ export function createAgentHub({
               : tier.title,
           auntComment: `${dorm.shortName}${tier.milestoneText} · 得分 ${score}（${tier.code}级），准确率 ${acc}%！`,
           deanComment: (tier.tierIndex >= 3 && acc >= 85)
-            ? '周副校长在保温杯旁记了一笔：“手眼配合堪比专业宿管，通报嘉奖！”'
+            ? '周砚辞在保温杯旁记了一笔：“手眼配合堪比专业宿管，通报嘉奖！”'
             : tier.nextTier
-              ? `周副校长背着手清了清嗓子：“多打连击涨分，下一场冲刺 ${tier.nextTier.code}·${tier.nextTier.title}！”`
-              : '周副校长郑重盖上金章：“全校夜巡标杆，无人能及！”',
+              ? `周砚辞背着手清了清嗓子：“多打连击涨分，下一场冲刺 ${tier.nextTier.code}·${tier.nextTier.title}！”`
+              : '周砚辞郑重盖上金章：“全校夜巡标杆，无人能及！”',
           sleepTip: '巡完这趟快把手机扣桌上，趁热泡面味散了抓紧钻被窝！',
           whisperSuggestion: `今晚在${dorm.shortName}巡完夜灯，祝整栋楼好梦不秃头。`
         }
       })
       if (!configured) return offline()
 
-      const cacheKey = 'debrief_v7|' + fnv1a([modeId, dormType, stage, tier.code, Math.floor(acc / 15)].join('|'))
+      const cacheKey = 'debrief_v8|' + fnv1a([modeId, dormType, stage, tier.code, Math.floor(acc / 15)].join('|'))
       const cached = db.getCachedAiPayload(cacheKey)
       if (cached) {
         const normalised = normalizeDebriefPayload(cached)

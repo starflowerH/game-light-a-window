@@ -110,6 +110,14 @@ const MODE_STAGE_META = {
   star_sweep: '三夜终章'
 }
 
+const normalizeStoryNames = s => String(s || '')
+  .replace(/林阿姨/g, '晴姨')
+  .replace(/周副校长/g, '周砚辞')
+  .replace(/王师傅/g, '老陆')
+  .replace(/小禾/g, '姜晚棠')
+  .replace(/阿澈/g, '江屿白')
+  .replace(/阿满/g, '程燃')
+
 export class UI {
   /** @param {HTMLElement} root */
   constructor(root) {
@@ -1952,10 +1960,13 @@ export class UI {
   showChoice({ story, resident, whisper, onLike, onChoose, onTimeout }) {
     this.hideEncounterDock()
     this.hideChoice()
+    for (const oldFlash of document.querySelectorAll('.story-flash')) oldFlash.remove()
+    const oldToast = document.getElementById('toast')
+    if (oldToast) oldToast.remove()
     const card = document.createElement('div')
     card.id = 'choice'
     const options = (story.choices || []).map(c => '<button class="choice-btn" data-choice="' + esc(c.id) + '">' +
-      '<span class="choice-id">' + esc(c.id) + '</span><span class="choice-label">' + esc(c.label) + '</span>' +
+      '<span class="choice-id">' + esc(c.id) + '</span><span class="choice-label">' + esc(normalizeStoryNames(c.label)) + '</span>' +
     '</button>').join('')
     const whisperHtml = whisper ? '<div class="whisper-note">' +
       '<span class="whisper-text">「' + esc(whisper.content) + '」</span>' +
@@ -1988,7 +1999,7 @@ export class UI {
           '</div>' +
           '<span class="freeze" data-choice-cd>✦ 20s</span>' +
         '</div>' +
-        '<p class="choice-text">' + esc(story.text) + '</p>' +
+        '<p class="choice-text">' + esc(normalizeStoryNames(story.text)) + '</p>' +
         whisperHtml +
         '<div class="choice-opts">' + options + '</div>' +
         '<div class="choice-bar"><i></i></div>' +
@@ -1996,7 +2007,7 @@ export class UI {
     '</div>'
     this.el.appendChild(card)
     paintIcons(card)
-    requestAnimationFrame(() => card.classList.add('on'))
+    card.classList.add('on')
 
     for (const b of qsa(card, '.choice-btn')) {
       b.onclick = () => {
@@ -2034,14 +2045,15 @@ export class UI {
   }
 
   storyResult({ choiceLabel, outcome, auto, item }) {
+    for (const old of document.querySelectorAll('.story-flash')) old.remove()
     const d = document.createElement('div')
     d.className = 'story-flash'
-    d.innerHTML = '<div class="sf-head">' + esc(choiceLabel) + (auto ? ' · 随风应下' : '') + '</div>' +
-      '<div class="sf-body">' + esc(outcome) + '</div>' +
+    d.innerHTML = '<div class="sf-head">' + esc(normalizeStoryNames(choiceLabel)) + (auto ? ' · 随风应下' : '') + '</div>' +
+      '<div class="sf-body">' + esc(normalizeStoryNames(outcome)) + '</div>' +
       (item ? '<div class="sf-item">收进今晚的小物件：' + esc(item) + '</div>' : '')
     this.el.appendChild(d)
     requestAnimationFrame(() => d.classList.add('on'))
-    setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 480) }, 4200)
+    setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 480) }, 3800)
   }
 
   // ------------------------------------------------------------- summaries & v3 result

@@ -163,12 +163,12 @@ export function normalizePayload(raw) {
 
 /** Fallback window stories used when the model sends nothing usable. */
 const FALLBACK_STORIES = [
-  { roomId: 304, resident: '知夏 · 304室', text: '考研高数错题本摊在台灯下，水杯还剩半杯温白开。', item: '荧光笔', icon: '📚' },
-  { roomId: 102, resident: '林阿姨 · 102室', text: '一楼值班室留着盏小台灯，晚归登记本夹着把钥匙。', item: '值班钥匙', icon: '🔑' },
-  { roomId: 203, resident: '小禾 · 203室', text: '英语阅读长难句划满红线，桌角摆着明天早读清单。', item: '词汇笔记', icon: '📖' },
-  { roomId: 406, resident: '星野 · 406室', text: '电脑屏幕还亮着终端代码，408 数据结构草稿画了半页。', item: '代码草稿', icon: '💻' },
-  { roomId: 301, resident: '阿满 · 301室', text: '过道边摆着一对黑哑铃，摇摇杯刚添满温水。', item: '黑哑铃', icon: '🏋' },
-  { roomId: 205, resident: '阿澈 · 205室', text: '上铺小夹灯暖黄一片，耳机连着平板在刷英语词库。', item: '头戴耳机', icon: '🎧' }
+  { roomId: 304, resident: '苏知夏 · 304室', text: '考研高数错题本摊在台灯下，水杯还剩半杯温白开。', item: '荧光笔', icon: '📚' },
+  { roomId: 102, resident: '林晚晴 · 102室', text: '一楼值班室留着盏小台灯，晚归登记本夹着把钥匙。', item: '值班钥匙', icon: '🔑' },
+  { roomId: 203, resident: '姜晚棠 · 203室', text: '英语阅读长难句划满红线，桌角摆着明天早读清单。', item: '词汇笔记', icon: '📖' },
+  { roomId: 406, resident: '陆星野 · 406室', text: '电脑屏幕还亮着终端代码，408 数据结构草稿画了半页。', item: '代码草稿', icon: '💻' },
+  { roomId: 301, resident: '程燃 · 301室', text: '过道边摆着一对黑哑铃，摇摇杯刚添满温水。', item: '黑哑铃', icon: '🏋' },
+  { roomId: 205, resident: '江屿白 · 205室', text: '上铺小夹灯暖黄一片，耳机连着平板在刷英语词库。', item: '头戴耳机', icon: '🎧' }
 ]
 
 /** Fallback choice pairs, one per resident room. */

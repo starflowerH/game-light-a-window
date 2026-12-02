@@ -364,9 +364,9 @@ b.urgent { color: #ff9a7a; }
 .screenflash.warm { background: radial-gradient(circle at 50% 46%, rgba(255,180,90,0.30), transparent 58%); }
 
 #toast {
-  position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(136px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   z-index: 40; display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 999px;
-  background: linear-gradient(160deg, rgba(20, 28, 52, 0.80), rgba(12, 18, 36, 0.90));
+  background: linear-gradient(160deg, rgba(20, 28, 52, 0.88), rgba(12, 18, 36, 0.94));
   border: 1px solid rgba(255, 218, 150, 0.32);
   box-shadow: var(--shadow-soft), inset 0 1px 0 var(--rim-top);
   backdrop-filter: var(--blur-glass); -webkit-backdrop-filter: var(--blur-glass); max-width: 90vw; pointer-events: none;
@@ -395,30 +395,30 @@ b.urgent { color: #ff9a7a; }
   display: grid;
   place-items: center;
   padding: max(66px, calc(env(safe-area-inset-top) + 58px)) 14px max(78px, calc(env(safe-area-inset-bottom) + 70px));
-  background: rgba(5, 9, 20, 0.50);
+  background: rgba(5, 9, 20, 0.56);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 34;
-  transition: opacity 0.24s ease;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 44;
 }
-#choice.on { opacity: 1; pointer-events: auto; }
 .choice-card {
   width: min(100%, 416px);
   max-height: 100%;
   overflow-y: auto;
   padding: 0;
   border-radius: 20px;
-  background: linear-gradient(172deg, rgba(18, 25, 46, 0.96), rgba(10, 15, 30, 0.98));
-  border: 1px solid rgba(246, 214, 158, 0.34);
-  box-shadow: 0 26px 64px rgba(3, 6, 16, 0.74), inset 0 1px 0 rgba(255, 240, 206, 0.16);
+  background: linear-gradient(172deg, rgba(18, 25, 46, 0.98), rgba(10, 15, 30, 0.99));
+  border: 1px solid rgba(246, 214, 158, 0.36);
+  box-shadow: 0 26px 64px rgba(3, 6, 16, 0.78), inset 0 1px 0 rgba(255, 240, 206, 0.16);
   color: #f4ecde;
   pointer-events: auto;
-  transform: translate3d(0, 12px, 0) scale(0.985);
-  transition: transform 0.28s cubic-bezier(0.2, 1, 0.4, 1);
+  animation: choicePopIn 0.2s cubic-bezier(0.2, 1, 0.4, 1) both;
 }
-#choice.on .choice-card { transform: translate3d(0, 0, 0) scale(1); }
+@keyframes choicePopIn {
+  from { transform: translate3d(0, 10px, 0) scale(0.985); }
+  to { transform: translate3d(0, 0, 0) scale(1); }
+}
 .choice-body {
   padding: 13px 16px 15px;
   display: flex;
@@ -543,15 +543,15 @@ b.urgent { color: #ff9a7a; }
 .whisper-like svg { width: 13px; height: 13px; }
 
 .story-flash {
-  position: fixed; left: 50%; bottom: max(76px, calc(env(safe-area-inset-bottom) + 70px));
-  transform: translate(-50%, 12px); z-index: 30;
-  width: min(92vw, 420px); padding: 13px 16px; border-radius: 16px;
-  background: linear-gradient(172deg, rgba(18, 25, 46, 0.95), rgba(10, 15, 30, 0.97));
+  position: fixed; left: 50%; top: max(66px, calc(env(safe-area-inset-top) + 58px));
+  bottom: auto; transform: translate(-50%, -10px); z-index: 33;
+  width: min(92vw, 420px); padding: 12px 16px; border-radius: 16px;
+  background: linear-gradient(172deg, rgba(18, 25, 46, 0.96), rgba(10, 15, 30, 0.98));
   border: 1px solid rgba(246, 214, 158, 0.36);
-  box-shadow: 0 20px 48px rgba(4, 7, 18, 0.62); color: #f4ecde;
+  box-shadow: 0 18px 42px rgba(4, 7, 18, 0.62); color: #f4ecde;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   opacity: 0; pointer-events: none;
-  transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.2, 1, 0.4, 1);
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.2, 1, 0.4, 1);
 }
 .story-flash.on { opacity: 1; transform: translate(-50%, 0); }
 .sf-head { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #ffdca0; }
@@ -775,7 +775,10 @@ b.urgent { color: #ff9a7a; }
   .choice-body { padding: 11px 13px 13px; gap: 9px; }
   .choice-text { font-size: 13.5px; line-height: 1.68; }
   .choice-btn { padding: 10px 11px; font-size: 12.5px; }
-  #toast { bottom: calc(164px + env(safe-area-inset-bottom)); }
+  #toast {
+    top: max(62px, calc(env(safe-area-inset-top) + 54px));
+    bottom: auto;
+  }
 }
 
 @media (max-width: 420px) {

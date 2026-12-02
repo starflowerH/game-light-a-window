@@ -497,10 +497,10 @@ export class AIClient {
           : tier.title
       const auntComment = `${dorm.shortName}${tier.milestoneText}，准确率 ${acc}% · 得分 ${score}（${tier.code}级·${tier.title}），宿管室的热茶给你留着。`
       const deanComment = (tier.tierIndex >= 3 && acc >= 85)
-        ? '周副校长在巡查本旁记了一句“路线熟悉，值得表扬”。'
+        ? '周砚辞在巡查本旁记了一句“路线熟悉，值得表扬”。'
         : tier.nextTier
-          ? `周副校长点点头：距 ${tier.nextTier.code}·${tier.nextTier.title} 还差 ${tier.pointsToNext} 分，多连击更稳。`
-          : '周副校长在巡查本上郑重盖了金章：全校夜巡标杆！'
+          ? `周砚辞点点头：距 ${tier.nextTier.code}·${tier.nextTier.title} 还差 ${tier.pointsToNext} 分，多连击更稳。`
+          : '周砚辞在巡查本上郑重盖了金章：全校夜巡标杆！'
       this._report('offline')
       return {
         source: 'offline',
