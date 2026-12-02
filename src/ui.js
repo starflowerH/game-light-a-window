@@ -3664,7 +3664,13 @@ export class UI {
       if (panelEl) panelEl.setAttribute('aria-label', cur.title)
       if (titleEl) titleEl.textContent = cur.title
       if (imgEl) {
-        if (imgEl.getAttribute('src') !== cur.artUrl) imgEl.src = cur.artUrl
+        if (imgEl.getAttribute('src') !== cur.artUrl) {
+          imgEl.classList.add('is-swapping')
+          imgEl.onload = () => imgEl.classList.remove('is-swapping')
+          imgEl.onerror = () => imgEl.classList.remove('is-swapping')
+          imgEl.src = cur.artUrl
+          if (imgEl.complete && imgEl.naturalWidth > 0) imgEl.classList.remove('is-swapping')
+        }
         imgEl.alt = cur.title
       }
       if (textEl) textEl.textContent = cur.text

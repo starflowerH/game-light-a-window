@@ -4247,6 +4247,10 @@ body.couple-poster-open #icp-footer {
   border-radius: 8px;
   background: #171b2b;
   cursor: zoom-in;
+  transition: opacity 0.16s ease;
+}
+.cp-gallery-img.is-swapping {
+  opacity: 0.14;
 }
 .cp-gallery-frame.is-vertical .cp-gallery-img {
   width: auto;
