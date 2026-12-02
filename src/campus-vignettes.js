@@ -8,6 +8,8 @@
  * Also cleanly supports overriding any id with an external raster artwork URL in the future.
  */
 
+import { MAIN_STORY_ART_URLS, getMainStoryArtForRoom } from '../shared/constants.js'
+
 const VIGNETTE_CACHE = new Map()
 
 /**
@@ -596,15 +598,7 @@ export const WINDOW_VIGNETTE_POOL = WINDOW_SCENE_THEMES.flatMap((theme, tIdx) =>
   }))
 )
 
-/** Dedicated Main-Story illustration map (strictly separate from Hub `!` windows & encounters). */
-export const MAIN_STORY_ART_URLS = Object.freeze({
-  102: './art/story_102_duty.webp?v=1',
-  203: './art/story_203_easel.webp?v=1',
-  205: './art/story_205_radio.webp?v=1',
-  301: './art/story_301_hotpot.webp?v=1',
-  304: './art/story_304_cat_study.webp?v=1',
-  406: './art/story_406_geek.webp?v=1'
-})
+export { MAIN_STORY_ART_URLS, getMainStoryArtForRoom }
 
 /** Dedicated Random-Encounter / Surprise-Event illustration map (strictly separate from Main Story & Hub). */
 export const ENCOUNTER_ART_URLS = Object.freeze({
@@ -614,18 +608,6 @@ export const ENCOUNTER_ART_URLS = Object.freeze({
   rooftop_cat: './art/enc_rooftop_cat.webp?v=1',
   patrol: './art/enc_campus_patrol.webp?v=1'
 })
-
-/**
- * Resolve dedicated Main-Story scene artwork for a core resident room (never reuses encounter or Hub window art).
- * @param {number|string} [roomId]
- * @returns {string}
- */
-export function getMainStoryArtForRoom(roomId) {
-  const r = Number(roomId) || 0
-  if (MAIN_STORY_ART_URLS[r]) return MAIN_STORY_ART_URLS[r]
-  const fallback = Object.values(MAIN_STORY_ART_URLS)
-  return fallback[Math.abs(r) % fallback.length]
-}
 
 /**
  * Resolve dedicated Encounter / Surprise-Event scene artwork (never reuses Main-Story or Hub window art).

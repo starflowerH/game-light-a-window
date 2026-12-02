@@ -557,3 +557,25 @@ export function outfitForEnv(weather, season) {
   if (weather === 'wind' || season === 'autumn') return 'autumn_knit'
   return 'sunny_light'
 }
+
+/** Dedicated Main-Story illustration map (shared between client & Node backend). */
+export const MAIN_STORY_ART_URLS = Object.freeze({
+  102: './art/story_102_duty.webp?v=1',
+  203: './art/story_203_easel.webp?v=1',
+  205: './art/story_205_radio.webp?v=1',
+  301: './art/story_301_hotpot.webp?v=1',
+  304: './art/story_304_cat_study.webp?v=1',
+  406: './art/story_406_geek.webp?v=1'
+})
+
+/**
+ * Resolve dedicated Main-Story chapter art for a resident room.
+ * @param {number} roomId
+ * @returns {string}
+ */
+export function getMainStoryArtForRoom(roomId) {
+  const r = Number(roomId) || 0
+  if (MAIN_STORY_ART_URLS[r]) return MAIN_STORY_ART_URLS[r]
+  const fallback = Object.values(MAIN_STORY_ART_URLS)
+  return fallback[Math.abs(r) % fallback.length]
+}

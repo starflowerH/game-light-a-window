@@ -19,10 +19,10 @@ import {
   INDEX_TO_ROOM,
   MOOD_TOKENS,
   endingMeta,
+  getMainStoryArtForRoom,
   moodToken,
   roomIdForIndex
 } from '../shared/constants.js'
-import { getMainStoryArtForRoom } from './campus-vignettes.js'
 
 /** @typedef {{ id: 'A'|'B', label: string, outcome: string }} Choice */
 /** @typedef {{ text: string, choices: Choice[] }} StoryNode */
