@@ -3623,7 +3623,7 @@ export class UI {
    * Minimalist Light-Wash Window Story Vignette Modal (triggered when clicking a lit `!` dorm window in Hub).
    * Supports rich multi-act branching follow-ups (natural / contrast twists), rewinding, & hopping to another lit window!
    * @param {{
-   *   vignette: { title: string, artUrl: string, text: string, moodTag?: string, endTag?: string, isRoot?: boolean, choices?: Array<{ label: string, nextId: string, mood?: string }>, askMore?: string },
+   *   vignette: { title: string, artUrl: string, preloadUrls?: string[], text: string, moodTag?: string, endTag?: string, isRoot?: boolean, choices?: Array<{ label: string, nextId: string, mood?: string }>, askMore?: string },
    *   onChooseBranch?: (nextId: string) => any,
    *   onRewindRoom?: () => any,
    *   onMoreInWindow?: () => any,
@@ -3682,6 +3682,12 @@ export class UI {
           if (imgEl.complete && imgEl.naturalWidth > 0) imgEl.classList.remove('is-swapping')
         }
         imgEl.alt = cur.title
+      }
+      if (Array.isArray(cur.preloadUrls) && typeof Image !== 'undefined') {
+        for (const preUrl of cur.preloadUrls) {
+          const pre = new Image()
+          pre.src = preUrl
+        }
       }
       if (textEl) textEl.textContent = cur.text
       if (endEl) {

@@ -98,20 +98,25 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     expect(getWindowEventVignette(402, 0, 7).artUrl).toContain('win_dorm_squad_gaming')
     expect(getWindowEventVignette(504, 0, 8).artUrl).toContain('win_dorm_poker_cards')
 
-    // Multi-act branching checks (warm natural vs contrast twist paths across all 9 dorm themes)
+    // Multi-act branching checks (warm natural vs contrast twist paths across all 9 dorm themes + 18 unique sequel artworks)
+    const sequelArtUrls = new Set()
     for (let idx = 0; idx < 9; idx++) {
       const root = getWindowStoryNode(301, 'root', idx)
       expect(root.isRoot).toBe(true)
       expect(root.choices.length).toBe(2)
+      expect(root.preloadUrls.length).toBe(2)
       for (const ch of root.choices) {
         const act2 = getWindowStoryNode(301, ch.nextId, idx)
         expect(act2.isRoot).toBe(false)
-        expect(act2.artPrompt).toBeTruthy()
+        expect(act2.artUrl).not.toBe(root.artUrl)
+        expect(act2.artUrl).toContain('./art/win_seq_')
+        sequelArtUrls.add(act2.artUrl)
         expect(act2.choices.length).toBe(1)
         const act3 = getWindowStoryNode(301, act2.choices[0].nextId, idx)
         expect(act3.endTag).toBeTruthy()
       }
     }
+    expect(sequelArtUrls.size).toBe(18)
 
     const windows = [
       { roomId: 101, r: 0, c: 0, state: WINDOW_STATES.DARK, lit: false },
