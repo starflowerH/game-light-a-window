@@ -23,6 +23,7 @@ import { RANDOM_EVENTS } from '../src/random-events.js'
 import { loadRecords } from '../src/records.js'
 import { renderNationalEmblemSvg } from '../src/music-dial.js'
 import { Game } from '../src/game.js'
+import { Scene } from '../src/scene.js'
 import { WINDOW_STATES } from '../shared/constants.js'
 
 describe('campus-critters & tranquil snow night upgrades', () => {
@@ -351,5 +352,58 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     expect(gModal._choiceOpen).toBe(false)
     expect(gModal._pendingEncounter).toBeNull()
     clearTimeout(gModal._pendingEncounterTimer)
+  })
+
+  it('separates coplanar clocktower/window/snow GLB vertices to prevent z-fighting and builds rooftop parapet railing on grad dorm', () => {
+    const fix = Scene.prototype._fixGlbCoplanarGeometry
+
+    // 1. Background lit window & dark frame on the exact same wall plane must separate cleanly
+    const mkPlane = () => {
+      const geo = new THREE.PlaneGeometry(2, 2)
+      return new THREE.Mesh(geo, new THREE.MeshStandardMaterial())
+    }
+    const glassMesh = mkPlane()
+    const lanternMesh = mkPlane()
+    const frameMesh = mkPlane()
+    fix.call({}, glassMesh, 'Mat_Glass_Dark', true, false)
+    fix.call({}, lanternMesh, 'Mat_Lantern_Warm', true, false)
+    fix.call({}, frameMesh, 'Mat_Frame_Dark', true, false)
+
+    const zGlass = glassMesh.geometry.attributes.position.getZ(0)
+    const zLantern = lanternMesh.geometry.attributes.position.getZ(0)
+    const zFrame = frameMesh.geometry.attributes.position.getZ(0)
+    expect(zGlass).toBeGreaterThan(0.02)
+    expect(zLantern).toBeGreaterThan(zGlass + 0.01)
+    expect(zFrame).toBeGreaterThan(zLantern + 0.02)
+
+    // 2. Clocktower snow pyramid vertex expands cleanly outward from spire axis (-19.5, -17.5) & lifts vertically
+    const spireGeo = new THREE.BufferGeometry()
+    spireGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-18.5, 18.0, -17.5]), 3))
+    spireGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0.7, 0.7, 0]), 3))
+    const spireMesh = new THREE.Mesh(spireGeo, new THREE.MeshStandardMaterial())
+    fix.call({}, spireMesh, 'Mat_Snow_Cap', true, true)
+    expect(spireMesh.geometry.attributes.position.getX(0)).toBeGreaterThan(-18.5 + 0.1)
+    expect(spireMesh.geometry.attributes.position.getY(0)).toBeGreaterThan(18.0 + 0.05)
+
+    // 3. Rooftop parapet guardrail mounts on flat-roof grad dorm and registers seasonal snow cap
+    const fakeScene = {
+      dorm: new THREE.Group(),
+      _snowNodes: [],
+      season: 'winter',
+      weather: 'snow'
+    }
+    Scene.prototype._buildRooftopRailing.call(fakeScene, 'grad')
+    const rail = fakeScene.dorm.getObjectByName('Rooftop_Parapet_Railing')
+    expect(rail).toBeTruthy()
+    expect(fakeScene._snowNodes).toHaveLength(1)
+    expect(fakeScene._snowNodes[0].userData.isDormSnow).toBe(true)
+    let instCount = 0
+    rail.traverse(o => { if (/** @type {any} */ (o).isInstancedMesh) instCount += /** @type {any} */ (o).count })
+    expect(instCount).toBeGreaterThan(50)
+
+    // Pitched-roof dorms do not add flat-terrace guardrails
+    const fakeUni = { dorm: new THREE.Group(), _snowNodes: [], season: 'winter', weather: 'snow' }
+    Scene.prototype._buildRooftopRailing.call(fakeUni, 'university')
+    expect(fakeUni.dorm.children).toHaveLength(0)
   })
 })

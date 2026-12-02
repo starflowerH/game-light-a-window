@@ -616,7 +616,7 @@ export class Scene {
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
     const isCoarse = matchMedia('(pointer: coarse)').matches
-    this._pixelRatioCap = isCoarse ? 1.65 : 2.0
+    this._pixelRatioCap = isCoarse ? 2.0 : 2.0
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this._pixelRatioCap))
     this._maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy?.() || 4)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -631,7 +631,7 @@ export class Scene {
 
     this.scene = new THREE.Scene()
     this.scene.fog = new THREE.FogExp2(0x1b2b4d, 0.00017)
-    this.camera = new THREE.PerspectiveCamera(41, 1, 5.0, 7600)
+    this.camera = new THREE.PerspectiveCamera(41, 1, 22.0, 5600)
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = true
@@ -900,20 +900,122 @@ export class Scene {
 
         if (matName === 'Mat_Door_Glow') {
           mat.emissiveIntensity = isGrounds ? 0.64 : 0.76
+          mat.polygonOffset = true
+          mat.polygonOffsetFactor = -2
+          mat.polygonOffsetUnits = -4
         } else if (matName === 'Mat_Lamp_Glow') {
-          mat.emissiveIntensity = isGrounds ? 0.92 : 0.82
-        }
-        if (matName === 'Mat_Door_Glow') {
+          mat.emissiveIntensity = isGrounds ? 0.90 : 0.62
+          if (!isGrounds && mat.color) mat.color.setHex(0xffdfa6)
+        } else if (matName === 'Mat_Lantern_Warm') {
+          mat.emissiveIntensity = isGrounds ? 0.92 : 1.02
+          if (isGrounds) {
+            mat.polygonOffset = true
+            mat.polygonOffsetFactor = -2
+            mat.polygonOffsetUnits = -4
+          }
+        } else if (matName === 'Mat_Glass_Dark' && isGrounds) {
           mat.polygonOffset = true
           mat.polygonOffsetFactor = -1
           mat.polygonOffsetUnits = -2
+        } else if (matName === 'Mat_Frame_Dark' && isGrounds) {
+          mat.polygonOffset = true
+          mat.polygonOffsetFactor = -4
+          mat.polygonOffsetUnits = -8
+        } else if (matName === 'Mat_Stone_Trim' && !isGrounds) {
+          mat.polygonOffset = true
+          mat.polygonOffsetFactor = -1
+          mat.polygonOffsetUnits = -2
+        }
+        if (isSnow) {
+          mat.polygonOffset = true
+          mat.polygonOffsetFactor = -3
+          mat.polygonOffsetUnits = -6
         }
 
         styledMats.set(matKey, mat)
       }
 
       mesh.material = mat
+      this._fixGlbCoplanarGeometry(mesh, matName, isGrounds, isSnow)
     })
+  }
+
+  /**
+   * Eliminate physical coplanar overlap (Z-fighting / bloom strobing) on GLB meshes:
+   * - Separates background lit windows, dark panes & window frames cleanly outside walls.
+   * - Expands clocktower snow pyramid cleanly outside its dark slate spire & lifts roof/sill snow caps.
+   * @param {THREE.Mesh} mesh
+   * @param {string} matName
+   * @param {boolean} isGrounds
+   * @param {boolean} isSnow
+   */
+  _fixGlbCoplanarGeometry(mesh, matName, isGrounds, isSnow) {
+    if (!mesh || !mesh.geometry || !mesh.geometry.attributes.position) return
+    const needsSnowLift = isSnow
+    const needsWindowPush = isGrounds && (
+      matName === 'Mat_Glass_Dark' ||
+      matName === 'Mat_Lantern_Warm' ||
+      matName === 'Mat_Door_Glow' ||
+      matName === 'Mat_Frame_Dark'
+    )
+    if (!needsSnowLift && !needsWindowPush) return
+
+    const geom = mesh.geometry.clone()
+    if (!geom.attributes.normal) geom.computeVertexNormals()
+    const pos = geom.attributes.position
+    const norm = geom.attributes.normal
+
+    if (needsSnowLift) {
+      for (let i = 0; i < pos.count; i++) {
+        let lx = pos.getX(i), ly = pos.getY(i), lz = pos.getZ(i)
+        const nx = norm ? norm.getX(i) : 0
+        const ny = norm ? norm.getY(i) : 1
+        const nz = norm ? norm.getZ(i) : 0
+        const wx = lx * DORM_SCALE
+        const wy = ly * DORM_SCALE + BASE_Y
+        const wz = lz * DORM_SCALE
+        if (isGrounds && wx > -560 && wx < -380 && wy > 152 && wz > -515 && wz < -335) {
+          // Clocktower snow spire: expand cleanly outward from spire axis (-19.5, -17.5)
+          // so it never intersects the underlying dark slate pyramid.
+          const dx = lx - (-19.5)
+          const dz = lz - (-17.5)
+          const r = Math.hypot(dx, dz)
+          if (r > 0.01) {
+            lx += (dx / r) * 0.14
+            lz += (dz / r) * 0.14
+          }
+          ly += 0.085
+        } else {
+          lx += nx * 0.042
+          ly += Math.max(0.045, ny * 0.062)
+          lz += nz * 0.042
+        }
+        pos.setXYZ(i, lx, ly, lz)
+      }
+    } else if (needsWindowPush) {
+      const push = matName === 'Mat_Frame_Dark'
+        ? 0.085
+        : (matName === 'Mat_Lantern_Warm' || matName === 'Mat_Door_Glow')
+          ? 0.055
+          : 0.035
+      for (let i = 0; i < pos.count; i++) {
+        const nx = norm ? norm.getX(i) : 0
+        const ny = norm ? norm.getY(i) : 0
+        const nz = norm ? norm.getZ(i) : 0
+        if (Math.abs(ny) < 0.35) {
+          const hLen = Math.hypot(nx, nz)
+          if (hLen > 0.2) {
+            const inv = push / hLen
+            pos.setXYZ(i, pos.getX(i) + nx * inv, pos.getY(i), pos.getZ(i) + nz * inv)
+          }
+        }
+      }
+    }
+
+    pos.needsUpdate = true
+    geom.computeBoundingSphere()
+    geom.computeBoundingBox()
+    mesh.geometry = geom
   }
 
   /** @param {THREE.Material} mat @param {boolean} [isBackground] */
@@ -1225,7 +1327,7 @@ export class Scene {
       { gx: -19.5, gy: 3.25, gz: -0.5, sc: 50, coneGeo: gazeboConeGeo, coneDrop: 37 },
       { gx: 16.8, gy: 1.55, gz: 1.6, sc: 38, coneGeo: bridgeConeGeo, coneDrop: 18 },
       { gx: 22.2, gy: 1.55, gz: 1.6, sc: 38, coneGeo: bridgeConeGeo, coneDrop: 18 },
-      { gx: -19.5, gy: 14.2, gz: -17.5, sc: 52, coneGeo: null, coneDrop: 0 }
+      { gx: -19.5, gy: 13.8, gz: -15.05, sc: 48, coneGeo: null, coneDrop: 0 }
     ]
     for (const { gx, gy, gz, sc, coneGeo, coneDrop } of accentLamps) {
       const wx = gx * DORM_SCALE
@@ -1375,6 +1477,7 @@ export class Scene {
     this._glassMeshes = this.windows.map(w => w.glass)
     this._lastCamPos.set(Infinity, Infinity, Infinity)
     this._buildFloorSigns(def)
+    this._buildRooftopRailing(dormId)
     this._attachDormAtmosphereLights(doorMetrics)
     this._buildSpillDecals()
     this.setSeason(this.season)
@@ -1685,19 +1788,19 @@ export class Scene {
     const coarse = matchMedia('(pointer: coarse)').matches
     const ultra = this._qualityMode === 'ultra'
     const dpr = level === 3
-      ? (ultra ? 2.0 : (coarse ? 1.35 : 1.5))
+      ? 2.0
       : level === 2
-        ? (coarse ? 1.25 : 1.35)
-        : level === 1 ? 1.1 : (this._qualityMode === 'eco' ? (coarse ? 1.0 : 1.1) : 1.0)
+        ? (coarse ? 1.75 : 1.85)
+        : level === 1 ? 1.35 : (this._qualityMode === 'eco' ? 1.1 : 1.15)
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, dpr))
     this._resize()
 
     if (this.scene && this._envTex !== undefined) {
-      this.scene.environment = level >= 2 ? this._envTex : null
+      this.scene.environment = level >= 1 ? this._envTex : null
     }
 
     if (this.moonLight && this.moonLight.shadow) {
-      const targetShadow = level >= 2 ? 2048 : 1024
+      const targetShadow = level >= 1 ? 2048 : 1024
       if (this.moonLight.shadow.mapSize.x !== targetShadow) {
         this.moonLight.shadow.mapSize.set(targetShadow, targetShadow)
         if (this.moonLight.shadow.map) {
@@ -1710,22 +1813,22 @@ export class Scene {
 
     this._useComposer = level >= 1
     if (this.spillMesh) {
-      this.spillMesh.visible = level >= 2 || this._qualityMode === 'eco'
+      this.spillMesh.visible = level >= 1 || this._qualityMode === 'eco'
     }
 
     if (this.bloom) {
-      this.bloom.enabled = level >= 2
+      this.bloom.enabled = level >= 1
     }
 
     if (this.painterly) {
       const u = this.painterly.material.uniforms
       const mobileSoft = coarse && !ultra
       const isOil = this._artStyle === 'oil'
-      const baseStrength = level === 0 ? 0.0 : isOil ? 0.58 : (level === 1 ? 0.36 : level === 2 ? 0.42 : 0.44)
-      const baseKuwahara = isOil ? (level >= 2 ? 2.15 : 1.65) : (level >= 3 ? 1.18 : level === 2 ? 1.05 : 0.85)
-      u.strength.value = level === 0 ? 0.0 : Math.max(0.24, baseStrength - (mobileSoft ? 0.06 : 0))
-      u.uKuwaharaRadius.value = mobileSoft ? baseKuwahara * 0.88 : baseKuwahara
-      if (u.uFastMode) u.uFastMode.value = (!isOil && level <= 2 && !ultra) ? 1.0 : 0.0
+      const baseStrength = level === 0 ? 0.0 : isOil ? 0.56 : (level === 1 ? 0.34 : level === 2 ? 0.38 : 0.40)
+      const baseKuwahara = isOil ? (level >= 2 ? 2.05 : 1.55) : (level >= 3 ? 1.05 : level === 2 ? 0.96 : 0.82)
+      u.strength.value = level === 0 ? 0.0 : Math.max(0.24, baseStrength - (mobileSoft ? 0.04 : 0))
+      u.uKuwaharaRadius.value = mobileSoft ? baseKuwahara * 0.92 : baseKuwahara
+      if (u.uFastMode) u.uFastMode.value = (!isOil && level <= 1 && !ultra) ? 1.0 : 0.0
     }
 
     if (this.mistGroup) {
@@ -1877,7 +1980,7 @@ export class Scene {
     // Keep articulated CampusCritterSystem rooftop cat synced cleanly to current dorm roofline
     if (this.critters) {
       const roofAnchor = this.dormId === 'grad'
-        ? [22, BASE_Y + 435, 68]
+        ? [34, BASE_Y + 438.5, 62]
         : this.dormId === 'university'
           ? [74, BASE_Y + 370, 42]
           : this.dormId === 'highschool'
@@ -2006,6 +2109,156 @@ export class Scene {
         baseScale: { x: 34, y: 17 }
       })
     }
+  }
+
+  /**
+   * Build architectural perimeter rooftop guardrail (stone curb, beveled piers,
+   * wrought-iron handrails/balusters, corner lamps & seasonal snow caps) for flat-roof dorms.
+   * @param {string} dormId
+   */
+  _buildRooftopRailing(dormId) {
+    if (dormId !== 'grad') return
+    const group = new THREE.Group()
+    group.name = 'Rooftop_Parapet_Railing'
+
+    const halfW = 221.5
+    const halfD = 80.5
+    const baseY = 227.6
+    const railH = 22.0
+    const curbH = 2.8
+
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: 0xc2c7d4,
+      roughness: 0.84,
+      metalness: 0.04
+    })
+    const capMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d9e4,
+      roughness: 0.78,
+      metalness: 0.05
+    })
+    const ironMat = new THREE.MeshStandardMaterial({
+      color: 0x262e42,
+      roughness: 0.44,
+      metalness: 0.56
+    })
+    const snowMat = new THREE.MeshStandardMaterial({
+      color: 0xcbd8ec,
+      roughness: 0.94,
+      metalness: 0.0,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -4
+    })
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0xffe6b8,
+      emissive: 0xffc876,
+      emissiveIntensity: 0.85,
+      roughness: 0.35
+    })
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0x9b7e4f,
+      roughness: 0.38,
+      metalness: 0.72
+    })
+
+    const snowGroup = new THREE.Group()
+    snowGroup.name = 'Season_Snow_Rooftop_Railing'
+    snowGroup.userData.isDormSnow = true
+    snowGroup.visible = this.season === 'winter' || this.weather === 'snow'
+    group.add(snowGroup)
+    this._snowNodes.push(snowGroup)
+
+    const addBox = (parent, w, h, d, x, y, z, mat, cast = true) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+      m.position.set(x, y, z)
+      m.castShadow = cast
+      m.receiveShadow = true
+      parent.add(m)
+      return m
+    }
+
+    // 1. Continuous 4-sided low stone curb along rooftop cornice
+    const spanW = halfW * 2 + 6
+    const spanD = halfD * 2 + 6
+    addBox(group, spanW, curbH, 5.6, 0, baseY + curbH * 0.5, halfD, stoneMat)
+    addBox(group, spanW, curbH, 5.6, 0, baseY + curbH * 0.5, -halfD, stoneMat)
+    addBox(group, 5.6, curbH, spanD, -halfW, baseY + curbH * 0.5, 0, stoneMat)
+    addBox(group, 5.6, curbH, spanD, halfW, baseY + curbH * 0.5, 0, stoneMat)
+
+    // 2. Wrought-iron top handrail, lower rail & snow dusting strip on all 4 sides
+    const topRailY = baseY + railH
+    const botRailY = baseY + curbH + 2.2
+    for (const zSign of [1, -1]) {
+      addBox(group, halfW * 2, 2.2, 2.6, 0, topRailY, zSign * halfD, ironMat)
+      addBox(group, halfW * 2, 1.5, 2.0, 0, botRailY, zSign * halfD, ironMat)
+      addBox(snowGroup, halfW * 2 - 4, 1.2, 2.9, 0, topRailY + 1.45, zSign * halfD, snowMat, false)
+    }
+    for (const xSign of [1, -1]) {
+      addBox(group, 2.6, 2.2, halfD * 2, xSign * halfW, topRailY, 0, ironMat)
+      addBox(group, 2.0, 1.5, halfD * 2, xSign * halfW, botRailY, 0, ironMat)
+      addBox(snowGroup, 2.9, 1.2, halfD * 2 - 4, xSign * halfW, topRailY + 1.45, 0, snowMat, false)
+    }
+
+    // 3. Stone parapet piers at corners + architectural bay rhythm
+    const pierXs = [-halfW, -148, -74, 0, 74, 148, halfW]
+    const pierCoords = []
+    for (const px of pierXs) {
+      pierCoords.push({ x: px, z: halfD, corner: Math.abs(px) === halfW })
+      pierCoords.push({ x: px, z: -halfD, corner: Math.abs(px) === halfW })
+    }
+    pierCoords.push({ x: -halfW, z: 0, corner: false })
+    pierCoords.push({ x: halfW, z: 0, corner: false })
+
+    for (const p of pierCoords) {
+      const pw = p.corner ? 9.0 : 7.2
+      const ph = railH + 2.2
+      addBox(group, pw, ph, pw, p.x, baseY + ph * 0.5, p.z, stoneMat)
+      addBox(group, pw + 2.2, 2.6, pw + 2.2, p.x, baseY + ph + 1.3, p.z, capMat)
+      addBox(snowGroup, pw + 1.6, 1.5, pw + 1.6, p.x, baseY + ph + 3.1, p.z, snowMat, false)
+
+      if (p.corner) {
+        // Subtle warm corner parapet pillar lantern
+        const ly = baseY + ph + 2.6
+        addBox(group, 4.4, 1.2, 4.4, p.x, ly + 0.6, p.z, brassMat, false)
+        addBox(group, 3.6, 5.2, 3.6, p.x, ly + 3.8, p.z, lampMat, false)
+        addBox(group, 5.2, 1.4, 5.2, p.x, ly + 7.0, p.z, ironMat, false)
+      }
+    }
+
+    // 4. Instanced vertical wrought-iron balusters around all 4 sides (1 draw call)
+    const balPts = []
+    const balH = topRailY - botRailY
+    const balMidY = (topRailY + botRailY) * 0.5
+    const stepX = 12.3
+    for (let x = -halfW + stepX; x < halfW - 6; x += stepX) {
+      if (pierXs.some(px => Math.abs(x - px) < 5.5)) continue
+      balPts.push([x, balMidY, halfD])
+      balPts.push([x, balMidY, -halfD])
+    }
+    const stepZ = 13.4
+    for (let z = -halfD + stepZ; z < halfD - 6; z += stepZ) {
+      if (Math.abs(z) < 5.5) continue
+      balPts.push([-halfW, balMidY, z])
+      balPts.push([halfW, balMidY, z])
+    }
+
+    if (balPts.length > 0) {
+      const balGeo = new THREE.BoxGeometry(1.5, balH, 1.5)
+      const inst = new THREE.InstancedMesh(balGeo, ironMat, balPts.length)
+      inst.castShadow = true
+      inst.receiveShadow = true
+      const dummy = new THREE.Object3D()
+      for (let i = 0; i < balPts.length; i++) {
+        dummy.position.set(balPts[i][0], balPts[i][1], balPts[i][2])
+        dummy.updateMatrix()
+        inst.setMatrixAt(i, dummy.matrix)
+      }
+      inst.instanceMatrix.needsUpdate = true
+      group.add(inst)
+    }
+
+    this.dorm.add(group)
   }
 
   /**
@@ -3681,13 +3934,17 @@ export class Scene {
       this.composer.setPixelRatio(this.renderer.getPixelRatio())
     }
     this.composer.setSize(w, h)
+    const dpr = this.renderer.getPixelRatio()
     if (this.bloom) {
-      const bloomMul = this._qualityMode === 'ultra' ? 0.70 : 0.42
-      this.bloom.setSize(Math.max(1, Math.floor(w * bloomMul)), Math.max(1, Math.floor(h * bloomMul)))
+      const bloomMul = this._qualityMode === 'ultra' ? 0.90 : 0.78
+      this.bloom.setSize(
+        Math.max(1, Math.floor(w * dpr * bloomMul * 0.5)),
+        Math.max(1, Math.floor(h * dpr * bloomMul * 0.5))
+      )
     }
     this._canvasRect = this.renderer.domElement.getBoundingClientRect()
     if (this.painterly) {
-      this.painterly.material.uniforms.resolution.value.set(w, h)
+      this.painterly.material.uniforms.resolution.value.set(Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)))
       this.painterly.material.uniforms.paperScale.value = Math.min(2, Math.max(0.7, w / 1400))
     }
     const prevAspect = this.camera.aspect || 1
@@ -3718,17 +3975,17 @@ export class Scene {
       for (let i = 0; i < 60; i++) sum += this._frameTimes[i]
       const avgMs = sum / 60
 
-      if (avgMs > 25.5) {
+      if (avgMs > 34.0) {
         this._degradeTimer += dt
         this._upgradeTimer = 0
-        if (this._degradeTimer >= 1.5 && this._quality > 1) {
+        if (this._degradeTimer >= 2.5 && this._quality > 1) {
           this.setQuality(this._quality - 1)
           this._degradeTimer = 0
         }
-      } else if (avgMs < 15.0) {
+      } else if (avgMs < 18.0) {
         this._upgradeTimer += dt
         this._degradeTimer = 0
-        if (this._upgradeTimer >= 3.5 && this._quality < 3) {
+        if (this._upgradeTimer >= 3.0 && this._quality < 3) {
           this.setQuality(this._quality + 1)
           this._upgradeTimer = 0
         }

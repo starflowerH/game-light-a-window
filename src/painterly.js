@@ -23,9 +23,9 @@ export const PainterlyShader = {
     uDawn: { value: 0 },
     uKuwaharaRadius: { value: 0.95 },
     uComboVignette: { value: 0 },
-    uTiltShiftAmount: { value: 0.34 },
-    uTiltShiftCenter: { value: 0.46 },
-    uTiltShiftRange: { value: 0.34 },
+    uTiltShiftAmount: { value: 0.10 },
+    uTiltShiftCenter: { value: 0.48 },
+    uTiltShiftRange: { value: 0.42 },
     uFastMode: { value: 0.0 },
     uExposure: { value: 1.18 },
     uOutputToScreen: { value: 1.0 }
