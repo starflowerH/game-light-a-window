@@ -3635,39 +3635,39 @@ export class UI {
     document.body.classList.add('couple-poster-open')
     let cur = vignette
 
-    const renderBody = () => {
-      s.innerHTML =
-        '<div class="panel glass npc-vignette-panel win-vignette-panel" role="dialog" aria-modal="true" aria-label="' + esc(cur.title) + '">' +
-          '<div class="panel-top-nav cp-nav-minimal">' +
-            backBtnHtml('close-wv', '返回', '回到校园夜色') +
-            '<span class="nv-role">' + esc(cur.title) + '</span>' +
-            '<span style="width:42px;"></span>' +
-          '</div>' +
-          '<div class="cp-gallery-frame nv-frame">' +
-            '<img class="cp-gallery-img" src="' + esc(cur.artUrl) + '" alt="' + esc(cur.title) + '" />' +
-          '</div>' +
-          '<p class="nv-quote win-vignette-text">' + esc(cur.text) + '</p>' +
-          '<div class="nv-foot-ask win-vignette-acts">' +
-            (onMoreInWindow ? '<button type="button" class="nv-ask-btn" data-wvmore>' + esc(cur.askMore || '窗里后来怎么了？') + '</button>' : '') +
-            (onExploreOtherWindow ? '<button type="button" class="nv-ask-btn subtle" data-wvother>去看看另一扇带「！」的亮窗</button>' : '') +
-          '</div>' +
-        '</div>'
+    s.innerHTML =
+      '<div class="panel glass npc-vignette-panel win-vignette-panel" role="dialog" aria-modal="true" aria-label="' + esc(cur.title) + '">' +
+        '<div class="panel-top-nav cp-nav-minimal">' +
+          backBtnHtml('close-wv', '返回', '回到校园夜色') +
+          '<span class="nv-role" data-wvtitle></span>' +
+          '<span style="width:42px;"></span>' +
+        '</div>' +
+        '<div class="cp-gallery-frame nv-frame">' +
+          '<img class="cp-gallery-img" data-wvimg src="" alt="" />' +
+        '</div>' +
+        '<p class="nv-quote win-vignette-text" data-wvtext></p>' +
+        '<div class="nv-foot-ask win-vignette-acts">' +
+          (onMoreInWindow ? '<button type="button" class="nv-ask-btn" data-wvmore></button>' : '') +
+          (onExploreOtherWindow ? '<button type="button" class="nv-ask-btn subtle" data-wvother>去看看另一扇带「！」的亮窗</button>' : '') +
+        '</div>' +
+      '</div>'
 
-      for (const b of qsa(s, '[data-act="close-wv"]')) b.onclick = close
-      const moreBtn = qs(s, '[data-wvmore]')
-      if (moreBtn && onMoreInWindow) {
-        moreBtn.onclick = () => {
-          const next = onMoreInWindow()
-          if (next) { cur = next; renderBody() }
-        }
+    const panelEl = qs(s, '.win-vignette-panel')
+    const titleEl = qs(s, '[data-wvtitle]')
+    const imgEl = /** @type {HTMLImageElement|null} */ (qs(s, '[data-wvimg]'))
+    const textEl = qs(s, '[data-wvtext]')
+    const moreBtn = qs(s, '[data-wvmore]')
+    const otherBtn = qs(s, '[data-wvother]')
+
+    const renderBody = () => {
+      if (panelEl) panelEl.setAttribute('aria-label', cur.title)
+      if (titleEl) titleEl.textContent = cur.title
+      if (imgEl) {
+        if (imgEl.getAttribute('src') !== cur.artUrl) imgEl.src = cur.artUrl
+        imgEl.alt = cur.title
       }
-      const otherBtn = qs(s, '[data-wvother]')
-      if (otherBtn && onExploreOtherWindow) {
-        otherBtn.onclick = () => {
-          const next = onExploreOtherWindow()
-          if (next) { cur = next; renderBody() }
-        }
-      }
+      if (textEl) textEl.textContent = cur.text
+      if (moreBtn) moreBtn.textContent = cur.askMore || '窗里后来怎么了？'
     }
 
     const close = () => {
@@ -3681,6 +3681,19 @@ export class UI {
     }
     window.addEventListener('keydown', onKeyDown)
     s.addEventListener('click', e => { if (e.target === s) close() })
+    for (const b of qsa(s, '[data-act="close-wv"]')) b.onclick = close
+    if (moreBtn && onMoreInWindow) {
+      moreBtn.onclick = () => {
+        const next = onMoreInWindow()
+        if (next) { cur = next; renderBody() }
+      }
+    }
+    if (otherBtn && onExploreOtherWindow) {
+      otherBtn.onclick = () => {
+        const next = onExploreOtherWindow()
+        if (next) { cur = next; renderBody() }
+      }
+    }
     renderBody()
   }
 
