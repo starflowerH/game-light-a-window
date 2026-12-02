@@ -11,7 +11,8 @@ import { dormDef, outfitForEnv, seasonDef } from '../shared/constants.js'
 
 /**
  * @typedef {{
- *   id: string, name: string, role: string, badge: string,
+ *   id: string, name: string, alias: string, role: string, badge: string,
+ *   avatarUrl: string,
  *   skin: string, hair: string, hairStyle: 'bun'|'short_part'|'cap'|'bob'|'band'|'messy'|'glasses_bob'|'spiky',
  *   shirtColor: string, glasses?: boolean, mustache?: boolean, propHint: string
  * }} NpcMeta
@@ -20,45 +21,79 @@ import { dormDef, outfitForEnv, seasonDef } from '../shared/constants.js'
  */
 export const NPC_CATALOG = {
   aunt_lin: {
-    id: 'aunt_lin', name: '林阿姨', role: '宿管值班员', badge: '宿管',
+    id: 'aunt_lin', name: '林晚晴', alias: '晴姨', role: '102 宿管 · 吃瓜总署', badge: '宿管',
+    avatarUrl: './art/portrait_aunt_lin.webp?v=1',
     skin: '#f6d1b6', hair: '#4a3531', hairStyle: 'bun', shirtColor: '#4c708a',
     glasses: true, propHint: '值班登记簿与钥匙串'
   },
   dean_zhou: {
-    id: 'dean_zhou', name: '周副校长', role: '夜巡校领导', badge: '校领导',
+    id: 'dean_zhou', name: '周砚辞', alias: '周副校', role: '夜巡副校长', badge: '校领导',
+    avatarUrl: './art/portrait_dean_zhou.webp?v=1',
     skin: '#ebc2a3', hair: '#383d4c', hairStyle: 'short_part', shirtColor: '#3a465e',
     glasses: true, mustache: true, propHint: '巡查记录本'
   },
   uncle_wang: {
-    id: 'uncle_wang', name: '王师傅', role: '后勤电工', badge: '维修',
+    id: 'uncle_wang', name: '陆沉舟', alias: '老陆', role: '后勤稳压电工', badge: '维修',
+    avatarUrl: './art/portrait_uncle_wang.webp?v=1',
     skin: '#e2b18d', hair: '#302b28', hairStyle: 'cap', shirtColor: '#4d6b52',
     propHint: '电工工具包'
   },
   xiaohe: {
-    id: 'xiaohe', name: '小禾', role: '203 英语/高数冲刺', badge: '住户',
+    id: 'xiaohe', name: '姜晚棠', alias: '棠棠', role: '203 元气画手', badge: '住户',
+    avatarUrl: './art/portrait_xiaohe.webp?v=1',
     skin: '#fae0c8', hair: '#52342c', hairStyle: 'bob', shirtColor: '#c9725c',
-    propHint: '错题本与词典'
+    propHint: '数位笔与窗台绿萝'
   },
   ache: {
-    id: 'ache', name: '阿澈', role: '205 上铺背单词', badge: '住户',
+    id: 'ache', name: '江屿白', alias: '阿白', role: '205 子夜电台', badge: '住户',
+    avatarUrl: './art/portrait_ache.webp?v=1',
     skin: '#f4cfb4', hair: '#2a2e3e', hairStyle: 'band', shirtColor: '#566494',
-    propHint: '头戴耳机与平板'
+    propHint: '复古耳麦与调音台'
   },
   aman: {
-    id: 'aman', name: '阿满', role: '301 哑铃与早八党', badge: '住户',
+    id: 'aman', name: '程燃', alias: '燃哥', role: '301 深夜热锅与早跑', badge: '住户',
+    avatarUrl: './art/portrait_aman.webp?v=1',
     skin: '#f1c7a4', hair: '#3d2a22', hairStyle: 'messy', shirtColor: '#d48d44',
-    propHint: '黑哑铃与摇摇杯'
+    propHint: '哑铃与花露水'
   },
   zhixia: {
-    id: 'zhixia', name: '知夏', role: '304 考研数学与英语', badge: '住户',
+    id: 'zhixia', name: '苏知夏', alias: '知夏', role: '304 考研学姐', badge: '住户',
+    avatarUrl: './art/portrait_zhixia.webp?v=1',
     skin: '#f8dcc4', hair: '#282534', hairStyle: 'glasses_bob', shirtColor: '#766492',
-    glasses: true, propHint: '考研真题与保温杯'
+    glasses: true, propHint: '考研真题与肥橘猫'
   },
   xingye: {
-    id: 'xingye', name: '星野', role: '406 计算机 408 / 写代码', badge: '住户',
+    id: 'xingye', name: '陆星野', alias: '星野', role: '406 代码与 408 极客', badge: '住户',
+    avatarUrl: './art/portrait_xingye.webp?v=1',
     skin: '#f5d2b8', hair: '#242b42', hairStyle: 'spiky', shirtColor: '#3b647a',
-    propHint: '笔记本与 408 笔记'
+    propHint: '笔记本与复古铁盒'
   }
+}
+
+export const ROOM_TO_SPEAKER = Object.freeze({
+  102: 'aunt_lin',
+  203: 'xiaohe',
+  205: 'ache',
+  301: 'aman',
+  304: 'zhixia',
+  406: 'xingye'
+})
+
+/** Resolve bespoke hand-drawn anime watercolor portrait URL for any speakerId or roomId. */
+export function getNpcPortraitUrl(speakerOrRoom) {
+  const id = typeof speakerOrRoom === 'number'
+    ? (ROOM_TO_SPEAKER[speakerOrRoom] || 'aunt_lin')
+    : (NPC_CATALOG[speakerOrRoom] ? speakerOrRoom : (ROOM_TO_SPEAKER[Number(speakerOrRoom)] || 'aunt_lin'))
+  return (NPC_CATALOG[id] && NPC_CATALOG[id].avatarUrl) || './art/portrait_aunt_lin.webp?v=1'
+}
+
+/** Render a clean HTML img portrait tag (no flat robotic SVG face). */
+export function renderNpcPortraitImg(speakerOrRoom, className = 'npc-portrait-img') {
+  const id = typeof speakerOrRoom === 'number'
+    ? (ROOM_TO_SPEAKER[speakerOrRoom] || 'aunt_lin')
+    : (NPC_CATALOG[speakerOrRoom] ? speakerOrRoom : (ROOM_TO_SPEAKER[Number(speakerOrRoom)] || 'aunt_lin'))
+  const npc = NPC_CATALOG[id] || NPC_CATALOG.aunt_lin
+  return `<img class="${className}" src="${npc.avatarUrl}" alt="${npc.name}" loading="eager" />`
 }
 
 export const OUTFIT_LABELS = {
@@ -195,30 +230,30 @@ export function buildOfflineDialogue(dormType, season, weather) {
   const outfit = outfitForEnv(weather, season)
 
   const envLine = {
-    rain_gear: '林阿姨一脚踹开滴水的大黄伞，雨衣兜里居然还揣着半根刚买的热烤肠，冲你挤了挤眼。',
-    winter_puffer: '冷风刮得走廊门哐当乱响，周副校长强装镇定裹紧厚棉服，袖口却偷偷露出一角大红保暖秋衣。',
-    fog_coat: '外面浓雾大得三步外人畜不分，王师傅拿着手电筒乱晃，一束光刚好照见墙角有人拿衣架勾外卖。',
-    autumn_knit: `${seas.name}的干风把落叶糊了一玻璃，林阿姨刚披上格子围巾，就闻见楼上传来一阵致命的螺蛳粉香。`,
+    rain_gear: '晴姨一脚踹开滴水的大黄伞，雨衣兜里居然还揣着半根刚买的热烤肠，冲你挤了挤眼。',
+    winter_puffer: '冷风刮得走廊门哐当乱响，周砚辞强装镇定裹紧深灰呢大衣，袖口却偷偷露出一角大红保暖秋衣。',
+    fog_coat: '外面浓雾大得三步外人畜不分，老陆拎着手电筒乱晃，一束光刚好照见墙角有人拿衣架勾外卖。',
+    autumn_knit: `${seas.name}的干风把落叶糊了一玻璃，晴姨刚披上格子围巾，就闻见楼上传来一阵致命的螺蛳粉香。`,
     sunny_light: `${seas.name}的月色亮得跟探照灯似的，谁在阳台上偷晾荧光绿秋裤从楼下看得一清二楚。`
   }[outfit]
 
   const dormFlavor = {
-    highschool: '高中晨光楼熄灯铃响二十分钟了，三楼两间房还拿手电筒隔空打摩斯密码互传小纸条！周校长拿着大喇叭已经在楼梯口蓄力了。',
-    university: '17号大学宿舍楼明天就要换「超300W秒跳闸」的新智能电表！今晚有人趁最后一天偷偷架起3000W螺蛳粉小火锅，全楼电表箱都在跳广场舞！',
+    highschool: '高中晨光楼熄灯铃响二十分钟了，三楼两间房还拿手电筒隔空打摩斯密码互传小纸条！周副校拿着大喇叭已经在楼梯口蓄力了。',
+    university: '17号大学宿舍楼明天就要换「超300W秒跳闸」的新智能电表！今晚有人趁最后一天偷偷架起小煮锅，全楼电表箱都在跳广场舞！',
     grad: '研究生研思楼三十扇窗半夜亮得像写字楼，听说 402 师兄刚把导师微信头像 P 成财神爷供在窗台，顺手还把同层的咖啡机干冒烟了。',
     staff: '教职工桂花院表面看着岁静，其实十二户里有一半都在群里拼深夜打折炸鸡，顺便疯狂吐槽明天早八开会！'
   }[dorm.id] || '全楼明天就要换智能限电表了，今晚各楼层都在搞最后的深夜整活大会！'
 
   return {
     lines: [
-      { speakerId: 'aunt_lin', line: `${envLine}「小夜巡员可算来了！今晚${dorm.name}热闹大了——你先替我稳住这帮熬夜大户！」` },
-      { speakerId: 'uncle_wang', line: `「${dormFlavor}」王师傅嘿嘿一笑，「我早把防跳闸土法副线接好了，别一紧张把整栋楼拉黑啊！」` },
-      { speakerId: 'dean_zhou', line: '周副校长背着手清了清嗓子，努力绷住严肃脸：「咳！本校长今晚亲自查寝，绝不是为了找我上个月穿粉睡衣取错外卖被拍下的监控截图……总之看到亮灯先记清楚！」' },
-      { speakerId: 'aunt_lin', line: '「林阿姨笑着补充：硬拉电闸睡不着，咱们去灭掉熬夜蓝屏、留盏安心小夜灯，劝大家零点前踏实好眠！局内默认【🔒固定连窗】防误转，开始吧！」' }
+      { speakerId: 'aunt_lin', line: `${envLine}「今晚值班的小守灯官总算来了！${dorm.name}热闹大了——你先替晴姨稳住这帮熬夜大户！」` },
+      { speakerId: 'uncle_wang', line: `「${dormFlavor}」老陆嘿嘿一笑，「防跳闸土法副线我都接稳了，别一紧张把整栋楼拉黑啊！」` },
+      { speakerId: 'dean_zhou', line: '周砚辞背着手清了清嗓子，努力绷住严肃脸：「咳！本副校长今晚亲自查寝，绝不是为了找上个月穿粉睡衣取错外卖的监控截图……总之看到亮灯先记清楚！」' },
+      { speakerId: 'aunt_lin', line: '「硬拉电闸反而睡不着，咱们灭掉熬夜蓝屏、留盏安心暖灯，劝大家零点前踏实好眠！局内默认【🔒固定连窗】防误转，出发吧！」' }
     ],
     choices: [
-      { label: '帮林阿姨吃瓜护航（护盾+1）', buffType: 'extra_shield', buffLabel: '容错护盾 +1（吃瓜稳健态）' },
-      { label: '帮周校长保住面子（首关+25%）', buffType: 'score_boost', buffLabel: '首关得分 +25%（雷厉风行态）' }
+      { label: '帮晴姨吃瓜护航（护盾+1）', buffType: 'extra_shield', buffLabel: '容错护盾 +1（吃瓜稳健态）' },
+      { label: '帮周副校保住面子（首关+25%）', buffType: 'score_boost', buffLabel: '首关得分 +25%（雷厉风行态）' }
     ]
   }
 }

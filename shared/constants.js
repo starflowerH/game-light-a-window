@@ -471,27 +471,23 @@ export const DEFAULT_COMMISSIONS = [
   ]
 ]
 
-// ---------------------------------------------------------------- v4.0 Random Campus Nicknames
+// ---------------------------------------------------------------- v4.0 Novel-Style Campus Codenames
 
-const NICK_PREFIX = [
-  '三楼熬夜的', '天台数星的', '值班室喝茶', '路灯下走过', '走廊留灯的',
-  '抱橘猫看云', '雨夜借伞的', '凌晨写代码', '窗台养绿萝', '刚抢到泡面',
-  '听老电台的', '图书馆闭馆'
-]
-const NICK_SUFFIX = [
-  '猫', '学弟', '学姐', '小星', '夜巡员', '橘橘', '旅人', '守灯人', '同学', '影子', '书虫', '风铃'
+const NOVEL_CODENAMES = [
+  '沈清辞', '林栀夏', '陆星迟', '顾知南', '温景辞', '许念安',
+  '谢听风', '池鱼晚', '苏予安', '季明澈', '程星眠', '林栖月',
+  '周辞晏', '陈星遥', '顾清晏', '南风渡', '雪见茶', '晚舟眠',
+  '白露眠', '叶听雪', '江暮白', '宋知微', '秦司南', '沈鹿鸣'
 ]
 
 /**
- * Generate a fun campus nickname (<= 8 chars) when the player skips naming.
+ * Generate a novel-style campus codename (<= 8 chars) when the player skips naming.
  * @param {() => number} [rng]
  * @returns {string}
  */
 export function generateCampusNickname(rng = Math.random) {
-  const p = NICK_PREFIX[Math.floor(rng() * NICK_PREFIX.length)]
-  const s = NICK_SUFFIX[Math.floor(rng() * NICK_SUFFIX.length)]
-  const combined = p + s
-  return combined.slice(0, 8)
+  const idx = Math.floor(rng() * NOVEL_CODENAMES.length) % NOVEL_CODENAMES.length
+  return NOVEL_CODENAMES[Math.max(0, idx)].slice(0, 8)
 }
 
 /**

@@ -7,47 +7,47 @@
 export const RANDOM_EVENTS = [
   {
     id: 'evt_dean_inspect',
-    title: '校领导突击陪巡',
+    title: '周副校突击陪巡',
     speakerId: 'dean_zhou',
-    line: '「小同学记性真稳！这轮本校长给你加盖表扬章，得分 1.5 倍！」',
+    line: '「记性真稳！这轮本副校长给你加盖表扬章，得分 1.5 倍！」',
     effect: 'score_mult_1_5',
     badge: '得分 ×1.5'
   },
   {
     id: 'evt_aunt_tea',
-    title: '室友顺路带回热饮',
+    title: '程燃顺路带回热饮',
     speakerId: 'aman',
-    line: '「刚跑完两公里从超市回来，给你带了瓶热美式，护盾补满稳稳过关！」',
+    line: '「刚跑完两公里从超市回来，顺手带了瓶热美式，护盾补满稳稳过关！」',
     effect: 'heal_shield',
     badge: '护盾 +1'
   },
   {
     id: 'evt_power_flicker',
-    title: '老楼电路瞬时稳压',
+    title: '老陆稳住老楼总闸',
     speakerId: 'uncle_wang',
-    line: '「刚检修完总闸！这关阿姨给你多留半秒看灯时间，看清楚再点！」',
+    line: '「刚检修完总闸稳压！这关多留半秒看灯时间，看清楚再点！」',
     effect: 'extra_observe_ms',
     badge: '展示时间 +0.7s'
   },
   {
     id: 'evt_cat_window',
-    title: '流浪橘猫踩中窗台',
+    title: '肥橘「招财」踩中窗台',
     speakerId: 'zhixia',
-    line: '「喵~ 304 的橘猫突然跳上一扇目标窗台！这一户就不用你自己记啦。」',
+    line: '「喵~ 304 的招财突然跳上一扇目标窗台！这一户就不用你自己记啦。」',
     effect: 'auto_reveal_one',
     badge: '自动提示 1 窗'
   },
   {
     id: 'evt_meteor_wish',
-    title: '406 代码一次 AC',
+    title: '406 陆星野代码一次 AC',
     speakerId: 'xingye',
-    line: '「卡了半晚的图论题居然一次跑通全过！高兴得拍了拍桌，本关额外加 120 幸运分！」',
+    line: '「卡了半晚的图论题居然一次跑通全过！本关顺手蹭个 120 幸运分！」',
     effect: 'bonus_120',
     badge: '幸运 +120 分'
   },
   {
     id: 'evt_midnight_snack',
-    title: '301 熄灯前哑铃打卡',
+    title: '301 程燃熄灯前打卡',
     speakerId: 'aman',
     line: '「练完三组哑铃神清气爽，顺手给你把这层书桌的灯光稳住！」',
     effect: 'bonus_80',
@@ -55,15 +55,15 @@ export const RANDOM_EVENTS = [
   },
   {
     id: 'evt_radio_bgm',
-    title: '205 晚安电台调频接通',
+    title: '205 江屿白电台调频接通',
     speakerId: 'ache',
-    line: '「大家戴上耳机听这段钢琴尾奏，连击加分更顺手。」',
+    line: '「戴上耳机听这段晚安钢琴尾奏，连击加分更顺手。」',
     effect: 'combo_plus_2',
     badge: '连击 +2'
   },
   {
     id: 'evt_sketch_note',
-    title: '203 速写本夹着楼层暗号',
+    title: '203 姜晚棠速写本藏暗号',
     speakerId: 'xiaohe',
     line: '「我把刚才那扇窗的光影画在纸角了，多给你延长 5 秒思考时间。」',
     effect: 'extra_recall_sec',

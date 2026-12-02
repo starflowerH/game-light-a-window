@@ -27,9 +27,9 @@ import {
   qualityModeDef,
   seasonDef
 } from '../shared/constants.js'
-import { NPC_CATALOG, OUTFIT_LABELS, renderNpcPortraitSvg } from './npc-portraits.js'
+import { NPC_CATALOG, OUTFIT_LABELS, ROOM_TO_SPEAKER, renderNpcPortraitImg } from './npc-portraits.js'
 import { renderCatPortraitSvg } from './campus-critters.js'
-import { getCampusVignetteDataUrl, getWindowArtForRoom } from './campus-vignettes.js'
+import { getCampusVignetteDataUrl, getEncounterArt, getMainStoryArtForRoom } from './campus-vignettes.js'
 import {
   KARL_BUSHBY_SUBLIMATION,
   LIFE_ENDINGS,
@@ -373,9 +373,9 @@ export class UI {
   showDialogue({ lines, choices, onPickChoice, dormType: _dormType, season, weather, aiSource, onSpeakerChange, onStepSound, onDone }) {
     this.hideAll()
     const list = Array.isArray(lines) && lines.length ? lines : [
-      { npcId: 'aunt_lin', speaker: '林阿姨', line: '十一点半熄灯铃响过喽！硬拉电闸容易，可心里压着事的孩子摸黑也睡不着。' },
-      { npcId: 'dean_zhou', speaker: '周副校长', line: '今晚咱们温柔巡楼——替刷手机熬夜的寝室关掉刺眼蓝屏，给备考改稿的同学留盏暖心小夜灯。' },
-      { npcId: 'aunt_lin', speaker: '林阿姨', line: '接住心事、劝大家零点前踏实合眼，明早才能精神百倍迎太阳呀！' }
+      { npcId: 'aunt_lin', speaker: '林晚晴', line: '十一点半熄灯铃响过喽！硬拉电闸容易，可心里压着事的孩子摸黑也睡不着。' },
+      { npcId: 'dean_zhou', speaker: '周砚辞', line: '今晚咱们温柔巡楼——替刷手机熬夜的寝室关掉刺眼蓝屏，给备考改稿的同学留盏暖心小夜灯。' },
+      { npcId: 'aunt_lin', speaker: '林晚晴', line: '接住心事、劝大家零点前踏实合眼，明早才能精神百倍迎太阳呀！' }
     ]
     const validChoices = Array.isArray(choices) ? choices.filter(c => c && c.label).slice(0, 2) : []
     const outfitKey = outfitForEnv(weather, season)
@@ -457,7 +457,7 @@ export class UI {
       const item = list[idx]
       const spkId = item.speakerId || item.npcId || 'aunt_lin'
       const npc = NPC_CATALOG[spkId] || NPC_CATALOG.aunt_lin
-      portraitEl.innerHTML = renderNpcPortraitSvg(npc.id, weather, season)
+      portraitEl.innerHTML = renderNpcPortraitImg(npc.id)
       spkEl.textContent = item.speaker || npc.name
       roleEl.textContent = npc.role
       stepEl.textContent = `${idx + 1} / ${list.length}`
@@ -1380,8 +1380,8 @@ export class UI {
       const label = OUTFIT_LABELS[outfitKey] || '值班常服'
       const cards = Object.values(NPC_CATALOG).map(npc =>
         '<div class="npc-card">' +
-          '<div class="npc-card-art">' + renderNpcPortraitSvg(npc.id, curWeather, curSeason) + '</div>' +
-          '<b>' + esc(npc.name) + '</b>' +
+          '<div class="npc-card-art">' + renderNpcPortraitImg(npc.id) + '</div>' +
+          '<b>' + esc(npc.name) + (npc.alias ? ' · ' + esc(npc.alias) : '') + '</b>' +
           '<span>' + esc(npc.role) + ' · ' + esc(npc.propHint) + '</span>' +
         '</div>'
       ).join('')
@@ -1950,6 +1950,7 @@ export class UI {
   // -------------------------------------------------------------- choices
 
   showChoice({ story, resident, whisper, onLike, onChoose, onTimeout }) {
+    this.hideEncounterDock()
     this.hideChoice()
     const card = document.createElement('div')
     card.id = 'choice'
@@ -1962,15 +1963,36 @@ export class UI {
       '<button class="whisper-like" data-like="' + Number(whisper.id) + '"><span data-icon="heart"></span><b>' + Number(whisper.resonances || 0) + '</b></button>' +
     '</div>' : ''
 
-    const roomArt = getWindowArtForRoom(story.roomId || (resident && resident.roomId))
-    card.innerHTML = '<div class="choice-card glass">' +
-      (roomArt ? '<div class="choice-art-wrap"><img class="choice-art-img" src="' + esc(roomArt) + '" alt="窗后灯火" /></div>' : '') +
-      '<div class="choice-head"><span class="kicker">' + esc(resident ? resident.resident : '窗后的小事') + '</span>' +
-        '<span class="freeze" data-choice-cd>✦ 夜风暂驻 · 20s</span></div>' +
-      '<p class="choice-text">' + esc(story.text) + '</p>' +
-      whisperHtml +
-      '<div class="choice-opts">' + options + '</div>' +
-      '<div class="choice-bar"><i></i></div>' +
+    const roomId = Number(story.roomId || (resident && resident.roomId) || 102)
+    const roomArt = getMainStoryArtForRoom(roomId)
+    const speakerId = ROOM_TO_SPEAKER[roomId] || 'aunt_lin'
+    const npc = NPC_CATALOG[speakerId] || NPC_CATALOG.aunt_lin
+    const speakerTitle = (resident && resident.name) || npc.name
+    const speakerSub = (resident && resident.role) || npc.role
+
+    card.innerHTML = '<div class="choice-card">' +
+      (roomArt
+        ? '<div class="choice-art-wrap">' +
+            '<img class="choice-art-img" src="' + esc(roomArt) + '" alt="' + esc(speakerTitle) + '" />' +
+            '<span class="choice-room-chip">' + esc(roomId) + ' 室 · 主线来信</span>' +
+          '</div>'
+        : '') +
+      '<div class="choice-body">' +
+        '<div class="choice-speaker-bar">' +
+          '<div class="choice-speaker-left">' +
+            renderNpcPortraitImg(speakerId, 'choice-ava') +
+            '<div class="choice-speaker-meta">' +
+              '<b class="choice-speaker-name">' + esc(speakerTitle) + (npc.alias ? '<em>' + esc(npc.alias) + '</em>' : '') + '</b>' +
+              '<span class="choice-speaker-role">' + esc(speakerSub) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<span class="freeze" data-choice-cd>✦ 20s</span>' +
+        '</div>' +
+        '<p class="choice-text">' + esc(story.text) + '</p>' +
+        whisperHtml +
+        '<div class="choice-opts">' + options + '</div>' +
+        '<div class="choice-bar"><i></i></div>' +
+      '</div>' +
     '</div>'
     this.el.appendChild(card)
     paintIcons(card)
@@ -1996,7 +2018,7 @@ export class UI {
     clearInterval(this._choiceCountdown)
     this._choiceCountdown = setInterval(() => {
       remainSec = Math.max(0, remainSec - 1)
-      if (cdEl) cdEl.textContent = '✦ 夜风暂驻 · ' + remainSec + 's'
+      if (cdEl) cdEl.textContent = '✦ ' + remainSec + 's'
       if (remainSec <= 0) clearInterval(this._choiceCountdown)
     }, 1000)
     this._choiceTimer = setTimeout(() => { this.hideChoice(); onTimeout() }, 20000)
@@ -2693,33 +2715,48 @@ export class UI {
   /**
    * Non-blocking floating random encounter card shown during gameplay.
    * @param {{
-   *   title: string, badge?: string, speakerId?: string, roomId?: number, line: string,
+   *   title: string, badge?: string, speakerId?: string, roomId?: number, eventKey?: string, line: string,
    *   choices?: Array<{ id: string, label: string, onPick?: () => void }>,
    *   durationMs?: number
    * }} opts
    */
-  showEncounterDock({ title, badge = '', speakerId = 'aunt_lin', roomId = 0, line, choices = [], durationMs = 6400 }) {
+  showEncounterDock({ title, badge = '', speakerId = 'aunt_lin', eventKey = '', line, choices = [], durationMs = 6400 }) {
+    if (document.getElementById('choice')) return
     this.hideEncounterDock()
     const d = document.createElement('div')
     d.id = 'encounter-dock'
-    const artUrl = getWindowArtForRoom(roomId, speakerId)
-    const portrait = speakerId ? '<span class="npc-mini">' + renderNpcPortraitSvg(speakerId, 'winter', 'snow') + '</span>' : ''
+    const artUrl = getEncounterArt(eventKey || title)
+    const npc = NPC_CATALOG[speakerId] || NPC_CATALOG.aunt_lin
+    const portrait = renderNpcPortraitImg(npc.id, 'enc-ava')
     const btns = choices.length
       ? '<div class="enc-btns">' + choices.map((c, idx) =>
-          '<button type="button" class="chip-sm ' + (idx === 0 ? 'on' : '') + '" data-encchoice="' + esc(c.id) + '">' + esc(c.label) + '</button>'
+          '<button type="button" class="enc-cta ' + (idx === 0 ? 'primary' : 'ghost') + '" data-encchoice="' + esc(c.id) + '">' + esc(c.label) + '</button>'
         ).join('') + '</div>'
       : ''
     d.innerHTML =
-      (artUrl ? '<div class="enc-art-banner"><img class="enc-art-img" src="' + esc(artUrl) + '" alt="' + esc(title) + '" /></div>' : '') +
-      '<div class="enc-head">' +
-        '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' + portrait + '<span class="enc-title">' + esc(title) + '</span></div>' +
-        (badge ? '<span class="enc-badge">' + esc(badge) + '</span>' : '') +
-      '</div>' +
-      '<p class="enc-line">' + esc(line) + '</p>' +
-      btns
+      (artUrl
+        ? '<div class="enc-art-banner">' +
+            '<img class="enc-art-img" src="' + esc(artUrl) + '" alt="' + esc(title) + '" />' +
+            '<button type="button" class="enc-close" data-encclose aria-label="收起">×</button>' +
+          '</div>'
+        : '') +
+      '<div class="enc-inner">' +
+        '<div class="enc-head">' +
+          portrait +
+          '<div class="enc-meta">' +
+            '<span class="enc-title">' + esc(title) + '</span>' +
+            '<span class="enc-spk">' + esc(npc.name) + (npc.alias ? ' · ' + esc(npc.alias) : '') + '</span>' +
+          '</div>' +
+          (badge ? '<span class="enc-badge">' + esc(badge) + '</span>' : '') +
+        '</div>' +
+        '<p class="enc-line">' + esc(line) + '</p>' +
+        btns +
+      '</div>'
     document.body.appendChild(d)
     requestAnimationFrame(() => d.classList.add('on'))
 
+    const closeBtn = qs(d, '[data-encclose]')
+    if (closeBtn) closeBtn.onclick = () => this.hideEncounterDock()
     for (const btn of qsa(d, '[data-encchoice]')) {
       btn.onclick = () => {
         const id = btn.getAttribute('data-encchoice')
@@ -3190,7 +3227,7 @@ export class UI {
           '</div>'
 
       const curCard = cards[cardIdx] || cards[0]
-      const shortTabs = ['304 知夏', '203 小禾', '205 阿澈', '301 晨跑', '102 示范']
+      const shortTabs = ['304 苏知夏', '203 姜晚棠', '205 江屿白', '301 程燃', '102 林晚晴']
       const lettersHtml = curCard
         ? '<div class="le-letters-wrap">' +
             '<button type="button" class="le-letters-toggle" data-leletters>' +
@@ -3884,12 +3921,12 @@ export class UI {
 }
 
 const RESIDENT_ORDER = {
-  102: '102 · 林阿姨（值班室）',
-  203: '203 · 小禾（数学/英语笔记）',
-  205: '205 · 阿澈（上铺背单词）',
-  301: '301 · 阿满与室友（宿舍健身）',
-  304: '304 · 知夏（考研数学/英语）',
-  406: '406 · 星野（写代码/考研408）'
+  102: '102 · 林晚晴（值班室）',
+  203: '203 · 姜晚棠（数学/英语笔记）',
+  205: '205 · 江屿白（上铺背单词）',
+  301: '301 · 程燃与室友（宿舍健身）',
+  304: '304 · 苏知夏（考研数学/英语）',
+  406: '406 · 陆星野（写代码/考研408）'
 }
 
 const WEATHER_LABEL = { light_rain: '细雨', fog: '浓雾', wind: '晚风', clear: '晴夜', snow: '落雪' }

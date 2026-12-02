@@ -132,6 +132,10 @@ export class Game {
     this._choiceOpen = false
     this._choicePausedAt = 0
     this._choiceTimer = 0
+    /** @type {any} */
+    this._pendingEncounter = null
+    /** @type {any} */
+    this._pendingEncounterTimer = 0
     this._comboFreezeUntil = 0
     this._lastTap = 0
     this._chain = { active: false, count: 0, ids: new Set(), startRoom: 0 }
@@ -519,6 +523,9 @@ export class Game {
     if (this.scene && this.scene.setHubTapMode) this.scene.setHubTapMode(false)
     for (const id of this._mgTimers) clearTimeout(id)
     this._mgTimers.clear()
+    clearTimeout(this._pendingEncounterTimer)
+    this._pendingEncounterTimer = 0
+    this._pendingEncounter = null
     cancelAnimationFrame(this._raf)
     this.mg = null
     this._cleanupTutorialUi()
@@ -797,7 +804,7 @@ export class Game {
     if (this.scene.setNpcVisible) this.scene.setNpcVisible(true)
     this.scene.setFlyover(false)
     this.scene.playOpeningCutscene()
-    this.ui.showLoading('林阿姨和周副校长正在值班室门口等你')
+    this.ui.showLoading('晴姨和周砚辞副校长正在值班室门口等你')
 
     const dlgPromise = this.ai.requestOpeningDialogue({
       dormType: this.dormId,
@@ -2167,7 +2174,7 @@ export class Game {
       const rect = this.scene.windowScreenRect(w)
       if (rect) {
         const diam = Math.round(Math.max(54, Math.max(rect.w, rect.h) + 16))
-        const msg = mg.usedOverQuotaHint ? '林阿姨救急：点这扇！（超额提示不计最优奖）' : '林阿姨 GF(2) 提示：点这扇窗！'
+        const msg = mg.usedOverQuotaHint ? '晴姨救急：点这扇！（超额提示不计最优奖）' : '晴姨 GF(2) 提示：点这扇窗！'
         this.ui.coach(msg, rect.x, rect.y, diam)
         this._mgTimeout(() => this.ui.hideCoach(), 2400)
       }
@@ -2268,10 +2275,11 @@ export class Game {
     }
 
     if (this.ui.showEncounterDock) {
-      this.ui.showEncounterDock({
+      this._presentEncounter({
         title: ev.title,
         badge: ev.badge,
         speakerId: ev.speakerId,
+        eventKey: ev.id,
         line: ev.line,
         durationMs: 5600
       })
@@ -2326,7 +2334,7 @@ export class Game {
     const debrief = debriefRes?.payload || {
       rankTitle: '细心夜巡员',
       auntComment: `${dormDef(this.dormId).shortName}巡查完成，准确率 ${accuracyPct}%。`,
-      deanComment: '周副校长在登记本上点了个赞。',
+      deanComment: '周砚辞副校长在登记本上点了个赞。',
       sleepTip: '桌边暖灯只留一盏，今晚早些安眠。'
     }
 
@@ -3135,6 +3143,15 @@ export class Game {
     return candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : null
   }
 
+  _presentEncounter(payload) {
+    if (!payload || !this.ui || !this.ui.showEncounterDock) return
+    if (this._choiceOpen || this.state === 'settle' || this.state === 'ending') {
+      if (this._choiceOpen) this._pendingEncounter = payload
+      return
+    }
+    this.ui.showEncounterDock(payload)
+  }
+
   _openChoice(roomId) {
     const n = this.night
     if (!n || this._choiceOpen) return
@@ -3143,6 +3160,9 @@ export class Game {
     if (!story) return
     const resident = RESIDENT_BY_ROOM[story.roomId] || RESIDENT_BY_ROOM[roomId]
     this._choiceOpen = true
+    clearTimeout(this._pendingEncounterTimer)
+    this._pendingEncounterTimer = 0
+    if (this.ui && this.ui.hideEncounterDock) this.ui.hideEncounterDock()
     this._choicePausedAt = performance.now()
     this._comboFreezeUntil = this._choicePausedAt + COMBO_FREEZE_MS
     this.ui.combo(n.combo)
@@ -3181,6 +3201,18 @@ export class Game {
     if (this.audio) this.audio.stamp()
     this._checkCommissions()
     this.ui.setStats(this)
+
+    if (this._pendingEncounter) {
+      const queued = this._pendingEncounter
+      this._pendingEncounter = null
+      clearTimeout(this._pendingEncounterTimer)
+      this._pendingEncounterTimer = setTimeout(() => {
+        this._pendingEncounterTimer = 0
+        if (this.state === 'night' && !this._choiceOpen && this.night && !this.night.ended) {
+          this._presentEncounter(queued)
+        }
+      }, 650)
+    }
   }
 
   _checkCommissions() {
@@ -3296,11 +3328,12 @@ export class Game {
     }[kind]
 
     if (this.ui.showEncounterDock && META) {
-      this.ui.showEncounterDock({
+      this._presentEncounter({
         title: META.title,
         badge: '+' + gain + ' 温暖',
         speakerId: META.speakerId,
         roomId: w ? w.roomId : 0,
+        eventKey: kind,
         line: META.line,
         choices: [{ id: 'bonus', label: META.cta, onPick: META.perk }],
         durationMs: 6500
@@ -3366,7 +3399,7 @@ export class Game {
         n.endsAt = now + (n.timeLeft || NIGHT_SECONDS) * 1000
         const tickRes = this.tutorial.tick(16.7)
         if (tickRes.timeoutHint) {
-          this.ui.pulseTutorialInactivity('林阿姨提示：试着轻触或滑动发光窗户！')
+          this.ui.pulseTutorialInactivity('晴姨提示：试着轻触或滑动发光窗户！')
         }
         if (this.tutorial.getState() === TUTORIAL_STATES.STEP2_DRAG) {
           const wins = this._tutorialTargetRooms.map(r => this.scene.windows.find(w => w.roomId === r)).filter(Boolean)
@@ -3418,12 +3451,12 @@ export class Game {
         this.ui.setStats(this)
         setTimeout(() => {
           if (this.state === 'night' && this.night && !this.night.ended) {
-            this.ui.toast('📚 304 知夏合上了真题本', '「今晚十一点半准时睡，明早精神百倍！」')
+            this.ui.toast('📚 304 苏知夏合上了真题本', '「今晚十一点半准时睡，明早精神百倍！」')
           }
         }, 2800)
         setTimeout(() => {
           if (this.state === 'night' && this.night && !this.night.ended) {
-            this.ui.toast('🎨 203 小禾关掉了平板蓝屏', '「不内耗改稿啦，全楼晚安好梦！」')
+            this.ui.toast('🎨 203 姜晚棠关掉了平板蓝屏', '「不内耗改稿啦，全楼晚安好梦！」')
           }
         }, 6200)
       }
@@ -3461,6 +3494,10 @@ export class Game {
     const n = this.night
     if (!n || n.ended) return
     n.ended = true; this.state = 'settle'; cancelAnimationFrame(this._raf)
+    clearTimeout(this._pendingEncounterTimer)
+    this._pendingEncounterTimer = 0
+    this._pendingEncounter = null
+    if (this.ui && this.ui.hideEncounterDock) this.ui.hideEncounterDock()
     this._cleanupTutorialUi()
     if (this.tutorial && this.tutorial.isActive()) this.tutorial.abort()
     this.scene.setPaused(true)

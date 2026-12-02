@@ -93,7 +93,7 @@ describe('the six residents', () => {
   it('returns null for an unknown room', () => {
     expect(residentStory(999, 0, 'A')).toBeNull()
     expect(residentForRoom(999)).toBeNull()
-    expect(residentForRoom(304).name).toBe('知夏')
+    expect(residentForRoom(304).name).toBe('苏知夏')
   })
 
   it('exposes one silhouette key per resident', () => {

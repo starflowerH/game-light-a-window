@@ -7,7 +7,17 @@ import {
   CampusCritterSystem,
   renderCatPortraitSvg
 } from '../src/campus-critters.js'
-import { WINDOW_SCENE_THEMES, WINDOW_VIGNETTE_POOL, getWindowEventVignette, getWindowStoryNode } from '../src/campus-vignettes.js'
+import {
+  ENCOUNTER_ART_URLS,
+  MAIN_STORY_ART_URLS,
+  WINDOW_SCENE_THEMES,
+  WINDOW_VIGNETTE_POOL,
+  getEncounterArt,
+  getMainStoryArtForRoom,
+  getWindowEventVignette,
+  getWindowStoryNode
+} from '../src/campus-vignettes.js'
+import { NPC_CATALOG, renderNpcPortraitImg } from '../src/npc-portraits.js'
 import { CAMPUS_TREE_SPECS, DORM_FLANK_TREE_SPECS } from '../src/campus-trees.js'
 import { RANDOM_EVENTS } from '../src/random-events.js'
 import { loadRecords } from '../src/records.js'
@@ -245,5 +255,101 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     const nextSpawned = g._spawnHubExclaimWindow(checkNow + 100, 15000, 0)
     expect(nextSpawned).toBeGreaterThan(0)
     expect(viewedSet.has(nextSpawned)).toBe(false)
+  })
+
+  it('uses dedicated artwork for main stories and encounters with zero overlap against Hub windows, plus anime watercolor portraits and modal mutex', () => {
+    /** @type {Set<string>} */
+    const hubUrls = new Set(WINDOW_SCENE_THEMES.map(t => t.artUrl))
+    /** @type {Set<string>} */
+    const storyUrls = new Set(Object.values(MAIN_STORY_ART_URLS))
+    /** @type {Set<string>} */
+    const encUrls = new Set(Object.values(ENCOUNTER_ART_URLS))
+
+    expect(storyUrls.size).toBe(6)
+    expect(encUrls.size).toBe(5)
+    for (const u of storyUrls) {
+      expect(u).toContain('./art/story_')
+      expect(hubUrls.has(u)).toBe(false)
+      expect(encUrls.has(u)).toBe(false)
+    }
+    for (const u of encUrls) {
+      expect(u).toContain('./art/enc_')
+      expect(hubUrls.has(u)).toBe(false)
+      expect(storyUrls.has(u)).toBe(false)
+    }
+    expect(getMainStoryArtForRoom(304)).toBe(MAIN_STORY_ART_URLS[304])
+    expect(getEncounterArt('chain')).toBe(ENCOUNTER_ART_URLS.resonance)
+    expect(getEncounterArt('star')).toBe(ENCOUNTER_ART_URLS.star_birds)
+    expect(getEncounterArt('lanterns')).toBe(ENCOUNTER_ART_URLS.lanterns)
+    expect(getEncounterArt('cat')).toBe(ENCOUNTER_ART_URLS.rooftop_cat)
+
+    const npcs = Object.values(NPC_CATALOG)
+    expect(npcs).toHaveLength(8)
+    for (const npc of npcs) {
+      expect(npc.avatarUrl).toMatch(/^\.\/art\/portrait_[a-z_]+\.webp/)
+      expect(npc.alias).toBeTruthy()
+      const imgTag = renderNpcPortraitImg(npc.id)
+      expect(imgTag).toContain('<img')
+      expect(imgTag).toContain(npc.avatarUrl)
+    }
+
+    // Modal mutex: opening a story choice hides any active encounter dock,
+    // and encounters triggered while _choiceOpen is true are deferred until choice resolves
+    let choiceShown = 0
+    let encounterShown = 0
+    let encounterHidden = 0
+    const mockUi = {
+      combo: () => {},
+      showChoice: () => { choiceShown += 1 },
+      hideChoice: () => {},
+      showEncounterDock: () => { encounterShown += 1 },
+      hideEncounterDock: () => { encounterHidden += 1 },
+      storyResult: () => {},
+      setStats: () => {},
+      updateCommissions: () => {},
+      toast: () => {},
+      stampCommission: () => {}
+    }
+    const gModal = new Game({ scene: { windows: [] }, ui: mockUi, audio: null })
+    gModal.state = 'night'
+    gModal.night = /** @type {any} */ ({
+      index: 0,
+      combo: 2,
+      warmth: 20,
+      litCount: 4,
+      maxCombo: 2,
+      bestChain: 2,
+      resonanceCount: 0,
+      storyChoices: 0,
+      bondRooms: [],
+      litRooms: [102],
+      stamped: [],
+      endsAt: performance.now() + 60000,
+      startedAt: performance.now(),
+      data: {
+        commissions: [],
+        stories: [{
+          roomId: 102,
+          text: '测试主线',
+          choices: [{ id: 'A', label: '选A', outcome: '结果A' }]
+        }]
+      }
+    })
+
+    gModal._openChoice(102)
+    expect(choiceShown).toBe(1)
+    expect(encounterHidden).toBe(1)
+    expect(gModal._choiceOpen).toBe(true)
+
+    // Encounter attempted while choice modal is open must be deferred, not rendered on top
+    gModal._presentEncounter({ title: '邻窗共振', eventKey: 'chain', line: 'test' })
+    expect(encounterShown).toBe(0)
+    expect(gModal._pendingEncounter).toBeTruthy()
+
+    // Resolving choice clears _choiceOpen and schedules deferred encounter
+    gModal._resolveChoice(102, gModal.night.data.stories[0], gModal.night.data.stories[0].choices[0])
+    expect(gModal._choiceOpen).toBe(false)
+    expect(gModal._pendingEncounter).toBeNull()
+    clearTimeout(gModal._pendingEncounterTimer)
   })
 })

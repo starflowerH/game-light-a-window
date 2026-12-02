@@ -596,6 +596,59 @@ export const WINDOW_VIGNETTE_POOL = WINDOW_SCENE_THEMES.flatMap((theme, tIdx) =>
   }))
 )
 
+/** Dedicated Main-Story illustration map (strictly separate from Hub `!` windows & encounters). */
+export const MAIN_STORY_ART_URLS = Object.freeze({
+  102: './art/story_102_duty.webp?v=1',
+  203: './art/story_203_easel.webp?v=1',
+  205: './art/story_205_radio.webp?v=1',
+  301: './art/story_301_hotpot.webp?v=1',
+  304: './art/story_304_cat_study.webp?v=1',
+  406: './art/story_406_geek.webp?v=1'
+})
+
+/** Dedicated Random-Encounter / Surprise-Event illustration map (strictly separate from Main Story & Hub). */
+export const ENCOUNTER_ART_URLS = Object.freeze({
+  resonance: './art/enc_resonance.webp?v=1',
+  star_birds: './art/enc_star_birds.webp?v=1',
+  lanterns: './art/enc_lanterns.webp?v=1',
+  rooftop_cat: './art/enc_rooftop_cat.webp?v=1',
+  patrol: './art/enc_campus_patrol.webp?v=1'
+})
+
+/**
+ * Resolve dedicated Main-Story scene artwork for a core resident room (never reuses encounter or Hub window art).
+ * @param {number|string} [roomId]
+ * @returns {string}
+ */
+export function getMainStoryArtForRoom(roomId) {
+  const r = Number(roomId) || 0
+  if (MAIN_STORY_ART_URLS[r]) return MAIN_STORY_ART_URLS[r]
+  const fallback = Object.values(MAIN_STORY_ART_URLS)
+  return fallback[Math.abs(r) % fallback.length]
+}
+
+/**
+ * Resolve dedicated Encounter / Surprise-Event scene artwork (never reuses Main-Story or Hub window art).
+ * @param {string} [eventKey]
+ * @returns {string}
+ */
+export function getEncounterArt(eventKey = '') {
+  const k = String(eventKey || '').toLowerCase()
+  if (k === 'golden' || k === 'chain' || k.includes('resonance') || k.includes('共振') || k.includes('金窗')) {
+    return ENCOUNTER_ART_URLS.resonance
+  }
+  if (k === 'star' || k === 'evt_snow_birds' || k === 'evt_meteor_wish' || k === 'evt_sketch_note' || k.includes('流星') || k.includes('夜鸟')) {
+    return ENCOUNTER_ART_URLS.star_birds
+  }
+  if (k === 'lanterns' || k === 'evt_radio_bgm' || k.includes('灯') && k.includes('湖')) {
+    return ENCOUNTER_ART_URLS.lanterns
+  }
+  if (k === 'cat' || k === 'evt_cat_window' || k === 'evt_bench_cat' || k.includes('猫') || k.includes('橘')) {
+    return ENCOUNTER_ART_URLS.rooftop_cat
+  }
+  return ENCOUNTER_ART_URLS.patrol
+}
+
 /**
  * Resolve a cohesive light-wash Chinese dormitory artwork URL for any roomId or speakerId.
  * @param {number|string} [roomId]
