@@ -3489,7 +3489,7 @@ export class UI {
 
   /**
    * Project minimal click-to-reveal cloud markers & `!` lit-window badges above campus interactive targets.
-   * @param {Array<{ id: string, kind: 'couple'|'pedestrian'|'cat'|'window_exclaim', targetId?: string, roomId?: number, speaker: string, mood?: string, text: string, x: number, y: number }>} items
+   * @param {Array<{ id: string, kind: 'couple'|'pedestrian'|'cat'|'window_exclaim', targetId?: string, roomId?: number, fading?: boolean, speaker: string, mood?: string, text: string, x: number, y: number }>} items
    * @param {{ onCoupleCloud?: () => void, onCouplePoster?: () => void, onPedestrianTap?: (id: string) => void, onCatTap?: (id: string) => void, onWindowExclaim?: (roomId: number) => void } | (() => void)} [handlers]
    */
   syncAmbientBubbles(items, handlers) {
@@ -3554,6 +3554,7 @@ export class UI {
       const safeX = Math.max(22, Math.min(vw - 22, item.x))
       const safeY = Math.max(isMobile ? 96 : 64, Math.min(vh - (isMobile ? 208 : 138), item.y))
       if (item.kind === 'window_exclaim') {
+        el.classList.toggle('is-fading', Boolean(item.fading))
         el.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -50%)`
       } else {
         el.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -100%)`

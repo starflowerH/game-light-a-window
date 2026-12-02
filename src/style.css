@@ -4991,6 +4991,13 @@ body.is-gameplay #icp-footer {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-1.5px); }
 }
+.win-exclaim-pin.is-fading {
+  animation: exclaimExpiring 0.72s ease-in-out infinite;
+}
+@keyframes exclaimExpiring {
+  0%, 100% { opacity: 0.95; filter: brightness(1.0); }
+  50% { opacity: 0.34; filter: brightness(0.76); }
+}
 
 .campus-cloud-pin::after {
   content: '';

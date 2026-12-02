@@ -95,8 +95,11 @@ export class Game {
     this._lastAmbientMs = 0
     this._pedQuoteIdx = new Map()
     this._hubExclaimRooms = new Set()
+    this._hubExclaimMeta = new Map()
+    this._hubExclaimCooldowns = new Map()
     this._hubExclaimTheme = new Map()
     this._hubThemeCursor = 0
+    this._hubNextExclaimSpawnAt = 0
     this._lastPlainWinHintAt = -5000
 
     // v3 story run state
@@ -204,26 +207,103 @@ export class Game {
     }
   }
 
-  /** Strict check: in Campus Hub, only LIT windows carrying an active `!` marker can be tapped to view dorm scenes. */
-  isHubWindowInteractive(w) {
+  /** Strict check: in Campus Hub, only LIT windows carrying an unexpired `!` marker can trigger dorm stories. */
+  isHubWindowInteractive(w, now = performance.now()) {
     if (this.state !== 'hub' || !w || !w.roomId) return false
     const isLit = Boolean(w.lit && w.state !== WINDOW_STATES.DARK)
-    return isLit && Boolean(this._hubExclaimRooms && this._hubExclaimRooms.has(w.roomId))
+    if (!isLit || !this._hubExclaimRooms || !this._hubExclaimRooms.has(w.roomId)) return false
+    const meta = this._hubExclaimMeta ? this._hubExclaimMeta.get(w.roomId) : null
+    if (meta && typeof meta.expiresAt === 'number' && now >= meta.expiresAt) return false
+    return true
   }
 
-  /** Ensure 4 well-spaced dormitory windows in Hub stay warmly lit with an active `!` marker. */
-  _ensureHubExclaimPool(desired = 4, excludeRoomId = 0) {
+  /** Pick one eligible dorm room for a fresh transient `!` window and light it up. */
+  _spawnHubExclaimWindow(now = performance.now(), ttlMs = 13500 + Math.random() * 5000, excludeRoomId = 0) {
+    if (!this.scene || !Array.isArray(this.scene.windows) || !this.scene.windows.length) return 0
+    const wins = this.scene.windows
+    const eligible = wins.filter(w => {
+      if (excludeRoomId && w.roomId === excludeRoomId) return false
+      if (this._hubExclaimRooms.has(w.roomId)) return false
+      const cdUntil = this._hubExclaimCooldowns ? (this._hubExclaimCooldowns.get(w.roomId) || 0) : 0
+      return now >= cdUntil
+    })
+    const pool = eligible.length
+      ? eligible
+      : wins.filter(w => !this._hubExclaimRooms.has(w.roomId) && (!excludeRoomId || w.roomId !== excludeRoomId))
+    if (!pool.length) return 0
+
+    // Prefer floors that currently have fewer active `!` markers, and vary dark/lit picks naturally
+    const activeRows = new Set([...this._hubExclaimRooms].map(id => Math.floor(id / 100)))
+    const diffFloorPool = pool.filter(w => !activeRows.has(Math.floor(w.roomId / 100)))
+    const pickPool = diffFloorPool.length ? diffFloorPool : pool
+    const picked = pickPool[Math.floor(Math.random() * pickPool.length)]
+    if (!picked) return 0
+
+    const themeIdx = this._hubThemeCursor % 6
+    this._hubThemeCursor += 1
+    this._hubExclaimRooms.add(picked.roomId)
+    this._hubExclaimMeta.set(picked.roomId, { expiresAt: now + ttlMs, themeIdx })
+    this._hubExclaimTheme.set(picked.roomId, themeIdx)
+    this.scene.setWindowState(picked, WINDOW_STATES.LIT)
+    return picked.roomId
+  }
+
+  /** Advance transient `!` window lifecycles: expire ignored markers, then refresh new ones on other windows. */
+  _tickHubExclaim(now = performance.now(), { forceMin = 0 } = {}) {
     if (!this.scene || !Array.isArray(this.scene.windows) || !this.scene.windows.length) return
     const wins = this.scene.windows
     const validIds = new Set(wins.map(w => w.roomId))
 
+    // 1. Prune missing rooms or expired untouched `!` markers
+    let expiredAny = false
     for (const rid of [...this._hubExclaimRooms]) {
-      if (!validIds.has(rid) || (excludeRoomId && rid === excludeRoomId)) {
+      const meta = this._hubExclaimMeta.get(rid)
+      if (!validIds.has(rid) || (meta && typeof meta.expiresAt === 'number' && now >= meta.expiresAt)) {
         this._hubExclaimRooms.delete(rid)
+        this._hubExclaimMeta.delete(rid)
+        this._hubExclaimCooldowns.set(rid, now + 22000)
+        const target = wins.find(w => w.roomId === rid)
+        if (target && target.state !== WINDOW_STATES.DARK) {
+          this.scene.setWindowState(target, WINDOW_STATES.DARK)
+        }
+        expiredAny = true
       }
     }
+    if (expiredAny) {
+      // Natural pause before refreshing a new `!` window after one fades away
+      this._hubNextExclaimSpawnAt = Math.max(this._hubNextExclaimSpawnAt || 0, now + 1800 + Math.random() * 2000)
+    }
 
-    // Keep at least ~8 windows warmly lit for night campus atmosphere
+    // 2. Spawn fresh transient `!` windows gradually up to max 3
+    if (forceMin > 0) {
+      let guard = 0
+      while (this._hubExclaimRooms.size < forceMin && guard < forceMin) {
+        const staggerTtl = 10000 + guard * 4200 + Math.random() * 1800
+        if (!this._spawnHubExclaimWindow(now, staggerTtl, 0)) break
+        guard += 1
+      }
+      this._hubNextExclaimSpawnAt = now + 2600
+    } else if (this._hubExclaimRooms.size < 3 && now >= (this._hubNextExclaimSpawnAt || 0)) {
+      this._spawnHubExclaimWindow(now, 13000 + Math.random() * 5500, 0)
+      this._hubNextExclaimSpawnAt = now + (this._hubExclaimRooms.size < 2 ? 2200 : 3600) + Math.random() * 2200
+    }
+
+    // 3. Keep currently active unexpired `!` windows brightly lit
+    for (const rid of this._hubExclaimRooms) {
+      const target = wins.find(w => w.roomId === rid)
+      if (target && target.state !== WINDOW_STATES.LIT) {
+        this.scene.setWindowState(target, WINDOW_STATES.LIT)
+      }
+    }
+  }
+
+  /** Seed initial staggered transient `!` windows on Hub entry. */
+  _ensureHubExclaimPool(desired = 3, excludeRoomId = 0) {
+    if (!this.scene || !Array.isArray(this.scene.windows) || !this.scene.windows.length) return
+    const now = performance.now()
+    const wins = this.scene.windows
+
+    // Ensure at least ~8 windows stay warmly lit for winter campus atmosphere
     const litCount = wins.filter(w => w.lit && w.state !== WINDOW_STATES.DARK).length
     if (litCount < 8) {
       const darkPool = wins.filter(w => w.state === WINDOW_STATES.DARK && w.roomId !== excludeRoomId)
@@ -233,51 +313,19 @@ export class Game {
       }
     }
 
-    if (this._hubExclaimRooms.size < desired) {
-      // Spread new `!` markers across distinct floors & columns first
-      const candidates = wins
-        .filter(w => !this._hubExclaimRooms.has(w.roomId) && w.roomId !== excludeRoomId)
-        .sort((a, b) => {
-          const al = a.lit && a.state !== WINDOW_STATES.DARK ? 0 : 1
-          const bl = b.lit && b.state !== WINDOW_STATES.DARK ? 0 : 1
-          if (al !== bl) return al - bl
-          return ((a.r * 5 + a.c * 3) % 13) - ((b.r * 5 + b.c * 3) % 13)
-        })
-
-      for (const w of candidates) {
-        if (this._hubExclaimRooms.size >= desired) break
-        const sameRowCount = [...this._hubExclaimRooms].filter(id => Math.floor(id / 100) === Math.floor(w.roomId / 100)).length
-        if (sameRowCount >= 2 && candidates.some(other => !this._hubExclaimRooms.has(other.roomId) && Math.floor(other.roomId / 100) !== Math.floor(w.roomId / 100))) {
-          continue
-        }
-        this._hubExclaimRooms.add(w.roomId)
-        this._hubExclaimTheme.set(w.roomId, this._hubThemeCursor % 6)
-        this._hubThemeCursor += 1
-      }
-      // Fallback top-up if floor spread filter skipped any
-      for (const w of candidates) {
-        if (this._hubExclaimRooms.size >= desired) break
-        if (!this._hubExclaimRooms.has(w.roomId)) {
-          this._hubExclaimRooms.add(w.roomId)
-          this._hubExclaimTheme.set(w.roomId, this._hubThemeCursor % 6)
-          this._hubThemeCursor += 1
-        }
-      }
-    }
-
-    // Guarantee every active `!` window is brightly LIT (never dark or dim)
-    for (const rid of this._hubExclaimRooms) {
-      const target = wins.find(w => w.roomId === rid)
-      if (target && target.state !== WINDOW_STATES.LIT) {
-        this.scene.setWindowState(target, WINDOW_STATES.LIT)
-      }
-    }
+    this._tickHubExclaim(now, { forceMin: desired })
   }
 
   _consumeHubExclaimRoom(roomId) {
     const rid = Number(roomId) || 0
-    if (rid) this._hubExclaimRooms.delete(rid)
-    this._ensureHubExclaimPool(4, rid)
+    const now = performance.now()
+    if (rid) {
+      this._hubExclaimRooms.delete(rid)
+      this._hubExclaimMeta.delete(rid)
+      this._hubExclaimCooldowns.set(rid, now + 22000)
+    }
+    this._hubNextExclaimSpawnAt = now + 1600
+    this._tickHubExclaim(now, { forceMin: 2 })
   }
 
   _stopHubLife() {
@@ -289,25 +337,26 @@ export class Game {
 
   _startHubLife() {
     this._stopHubLife()
+    let ambientTicks = 0
     this._hubLifeTimer = setInterval(() => {
       if (this.state !== 'hub' || !this.scene || !this.scene.windows || !this.scene.windows.length) return
-      const wins = this.scene.windows
-      const pool = wins.filter(w => !this._hubExclaimRooms.has(w.roomId))
-      const w = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null
-      if (!w) return
-      if (w.state === WINDOW_STATES.DARK) {
-        this.scene.setWindowState(w, Math.random() < 0.72 ? WINDOW_STATES.LIT : WINDOW_STATES.GLIMMER)
-      } else {
-        this.scene.setWindowState(w, WINDOW_STATES.DARK)
-      }
-      // Ensure active `!` windows remain brightly lit
-      for (const rid of this._hubExclaimRooms) {
-        const target = wins.find(item => item.roomId === rid)
-        if (target && target.state !== WINDOW_STATES.LIT) {
-          this.scene.setWindowState(target, WINDOW_STATES.LIT)
+      const now = performance.now()
+      this._tickHubExclaim(now)
+
+      ambientTicks += 1
+      if (ambientTicks % 4 === 0) {
+        const wins = this.scene.windows
+        const pool = wins.filter(w => !this._hubExclaimRooms.has(w.roomId))
+        const w = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null
+        if (w) {
+          if (w.state === WINDOW_STATES.DARK) {
+            this.scene.setWindowState(w, Math.random() < 0.72 ? WINDOW_STATES.LIT : WINDOW_STATES.GLIMMER)
+          } else {
+            this.scene.setWindowState(w, WINDOW_STATES.DARK)
+          }
         }
       }
-    }, 3600)
+    }, 900)
   }
 
   _stopAmbientBubbles() {
@@ -342,16 +391,19 @@ export class Game {
             const pt = this.scene.worldToScreen(item.worldPos)
             if (pt) projected.push({ ...item, x: pt.x, y: pt.y })
           }
-          // Strictly attach `!` markers ONLY on LIT windows in active Hub state
+          // Strictly attach `!` markers ONLY on unexpired LIT windows in active Hub state
           if (this.state === 'hub' && Array.isArray(this.scene.windows) && this.scene.windowScreenRect) {
             for (const w of this.scene.windows) {
-              if (!this.isHubWindowInteractive(w)) continue
+              if (!this.isHubWindowInteractive(w, now)) continue
               const rect = this.scene.windowScreenRect(w)
               if (!rect) continue
+              const meta = this._hubExclaimMeta ? this._hubExclaimMeta.get(w.roomId) : null
+              const fading = Boolean(meta && (meta.expiresAt - now) <= 3600)
               projected.push({
                 id: 'wex_' + w.roomId,
                 kind: 'window_exclaim',
                 roomId: w.roomId,
+                fading,
                 speaker: w.roomId + ' 寝室',
                 text: '',
                 x: rect.x + Math.min(20, Math.max(12, rect.w * 0.30)),
@@ -764,7 +816,7 @@ export class Game {
     this.scene.setPaused(false)
     this.scene.resetWindows()
     this.scene.applyHeatmap(this.community.heat || [])
-    this._ensureHubExclaimPool(4)
+    this._ensureHubExclaimPool(3)
     this._startHubLife()
 
     this.ui.showCampusHub({
@@ -1181,6 +1233,10 @@ export class Game {
       },
       onExploreOtherWindow: () => {
         this._consumeHubExclaimRoom(activeRoom)
+        const nowTs = performance.now()
+        if (this._hubExclaimRooms.size < 2) {
+          this._spawnHubExclaimWindow(nowTs, 14500, activeRoom)
+        }
         const exclaimPool = [...this._hubExclaimRooms].filter(id => id !== activeRoom)
         const nextRoomId = exclaimPool.length
           ? exclaimPool[Math.floor(Math.random() * exclaimPool.length)]

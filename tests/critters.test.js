@@ -127,5 +127,45 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     expect(g.isHubWindowInteractive(windows[2])).toBe(true)
     g.tap(windows[2], 140, 140)
     expect(opened).toBe(1)
+
+    // Transient `!` expiry & auto-refresh lifecycle: untouched `!` expires, turns window dark, then spawns fresh `!`
+    const simWins = [
+      { roomId: 101, r: 0, c: 0, state: WINDOW_STATES.DARK, lit: false },
+      { roomId: 203, r: 1, c: 2, state: WINDOW_STATES.DARK, lit: false },
+      { roomId: 304, r: 2, c: 3, state: WINDOW_STATES.DARK, lit: false }
+    ]
+    const gSim = new Game({
+      scene: {
+        windows: simWins,
+        setWindowState: (w, st) => {
+          w.state = st
+          w.lit = st !== WINDOW_STATES.DARK
+        }
+      },
+      ui: fakeUi,
+      audio: null
+    })
+    gSim.state = 'hub'
+    const t0 = 10000
+    gSim._spawnHubExclaimWindow(t0, 5000, 0)
+    const firstId = [...gSim._hubExclaimRooms][0]
+    const firstWin = simWins.find(w => w.roomId === firstId)
+    expect(firstWin.lit).toBe(true)
+    expect(gSim.isHubWindowInteractive(firstWin, t0 + 2000)).toBe(true)
+
+    // Untouched `!` past expiry -> disappears and room stops being interactive
+    expect(gSim.isHubWindowInteractive(firstWin, t0 + 5001)).toBe(false)
+    gSim._tickHubExclaim(t0 + 5001)
+    expect(gSim._hubExclaimRooms.has(firstId)).toBe(false)
+    expect(firstWin.state).toBe(WINDOW_STATES.DARK)
+
+    // After natural pause, tick spawns a fresh `!` on another room!
+    gSim._tickHubExclaim(t0 + 10000)
+    expect(gSim._hubExclaimRooms.size).toBe(1)
+    const refreshedId = [...gSim._hubExclaimRooms][0]
+    expect(refreshedId).not.toBe(firstId)
+    const refreshedWin = simWins.find(w => w.roomId === refreshedId)
+    expect(refreshedWin.lit).toBe(true)
+    expect(gSim.isHubWindowInteractive(refreshedWin, t0 + 10100)).toBe(true)
   })
 })
