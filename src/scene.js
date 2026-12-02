@@ -647,6 +647,7 @@ export class Scene {
     this._focusFov = 0
     this._focusCatId = null
     this._focusLastCatPos = new THREE.Vector3()
+    this._hubTapMode = false
 
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this._envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -3352,6 +3353,11 @@ export class Scene {
     }
   }
 
+  /** Enable Hub tap-on-release so dragging anywhere on the dorm facade still orbits smoothly. */
+  setHubTapMode(enabled) {
+    this._hubTapMode = Boolean(enabled)
+  }
+
   _onDown(e) {
     // Only treat primary button / touch as window interaction; let right-click / middle-click go straight to OrbitControls
     if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -3360,6 +3366,13 @@ export class Scene {
     this._pointer.y = e.clientY
     this._pointerDownPos.x = e.clientX
     this._pointerDownPos.y = e.clientY
+    if (this._hubTapMode) {
+      // In Campus Hub, allow smooth orbit dragging from anywhere on the dorm; trigger taps cleanly on pointerup
+      this._pointerOverWindow = false
+      this._applyOrbitMode()
+      if (this.onPointerDown) this.onPointerDown(e.clientX, e.clientY)
+      return
+    }
     const w = this.windowAt(e.clientX, e.clientY, 16)
     // In free-preview mode, suppress OrbitControls only when directly pressing on a window; in locked mode, OrbitControls LEFT/ONE is already disabled
     this._pointerOverWindow = Boolean(w)
@@ -3384,11 +3397,22 @@ export class Scene {
     this._pointer.dragging = false
     this._pointerOverWindow = false
     this._applyOrbitMode()
-    if (was && !hadWindow && this.onCritterTap) {
+    if (was) {
       const dragDist = Math.hypot(upX - this._pointerDownPos.x, upY - this._pointerDownPos.y)
       if (dragDist < 10) {
-        const hit = this.critterAt(upX, upY)
-        if (hit) this.onCritterTap(hit, upX, upY)
+        if (this._hubTapMode) {
+          // Prioritize foreground critters (couple, cats, strolling students), then fall back to windows
+          const hit = this.critterAt ? this.critterAt(upX, upY) : null
+          if (hit && this.onCritterTap) {
+            this.onCritterTap(hit, upX, upY)
+          } else {
+            const w = this.windowAt(upX, upY, 16)
+            if (w && this.onWindowTap) this.onWindowTap(w, upX, upY)
+          }
+        } else if (!hadWindow && this.onCritterTap) {
+          const hit = this.critterAt(upX, upY)
+          if (hit) this.onCritterTap(hit, upX, upY)
+        }
       }
     }
     if (was && this.onPointerUp) this.onPointerUp(upX, upY)

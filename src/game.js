@@ -94,6 +94,10 @@ export class Game {
     this._ambientRaf = 0
     this._lastAmbientMs = 0
     this._pedQuoteIdx = new Map()
+    this._hubExclaimRooms = new Set()
+    this._hubExclaimTheme = new Map()
+    this._hubThemeCursor = 0
+    this._lastPlainWinHintAt = -5000
 
     // v3 story run state
     this.moodToken = 'lamp'
@@ -139,19 +143,21 @@ export class Game {
     this.crisis = new CrisisManager()
     this.replay = new ReplayRecorder(400)
 
-    addEventListener('keydown', e => {
-      if (e.key === 'Escape' && (this.state === 'night' || this.state === 'paused')) this.togglePause()
-    })
-    const unlockOnGesture = () => {
-      if (this.audio) this.audio.unlock()
-      removeEventListener('pointerdown', unlockOnGesture, true)
-      removeEventListener('keydown', unlockOnGesture, true)
+    if (typeof addEventListener === 'function') {
+      addEventListener('keydown', e => {
+        if (e.key === 'Escape' && (this.state === 'night' || this.state === 'paused')) this.togglePause()
+      })
+      const unlockOnGesture = () => {
+        if (this.audio) this.audio.unlock()
+        removeEventListener('pointerdown', unlockOnGesture, true)
+        removeEventListener('keydown', unlockOnGesture, true)
+      }
+      addEventListener('pointerdown', unlockOnGesture, { capture: true, passive: true })
+      addEventListener('keydown', unlockOnGesture, { capture: true, passive: true })
+      addEventListener('popstate', () => { if (this.state === 'night') this.togglePause() })
+      addEventListener('error', e => reportClientError(e.message, { where: 'window' }))
+      addEventListener('unhandledrejection', e => reportClientError('unhandled rejection', { reason: String(e.reason) }))
     }
-    addEventListener('pointerdown', unlockOnGesture, { capture: true, passive: true })
-    addEventListener('keydown', unlockOnGesture, { capture: true, passive: true })
-    addEventListener('popstate', () => { if (this.state === 'night') this.togglePause() })
-    addEventListener('error', e => reportClientError(e.message, { where: 'window' }))
-    addEventListener('unhandledrejection', e => reportClientError('unhandled rejection', { reason: String(e.reason) }))
   }
 
   _emptyRun() {
@@ -198,6 +204,82 @@ export class Game {
     }
   }
 
+  /** Strict check: in Campus Hub, only LIT windows carrying an active `!` marker can be tapped to view dorm scenes. */
+  isHubWindowInteractive(w) {
+    if (this.state !== 'hub' || !w || !w.roomId) return false
+    const isLit = Boolean(w.lit && w.state !== WINDOW_STATES.DARK)
+    return isLit && Boolean(this._hubExclaimRooms && this._hubExclaimRooms.has(w.roomId))
+  }
+
+  /** Ensure 4 well-spaced dormitory windows in Hub stay warmly lit with an active `!` marker. */
+  _ensureHubExclaimPool(desired = 4, excludeRoomId = 0) {
+    if (!this.scene || !Array.isArray(this.scene.windows) || !this.scene.windows.length) return
+    const wins = this.scene.windows
+    const validIds = new Set(wins.map(w => w.roomId))
+
+    for (const rid of [...this._hubExclaimRooms]) {
+      if (!validIds.has(rid) || (excludeRoomId && rid === excludeRoomId)) {
+        this._hubExclaimRooms.delete(rid)
+      }
+    }
+
+    // Keep at least ~8 windows warmly lit for night campus atmosphere
+    const litCount = wins.filter(w => w.lit && w.state !== WINDOW_STATES.DARK).length
+    if (litCount < 8) {
+      const darkPool = wins.filter(w => w.state === WINDOW_STATES.DARK && w.roomId !== excludeRoomId)
+      const step = Math.max(1, Math.floor(darkPool.length / Math.max(1, 8 - litCount)))
+      for (let i = 0; i < darkPool.length && wins.filter(w => w.lit && w.state !== WINDOW_STATES.DARK).length < 8; i += step) {
+        this.scene.setWindowState(darkPool[i], i % 2 === 0 ? WINDOW_STATES.LIT : WINDOW_STATES.GLIMMER)
+      }
+    }
+
+    if (this._hubExclaimRooms.size < desired) {
+      // Spread new `!` markers across distinct floors & columns first
+      const candidates = wins
+        .filter(w => !this._hubExclaimRooms.has(w.roomId) && w.roomId !== excludeRoomId)
+        .sort((a, b) => {
+          const al = a.lit && a.state !== WINDOW_STATES.DARK ? 0 : 1
+          const bl = b.lit && b.state !== WINDOW_STATES.DARK ? 0 : 1
+          if (al !== bl) return al - bl
+          return ((a.r * 5 + a.c * 3) % 13) - ((b.r * 5 + b.c * 3) % 13)
+        })
+
+      for (const w of candidates) {
+        if (this._hubExclaimRooms.size >= desired) break
+        const sameRowCount = [...this._hubExclaimRooms].filter(id => Math.floor(id / 100) === Math.floor(w.roomId / 100)).length
+        if (sameRowCount >= 2 && candidates.some(other => !this._hubExclaimRooms.has(other.roomId) && Math.floor(other.roomId / 100) !== Math.floor(w.roomId / 100))) {
+          continue
+        }
+        this._hubExclaimRooms.add(w.roomId)
+        this._hubExclaimTheme.set(w.roomId, this._hubThemeCursor % 6)
+        this._hubThemeCursor += 1
+      }
+      // Fallback top-up if floor spread filter skipped any
+      for (const w of candidates) {
+        if (this._hubExclaimRooms.size >= desired) break
+        if (!this._hubExclaimRooms.has(w.roomId)) {
+          this._hubExclaimRooms.add(w.roomId)
+          this._hubExclaimTheme.set(w.roomId, this._hubThemeCursor % 6)
+          this._hubThemeCursor += 1
+        }
+      }
+    }
+
+    // Guarantee every active `!` window is brightly LIT (never dark or dim)
+    for (const rid of this._hubExclaimRooms) {
+      const target = wins.find(w => w.roomId === rid)
+      if (target && target.state !== WINDOW_STATES.LIT) {
+        this.scene.setWindowState(target, WINDOW_STATES.LIT)
+      }
+    }
+  }
+
+  _consumeHubExclaimRoom(roomId) {
+    const rid = Number(roomId) || 0
+    if (rid) this._hubExclaimRooms.delete(rid)
+    this._ensureHubExclaimPool(4, rid)
+  }
+
   _stopHubLife() {
     if (this._hubLifeTimer) {
       clearInterval(this._hubLifeTimer)
@@ -210,12 +292,20 @@ export class Game {
     this._hubLifeTimer = setInterval(() => {
       if (this.state !== 'hub' || !this.scene || !this.scene.windows || !this.scene.windows.length) return
       const wins = this.scene.windows
-      const w = wins[Math.floor(Math.random() * wins.length)]
+      const pool = wins.filter(w => !this._hubExclaimRooms.has(w.roomId))
+      const w = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null
       if (!w) return
       if (w.state === WINDOW_STATES.DARK) {
-        this.scene.setWindowState(w, Math.random() < 0.7 ? WINDOW_STATES.LIT : WINDOW_STATES.GLIMMER)
+        this.scene.setWindowState(w, Math.random() < 0.72 ? WINDOW_STATES.LIT : WINDOW_STATES.GLIMMER)
       } else {
         this.scene.setWindowState(w, WINDOW_STATES.DARK)
+      }
+      // Ensure active `!` windows remain brightly lit
+      for (const rid of this._hubExclaimRooms) {
+        const target = wins.find(item => item.roomId === rid)
+        if (target && target.state !== WINDOW_STATES.LIT) {
+          this.scene.setWindowState(target, WINDOW_STATES.LIT)
+        }
       }
     }, 3600)
   }
@@ -252,12 +342,33 @@ export class Game {
             const pt = this.scene.worldToScreen(item.worldPos)
             if (pt) projected.push({ ...item, x: pt.x, y: pt.y })
           }
+          // Strictly attach `!` markers ONLY on LIT windows in active Hub state
+          if (this.state === 'hub' && Array.isArray(this.scene.windows) && this.scene.windowScreenRect) {
+            for (const w of this.scene.windows) {
+              if (!this.isHubWindowInteractive(w)) continue
+              const rect = this.scene.windowScreenRect(w)
+              if (!rect) continue
+              projected.push({
+                id: 'wex_' + w.roomId,
+                kind: 'window_exclaim',
+                roomId: w.roomId,
+                speaker: w.roomId + ' 寝室',
+                text: '',
+                x: rect.x + Math.min(20, Math.max(12, rect.w * 0.30)),
+                y: rect.y - Math.max(8, rect.h * 0.34)
+              })
+            }
+          }
           if (this.ui && this.ui.syncAmbientBubbles) {
             this.ui.syncAmbientBubbles(projected, {
               onCoupleCloud: () => this._revealCoupleWhisper(),
               onCouplePoster: () => this.openCouplePosterModal(),
               onPedestrianTap: id => this.openNpcVignetteModal(id),
-              onCatTap: id => this.openCatModal(id)
+              onCatTap: id => this.openCatModal(id),
+              onWindowExclaim: roomId => {
+                const target = this.scene && this.scene.windows ? this.scene.windows.find(item => item.roomId === roomId) : null
+                if (this.isHubWindowInteractive(target)) this.openWindowVignetteModal(roomId)
+              }
             })
           }
         }
@@ -270,6 +381,7 @@ export class Game {
   _clearMinigame() {
     this._stopHubLife()
     this._stopAmbientBubbles()
+    if (this.scene && this.scene.setHubTapMode) this.scene.setHubTapMode(false)
     for (const id of this._mgTimers) clearTimeout(id)
     this._mgTimers.clear()
     cancelAnimationFrame(this._raf)
@@ -497,6 +609,7 @@ export class Game {
     if (typeof document !== 'undefined') document.body.classList.remove('is-gameplay')
     if (this.audio) this.audio.setSceneContext('title')
     if (this.scene.setNpcVisible) this.scene.setNpcVisible(false)
+    if (this.scene.setHubTapMode) this.scene.setHubTapMode(false)
     this.scene.setDawn(0)
     this.scene.setSeason(this.season)
     this.scene.setWeatherFx(this.weather)
@@ -644,12 +757,14 @@ export class Game {
     this.scene.setFlyover(false)
     this.orbitLocked = false
     this.scene.setOrbitLocked(false)
+    if (this.scene.setHubTapMode) this.scene.setHubTapMode(true)
     if (this.scene.setGameplayCamera) this.scene.setGameplayCamera(false)
     this.scene.setCameraView(this.viewId, !this._hubCameraSettled, 0.85)
     this._hubCameraSettled = true
     this.scene.setPaused(false)
     this.scene.resetWindows()
     this.scene.applyHeatmap(this.community.heat || [])
+    this._ensureHubExclaimPool(4)
     this._startHubLife()
 
     this.ui.showCampusHub({
@@ -1025,11 +1140,13 @@ export class Game {
   }
 
   /**
-   * Open a refreshable light-wash illustrated window story when clicking any dormitory window in Campus Hub.
+   * Open an illustrated Chinese dormitory story for a LIT + `!`-marked Hub window.
    * @param {number} roomId
    */
   openWindowVignetteModal(roomId) {
     if (!this.scene || !this.ui || !this.ui.showWindowVignetteModal) return
+    const checkWin = this.scene.windows.find(item => item.roomId === Number(roomId))
+    if (this.state === 'hub' && !this.isHubWindowInteractive(checkWin)) return
     if (this.ui && this.ui.markAmbientDiscovered) this.ui.markAmbientDiscovered()
     if (this.audio) {
       this.audio.unlock()
@@ -1050,7 +1167,8 @@ export class Game {
       const prevStep = this._winVignetteStep.get(rId) || 0
       const step = advance ? prevStep + 1 : prevStep
       this._winVignetteStep.set(rId, step + 1)
-      return getWindowEventVignette(rId, step)
+      const themeIdx = this._hubExclaimTheme ? this._hubExclaimTheme.get(rId) : null
+      return getWindowEventVignette(rId, step, typeof themeIdx === 'number' ? themeIdx : null)
     }
 
     const first = lightAndFetch(activeRoom, false)
@@ -1062,13 +1180,17 @@ export class Game {
         return lightAndFetch(activeRoom, true)
       },
       onExploreOtherWindow: () => {
-        const pool = this.scene.windows.filter(item => item.roomId !== activeRoom)
-        const nextWin = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null
-        activeRoom = nextWin ? nextWin.roomId : activeRoom
+        this._consumeHubExclaimRoom(activeRoom)
+        const exclaimPool = [...this._hubExclaimRooms].filter(id => id !== activeRoom)
+        const nextRoomId = exclaimPool.length
+          ? exclaimPool[Math.floor(Math.random() * exclaimPool.length)]
+          : activeRoom
+        activeRoom = nextRoomId
         if (this.audio && this.audio.lit) this.audio.lit(activeRoom)
         return lightAndFetch(activeRoom, false)
       },
       onClose: () => {
+        this._consumeHubExclaimRoom(activeRoom)
         if (prevState === 'title') this.showTitle()
         else if (prevState === 'hub') this.showHub()
         else this.ui.hideAll()
@@ -2495,7 +2617,22 @@ export class Game {
 
   tap(w, x, y) {
     if (this.state === 'hub') {
-      if (w && w.roomId) this.openWindowVignetteModal(w.roomId)
+      if (this.isHubWindowInteractive(w)) {
+        this.openWindowVignetteModal(w.roomId)
+      } else if (w) {
+        const now = performance.now()
+        if (now - this._lastPlainWinHintAt > 2200) {
+          this._lastPlainWinHintAt = now
+          if (this.ui && this.ui.floatText) {
+            this.ui.floatText(
+              w.lit && w.state !== WINDOW_STATES.DARK ? '带「！」的亮窗才能点开看哦' : '先点亮起且带「！」的窗吧',
+              x,
+              y,
+              '#c6d4f0'
+            )
+          }
+        }
+      }
       return
     }
     if (this.state === 'minigame' && this.mg) {

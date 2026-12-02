@@ -15,9 +15,9 @@ export const RANDOM_EVENTS = [
   },
   {
     id: 'evt_aunt_tea',
-    title: '宿管送来热红枣茶',
-    speakerId: 'aunt_lin',
-    line: '「慢一点不打紧，喝口热茶暖暖手，阿姨给你多补一颗星灯护盾！」',
+    title: '室友顺路带回热饮',
+    speakerId: 'aman',
+    line: '「刚跑完两公里从超市回来，给你带了瓶热美式，护盾补满稳稳过关！」',
     effect: 'heal_shield',
     badge: '护盾 +1'
   },
@@ -39,19 +39,19 @@ export const RANDOM_EVENTS = [
   },
   {
     id: 'evt_meteor_wish',
-    title: '天台水塔流星划过',
+    title: '406 代码一次 AC',
     speakerId: 'xingye',
-    line: '「快看屋顶！双子座流星划过去了，本关额外加 120 幸运分！」',
+    line: '「卡了半晚的图论题居然一次跑通全过！高兴得拍了拍桌，本关额外加 120 幸运分！」',
     effect: 'bonus_120',
     badge: '幸运 +120 分'
   },
   {
     id: 'evt_midnight_snack',
-    title: '301 宿舍深夜煮面飘香',
+    title: '301 熄灯前哑铃打卡',
     speakerId: 'aman',
-    line: '「嘘——谁闻到关东煮热气了？顺手给隔壁也加个温暖小彩蛋！」',
+    line: '「练完三组哑铃神清气爽，顺手给你把这层书桌的灯光稳住！」',
     effect: 'bonus_80',
-    badge: '夜宵 +80 分'
+    badge: '加练 +80 分'
   },
   {
     id: 'evt_radio_bgm',

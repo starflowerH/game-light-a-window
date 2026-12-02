@@ -22,186 +22,199 @@ const STATIC_VIGNETTE_URLS = Object.freeze({
   grad_jobhunter: './art/vignette_npc_job.webp?v=1',
   yanzi_walker: './art/vignette_npc_yanzi.webp?v=1',
   sketch_senior: './art/vignette_npc_sketch.webp?v=1',
-  win_304: './art/win_304_study.webp?v=1',
-  win_406: './art/win_406_stars.webp?v=1',
-  win_205: './art/win_205_radio.webp?v=1',
-  win_301: './art/win_301_hotpot.webp?v=1',
-  win_102: './art/win_102_duty.webp?v=1',
-  win_203: './art/win_203_catlight.webp?v=1',
-  win_facade: './art/win_facade_overview.webp?v=1',
-  win_courtyard: './art/win_courtyard_lantern.webp?v=1'
+  win_coding: './art/win_dorm_coding.webp?v=2',
+  win_408_math: './art/win_dorm_408_math.webp?v=2',
+  win_fitness: './art/win_dorm_fitness.webp?v=2',
+  win_english_bunk: './art/win_dorm_english_bunk.webp?v=2',
+  win_study_night: './art/win_dorm_study_night.webp?v=2',
+  win_balcony_break: './art/win_dorm_balcony_break.webp?v=2'
 })
 
 const WINDOW_ART_ROTATION = [
-  './art/win_304_study.webp?v=1',
-  './art/win_406_stars.webp?v=1',
-  './art/win_205_radio.webp?v=1',
-  './art/win_301_hotpot.webp?v=1',
-  './art/win_102_duty.webp?v=1',
-  './art/win_203_catlight.webp?v=1',
-  './art/win_facade_overview.webp?v=1',
-  './art/win_courtyard_lantern.webp?v=1'
+  './art/win_dorm_coding.webp?v=2',
+  './art/win_dorm_408_math.webp?v=2',
+  './art/win_dorm_fitness.webp?v=2',
+  './art/win_dorm_english_bunk.webp?v=2',
+  './art/win_dorm_study_night.webp?v=2',
+  './art/win_dorm_balcony_break.webp?v=2'
 ]
 
 /**
- * Rich pool of refreshable winter-night dormitory window slice-of-life vignettes,
- * each paired with a cohesive light-wash hand-drawn window painting.
+ * Six authentic Chinese university dormitory winter-night scenes (two follow-up slices each),
+ * depicting coding, postgraduate math/408 prep, English memorization, dumbbell workout, and balcony breaks.
  */
-export const WINDOW_VIGNETTE_POOL = [
+export const WINDOW_SCENE_THEMES = [
   {
-    id: 'w_304_a',
-    roomId: 304,
-    title: '304 室 · 书桌边的最后一页',
-    artUrl: './art/win_304_study.webp?v=1',
-    askMore: '窗里的她后来睡了吗？',
-    text: '台灯调到了最柔的暖黄档。知夏把写满红批注的笔记本合上，窗台上的绿萝沾着一点水雾，杯里温牛奶还冒着细气——今晚决定十一点半准时熄灯，把明天的路留给睡饱后的自己。'
+    key: 'coding',
+    artUrl: './art/win_dorm_coding.webp?v=2',
+    items: [
+      {
+        id: 'w_coding_a',
+        subtitle: '写到零点前的最后一行代码',
+        askMore: '跑通测试之后他准备睡了吗？',
+        text: '台灯把上床下桌的木桌面照得暖黄，笔记本屏幕上最后一个单元测试终于全绿通过。他把代码 `git push` 上去，抿了一口晾温的白开水——今晚不再死磕新需求，明天早八前刚好够睡足七小时。'
+      },
+      {
+        id: 'w_coding_b',
+        subtitle: '合上电脑前的 `README` 备忘',
+        askMore: '桌角还压着什么便签？',
+        text: '顺手把明早要改的两个边界条件记在桌面便签上，电脑合盖进入休眠。窗外阳台门透着细雪寒气，屋里这盏小台灯安静得正好。'
+      }
+    ]
   },
   {
-    id: 'w_304_b',
-    roomId: 304,
-    title: '304 室 · 窗玻璃上的白霜',
-    artUrl: './art/win_304_study.webp?v=1',
-    askMore: '桌边还留着什么字条吗？',
-    text: '手指在起雾的玻璃上轻轻写了个「稳」字，又笑着擦掉。原来背不进去的时候不用硬撑，听两分钟屋檐落雪，呼吸就会慢慢松下来。'
+    key: 'math_408',
+    artUrl: './art/win_dorm_408_math.webp?v=2',
+    items: [
+      {
+        id: 'w_408_a',
+        subtitle: '高数真题与 408 的草稿纸',
+        askMore: '便利贴上写着什么计划？',
+        text: '夹灯照亮摊开的《数据结构》二叉树草图和写满积分推导的 A4 草稿纸。卡了半晚的操作系统 PV 同步题总算画清了状态流转，旁边银色保温杯正好喝见底——今晚的进度已经很稳了。'
+      },
+      {
+        id: 'w_408_b',
+        subtitle: '木书格旁贴着的三行明日清单',
+        askMore: '他今晚大概几点爬上床？',
+        text: '书架夹层上贴着一张小纸条：「明早背三十个高频词、刷两道树形 DP、下午四点下楼跑两圈」。合上 408 真题卷，明天继续一题一题慢慢啃。'
+      }
+    ]
   },
   {
-    id: 'w_406_a',
-    roomId: 406,
-    title: '406 室 · 顶楼窗边的望远镜',
-    artUrl: './art/win_406_stars.webp?v=1',
-    askMore: '他今晚等到流星了吗？',
-    text: '半推开的木窗放进一阵清冽雪风，星野把黄铜望远镜对准云隙里探头的冬夜星河。他说站在四楼往下望，楼下每一扇亮着的暖窗，其实都是落在地上的星星。'
+    key: 'fitness',
+    artUrl: './art/win_dorm_fitness.webp?v=2',
+    items: [
+      {
+        id: 'w_fit_a',
+        subtitle: '熄灯前的过道哑铃加练',
+        askMore: '练完这一组他们聊了些啥？',
+        text: '写完一套数学卷子坐得腰酸，干脆在两排上床下桌中间的瓷砖过道铺开健身垫，拿起哑铃做了三组弯举与俯卧撑。斜靠在梯子旁的室友一边晃着摇摇杯一边帮数最后五下。'
+      },
+      {
+        id: 'w_fit_b',
+        subtitle: '轻放回墙角的哑铃与拉伸',
+        askMore: '冲完澡是不是就能秒睡了？',
+        text: '练完出了一层微汗，整个人反倒从一天盯屏幕的疲惫里松弛下来。把黑哑铃轻轻放回墙角免得吵到楼下，冲个热水澡刚好赶上熄灯躺平。'
+      }
+    ]
   },
   {
-    id: 'w_406_b',
-    roomId: 406,
-    title: '406 室 · 没写完的星图',
-    artUrl: './art/win_406_stars.webp?v=1',
-    askMore: '望远镜那边还有什么？',
-    text: '天台风凉，他在纸边写下今晚十一点四十二分云层散开的时刻，顺手把暖水袋塞进怀里，决定看完这一颗猎户座亮星就乖乖盖被子。'
+    key: 'english_bunk',
+    artUrl: './art/win_dorm_english_bunk.webp?v=2',
+    items: [
+      {
+        id: 'w_eng_a',
+        subtitle: '上铺夹灯下的考研英语单词',
+        askMore: '明天早读打算怎么过这一单元？',
+        text: '踩着灰色铁梯爬上铺，靠在厚被子上拧开暖黄小夹灯。耳机里循环着英语阅读长难句精讲，对照着平板里的生词本划掉最后二十个词——阳台玻璃外飘着细雪，上铺的角落却安静又踏实。'
+      },
+      {
+        id: 'w_eng_b',
+        subtitle: '护栏边亮着微光的单词书',
+        askMore: '耳机摘下之后窗外有什么声音？',
+        text: '顺手把今天总背错的几个熟词僻义标上荧光记号，摘下头戴耳机挂上梯柱。冷风从阳台门缝轻轻掠过，这一页背完就可以放心闭眼啦。'
+      }
+    ]
   },
   {
-    id: 'w_205_a',
-    roomId: 205,
-    title: '205 室 · 零点前的晚安电波',
-    artUrl: './art/win_205_radio.webp?v=1',
-    askMore: '耳机里正放着什么声音？',
-    text: '旧收音机旁亮着一盏小台灯，戴着耳机的身影靠在窗边闭目静听。细雪轻轻敲打窗外枯枝，电台里流淌着温柔的钢琴尾奏，陪整层楼慢慢放缓心跳。'
+    key: 'girl_study',
+    artUrl: './art/win_dorm_study_night.webp?v=2',
+    items: [
+      {
+        id: 'w_study_a',
+        subtitle: '便利贴与英语阅读精翻',
+        askMore: '书格上还压着哪本笔记？',
+        text: '木书格贴着一排彩色便利贴，牛津高阶词典旁摊着写满长难句结构批注的英语真题本。她把今天整理好的高数错题抄进活页本，保温杯还冒着一丝温热水汽，决定到点就关灯护肤休息。'
+      },
+      {
+        id: 'w_study_b',
+        subtitle: '整理好桌面与明早的书包',
+        askMore: '临睡前她还有点什么小习惯？',
+        text: '她顺手把草稿纸叠整齐压进文具袋，路过阳台门旁的穿衣镜检查了一下明天早课要穿的厚针织外套——哪怕每天只啃透几道题，也算实打实往前走了一步。'
+      }
+    ]
   },
   {
-    id: 'w_205_b',
-    roomId: 205,
-    title: '205 室 · 悄悄调低的外放音量',
-    artUrl: './art/win_205_radio.webp?v=1',
-    askMore: '电台最后说了句什么？',
-    text: '磁带转到最后一圈，轻声留下一句：「不管今天过得顺不顺心，现在都可以把手机扣在桌上了，祝你今夜好梦。」'
-  },
-  {
-    id: 'w_301_a',
-    roomId: 301,
-    title: '301 室 · 雾气氤氲的夜宵窗',
-    artUrl: './art/win_301_hotpot.webp?v=1',
-    askMore: '他们还在聊什么呢？',
-    text: '小彩灯垂在窗棂上方，两只热腾腾的瓷碗在桌间升起白雾。聊完明早的课、聊起各自的老家，笑着约定喝完这口热汤就一起关灯睡觉，不再通宵开黑。'
-  },
-  {
-    id: 'w_301_b',
-    roomId: 301,
-    title: '301 室 · 玻璃上的暖黄水汽',
-    artUrl: './art/win_301_hotpot.webp?v=1',
-    askMore: '室友后来怎么说？',
-    text: '外头雪下得正密，屋里却暖得像春天。临睡前阿满把洗净的瓷碗整齐倒扣在桌角，轻声说：「明天七点一起去抢食堂第一笼热包子吧。」'
-  },
-  {
-    id: 'w_102_a',
-    roomId: 102,
-    title: '102 室 · 一楼值班室的留灯',
-    artUrl: './art/win_102_duty.webp?v=1',
-    askMore: '值班室桌上还放着什么？',
-    text: '林阿姨刚巡完三楼，回屋泡了一壶热红枣茶，故意把窗边那盏灯塔小台灯留到最柔和的亮度——好让晚自习归来的孩子远远拐过街角，就知道家门口亮着灯。'
-  },
-  {
-    id: 'w_102_b',
-    roomId: 102,
-    title: '102 室 · 翻开的晚归登记簿',
-    artUrl: './art/win_102_duty.webp?v=1',
-    askMore: '本子上写着什么呢？',
-    text: '登记簿最后一页夹着一张干银杏叶，旁边是阿姨歪歪扭扭的叮嘱：「天冷路滑，晚归轻步，回来喝口热水早些睡。」'
-  },
-  {
-    id: 'w_203_a',
-    roomId: 203,
-    title: '203 室 · 窗台上的星光与玄猫',
-    artUrl: './art/win_203_catlight.webp?v=1',
-    askMore: '小猫在看哪一扇窗？',
-    text: '煤球踩着厚厚的窗沿积雪，轻轻抬起白爪去触那缕飘过砖墙的金色微光。203 的小禾隔着玻璃把它画进了速写本，心头的焦虑一下子被柔光化开了。'
-  },
-  {
-    id: 'w_203_b',
-    roomId: 203,
-    title: '203 室 · 搁下的画笔与早睡约定',
-    artUrl: './art/win_203_catlight.webp?v=1',
-    askMore: '画纸上又添了什么？',
-    text: '小禾把洗好的水彩笔斜插进玻璃瓶，给画纸边缘添了几点雪花。她说今晚不再通宵改稿了，清晨的光线才最适合上色。'
-  },
-  {
-    id: 'w_facade_a',
-    roomId: 0,
-    title: '整面红砖楼 · 彼此照亮的窗火',
-    artUrl: './art/win_facade_overview.webp?v=1',
-    askMore: '楼里还有哪扇窗在亮着？',
-    text: '有人在窗边伏案，有人在仰望冬星，有人戴着耳机听完一首老歌，有人端起热汤相视一笑——原本各自孤单的冬夜，被这一格格暖窗悄然连成了一片温和的灯海。'
-  },
-  {
-    id: 'w_courtyard_a',
-    roomId: 0,
-    title: '庭院石灯 · 落雪里的归途',
-    artUrl: './art/win_courtyard_lantern.webp?v=1',
-    askMore: '庭院的风吹向哪儿了？',
-    text: '石灯笼顶着一捧新雪，柔光漫过寂静的红砖院落。钟楼指针悄然走向零点，一盏盏熬夜的灯正温柔熄灭，替整座校园守住安稳的梦乡。'
+    key: 'balcony_break',
+    artUrl: './art/win_dorm_balcony_break.webp?v=2',
+    items: [
+      {
+        id: 'w_balc_a',
+        subtitle: '阳台玻璃门边的睡前透气',
+        askMore: '关上门之前他们约了明天干啥？',
+        text: '左桌电脑刚跑完实验脚本，墙角哑铃和水桶也收得整整齐齐。两个穿卫衣和羽绒服的室友推开半扇阳台门吹了口清冽冬风，看着外头飘雪和晾衣架上的厚外套相视一笑：「行了，今天不卷了，睡觉！」'
+      },
+      {
+        id: 'w_balc_b',
+        subtitle: '反锁防盗门前的最后一句叮嘱',
+        askMore: '桌上的台灯什么时候熄掉？',
+        text: '「明早七点半闹钟响了记得踢我床板一下，去二食堂抢现煎鸡蛋灌饼，吃完回来看计组流水线！」屋里大灯随之咔哒关上，只余下一屋踏实安睡。'
+      }
+    ]
   }
 ]
 
+export const WINDOW_VIGNETTE_POOL = WINDOW_SCENE_THEMES.flatMap((theme, tIdx) =>
+  theme.items.map(item => ({
+    id: item.id,
+    roomId: [302, 304, 301, 205, 203, 406][tIdx] || 302,
+    title: item.subtitle,
+    artUrl: theme.artUrl,
+    askMore: item.askMore,
+    text: item.text
+  }))
+)
+
 /**
- * Resolve a cohesive light-wash window artwork URL for any roomId or speakerId.
+ * Resolve a cohesive light-wash Chinese dormitory artwork URL for any roomId or speakerId.
  * @param {number|string} [roomId]
  * @param {string} [speakerId]
  * @returns {string}
  */
 export function getWindowArtForRoom(roomId, speakerId = '') {
   const r = Number(roomId) || 0
-  if (r === 304 || speakerId === 'zhixia') return STATIC_VIGNETTE_URLS.win_304
-  if (r === 406 || speakerId === 'xingye') return STATIC_VIGNETTE_URLS.win_406
-  if (r === 205 || speakerId === 'ache') return STATIC_VIGNETTE_URLS.win_205
-  if (r === 301 || speakerId === 'aman') return STATIC_VIGNETTE_URLS.win_301
-  if (r === 102 || speakerId === 'aunt_lin' || speakerId === 'dean_zhou' || speakerId === 'uncle_wang') {
-    return STATIC_VIGNETTE_URLS.win_102
-  }
-  if (r === 203 || speakerId === 'xiaohe') return STATIC_VIGNETTE_URLS.win_203
+  if (r === 304 || speakerId === 'zhixia') return STATIC_VIGNETTE_URLS.win_408_math
+  if (r === 406 || r === 302 || speakerId === 'xingye') return STATIC_VIGNETTE_URLS.win_coding
+  if (r === 205 || speakerId === 'ache') return STATIC_VIGNETTE_URLS.win_english_bunk
+  if (r === 301 || speakerId === 'aman') return STATIC_VIGNETTE_URLS.win_fitness
+  if (r === 203 || speakerId === 'xiaohe') return STATIC_VIGNETTE_URLS.win_study_night
+  if (r === 102) return STATIC_VIGNETTE_URLS.win_balcony_break
   const idx = Math.abs(r * 7 + speakerId.length * 3) % WINDOW_ART_ROTATION.length
   return WINDOW_ART_ROTATION[idx]
 }
 
 /**
- * Pick a refreshable window vignette for a clicked dormitory room.
+ * Pick a refreshable authentic Chinese dormitory slice-of-life vignette for a clicked `!` window.
  * @param {number} roomId
  * @param {number} [step=0]
+ * @param {number|null} [themeIdxOverride]
  */
-export function getWindowEventVignette(roomId, step = 0) {
+export function getWindowEventVignette(roomId, step = 0, themeIdxOverride = null) {
   const r = Number(roomId) || 0
-  const roomMatches = WINDOW_VIGNETTE_POOL.filter(v => v.roomId === r)
-  if (roomMatches.length > 0 && step < roomMatches.length) {
-    return roomMatches[step % roomMatches.length]
+  const roomDefaultIdx = {
+    302: 0,
+    402: 0,
+    406: 0,
+    304: 1,
+    301: 2,
+    205: 3,
+    203: 4,
+    102: 5
+  }[r]
+  const themeIdx = (typeof themeIdxOverride === 'number' && themeIdxOverride >= 0)
+    ? (themeIdxOverride % WINDOW_SCENE_THEMES.length)
+    : (typeof roomDefaultIdx === 'number' ? roomDefaultIdx : (Math.abs(r * 5) % WINDOW_SCENE_THEMES.length))
+  const theme = WINDOW_SCENE_THEMES[themeIdx]
+  const slice = theme.items[Math.abs(step) % theme.items.length]
+  const prefix = r > 0 ? `${r} 寝室 · ` : ''
+  return {
+    id: slice.id,
+    roomId: r,
+    title: `${prefix}${slice.subtitle}`,
+    artUrl: theme.artUrl,
+    askMore: slice.askMore,
+    text: slice.text
   }
-  const baseIdx = Math.abs(r * 5 + step) % WINDOW_VIGNETTE_POOL.length
-  const picked = WINDOW_VIGNETTE_POOL[baseIdx]
-  if (r > 0 && picked.roomId !== r) {
-    return {
-      ...picked,
-      title: `${r} 室 · ${picked.title.split(' · ').pop() || '冬夜窗影'}`
-    }
-  }
-  return picked
 }
 
 function mulberry32(seed) {

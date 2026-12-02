@@ -4944,6 +4944,54 @@ body.is-gameplay #icp-footer {
   line-height: 1.78;
   color: #d8dfef;
 }
+.win-exclaim-pin {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 226, 152, 0.92);
+  background: radial-gradient(circle at 32% 28%, rgba(255, 214, 128, 0.96), rgba(212, 138, 48, 0.94));
+  box-shadow: 0 4px 14px rgba(255, 196, 88, 0.48), 0 2px 6px rgba(6, 10, 22, 0.72);
+  color: #1c1610;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.16s ease;
+}
+.win-exclaim-pin .wex-glyph {
+  display: inline-block;
+  animation: exclaimBob 2.2s ease-in-out infinite;
+}
+.win-exclaim-pin::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 222, 148, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  animation: cloudHaloPulse 2.8s ease-out infinite;
+}
+.win-exclaim-pin:hover,
+.win-exclaim-pin:active {
+  filter: brightness(1.14);
+}
+@keyframes exclaimBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
 .campus-cloud-pin::after {
   content: '';
   position: absolute;
@@ -5003,6 +5051,11 @@ body.is-gameplay #icp-footer {
 }
 
 @media (max-width: 640px) {
+  .win-exclaim-pin {
+    width: 21px;
+    height: 21px;
+    font-size: 12.5px;
+  }
   .hub-whisper-guide {
     font-size: 10.5px;
     letter-spacing: 0.04em;

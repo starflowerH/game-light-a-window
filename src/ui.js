@@ -653,7 +653,7 @@ export class UI {
       '<div class="hub-bottom">' +
         (this._isAmbientDiscovered()
           ? ''
-          : '<div class="hub-whisper-guide" data-ambientguide>✦ 夜风很轻，轻触路过的行人、长椅、小猫或亮着的窗，能听见他们此刻的心事</div>') +
+          : '<div class="hub-whisper-guide" data-ambientguide>✦ 夜风很轻，轻触路过的行人、长椅、小猫，或带「！」的亮窗，能听见此刻的故事</div>') +
         '<div class="hub-mobile-dormbar" data-mobiledock>' +
           '<div class="mob-drawer-stack">' +
             '<div class="mob-dorm-drawer" data-mobdorm>' +
@@ -3488,9 +3488,9 @@ export class UI {
   }
 
   /**
-   * Project minimal click-to-reveal cloud markers (NO unsolicited text boxes!) above campus characters.
-   * @param {Array<{ id: string, kind: 'couple'|'pedestrian'|'cat', targetId?: string, speaker: string, mood?: string, text: string, x: number, y: number }>} items
-   * @param {{ onCoupleCloud?: () => void, onCouplePoster?: () => void, onPedestrianTap?: (id: string) => void, onCatTap?: (id: string) => void } | (() => void)} [handlers]
+   * Project minimal click-to-reveal cloud markers & `!` lit-window badges above campus interactive targets.
+   * @param {Array<{ id: string, kind: 'couple'|'pedestrian'|'cat'|'window_exclaim', targetId?: string, roomId?: number, speaker: string, mood?: string, text: string, x: number, y: number }>} items
+   * @param {{ onCoupleCloud?: () => void, onCouplePoster?: () => void, onPedestrianTap?: (id: string) => void, onCatTap?: (id: string) => void, onWindowExclaim?: (roomId: number) => void } | (() => void)} [handlers]
    */
   syncAmbientBubbles(items, handlers) {
     if (!this.ambientEl) return
@@ -3508,7 +3508,8 @@ export class UI {
       '</svg>'
 
     for (const item of items || []) {
-      if (item.x < 16 || item.x > vw - 16 || item.y < 52 || item.y > vh - (isMobile ? 205 : 136)) continue
+      const minY = item.kind === 'window_exclaim' ? (isMobile ? 96 : 64) : 52
+      if (item.x < 16 || item.x > vw - 16 || item.y < minY || item.y > vh - (isMobile ? 205 : 136)) continue
       seen.add(item.id)
       if (item.kind === 'couple') {
         this._lastCoupleScreenPos = { x: item.x, y: item.y }
@@ -3524,15 +3525,27 @@ export class UI {
         const btn = document.createElement('button')
         btn.type = 'button'
         el = btn
-        el.className = 'campus-cloud-pin is-' + item.kind
-        el.innerHTML = cloudSvg
-        el.setAttribute('aria-label', item.kind === 'couple' ? '聆听长椅情侣心声' : item.kind === 'cat' ? '看看校园小猫' : '聆听夜行同学心事')
-        el.title = item.kind === 'couple' ? '点击聆听悄悄话' : item.kind === 'cat' ? '点击互动小猫' : '点击聆听心事'
-        el.onclick = e => {
-          e.stopPropagation()
-          if (item.kind === 'couple' && cb.onCoupleCloud) cb.onCoupleCloud()
-          else if (item.kind === 'pedestrian' && cb.onPedestrianTap) cb.onPedestrianTap(item.targetId || '')
-          else if (item.kind === 'cat' && cb.onCatTap) cb.onCatTap(item.targetId || 'mochi')
+        if (item.kind === 'window_exclaim') {
+          el.className = 'win-exclaim-pin'
+          el.setAttribute('data-wex', String(item.roomId || ''))
+          el.innerHTML = '<span class="wex-glyph">!</span>'
+          el.setAttribute('aria-label', `${item.roomId || ''} 寝室亮窗故事`)
+          el.title = '亮窗故事 · 点击查看'
+          el.onclick = e => {
+            e.stopPropagation()
+            if (cb.onWindowExclaim && item.roomId) cb.onWindowExclaim(item.roomId)
+          }
+        } else {
+          el.className = 'campus-cloud-pin is-' + item.kind
+          el.innerHTML = cloudSvg
+          el.setAttribute('aria-label', item.kind === 'couple' ? '聆听长椅情侣心声' : item.kind === 'cat' ? '看看校园小猫' : '聆听夜行同学心事')
+          el.title = item.kind === 'couple' ? '点击聆听悄悄话' : item.kind === 'cat' ? '点击互动小猫' : '点击聆听心事'
+          el.onclick = e => {
+            e.stopPropagation()
+            if (item.kind === 'couple' && cb.onCoupleCloud) cb.onCoupleCloud()
+            else if (item.kind === 'pedestrian' && cb.onPedestrianTap) cb.onPedestrianTap(item.targetId || '')
+            else if (item.kind === 'cat' && cb.onCatTap) cb.onCatTap(item.targetId || 'mochi')
+          }
         }
         this.ambientEl.appendChild(el)
         this._ambientNodes.set(item.id, el)
@@ -3540,7 +3553,11 @@ export class UI {
 
       const safeX = Math.max(22, Math.min(vw - 22, item.x))
       const safeY = Math.max(isMobile ? 96 : 64, Math.min(vh - (isMobile ? 208 : 138), item.y))
-      el.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -100%)`
+      if (item.kind === 'window_exclaim') {
+        el.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -50%)`
+      } else {
+        el.style.transform = `translate3d(${Math.round(safeX)}px, ${Math.round(safeY)}px, 0) translate(-50%, -100%)`
+      }
     }
 
     for (const [id, el] of this._ambientNodes.entries()) {
@@ -3632,7 +3649,7 @@ export class UI {
           '<p class="nv-quote win-vignette-text">' + esc(cur.text) + '</p>' +
           '<div class="nv-foot-ask win-vignette-acts">' +
             (onMoreInWindow ? '<button type="button" class="nv-ask-btn" data-wvmore>' + esc(cur.askMore || '窗里后来怎么了？') + '</button>' : '') +
-            (onExploreOtherWindow ? '<button type="button" class="nv-ask-btn subtle" data-wvother>去看看楼里另一扇亮着的窗？</button>' : '') +
+            (onExploreOtherWindow ? '<button type="button" class="nv-ask-btn subtle" data-wvother>去看看另一扇带「！」的亮窗</button>' : '') +
           '</div>' +
         '</div>'
 
@@ -3788,12 +3805,12 @@ export class UI {
 }
 
 const RESIDENT_ORDER = {
-  102: '102 · 林阿姨（宿管值班室）',
-  203: '203 · 小禾（插画系）',
-  205: '205 · 阿澈（广播站）',
-  301: '301 · 阿满与室友（夜宵）',
-  304: '304 · 知夏（考研）',
-  406: '406 · 星野（天文社）'
+  102: '102 · 林阿姨（值班室）',
+  203: '203 · 小禾（数学/英语笔记）',
+  205: '205 · 阿澈（上铺背单词）',
+  301: '301 · 阿满与室友（宿舍健身）',
+  304: '304 · 知夏（考研数学/英语）',
+  406: '406 · 星野（写代码/考研408）'
 }
 
 const WEATHER_LABEL = { light_rain: '细雨', fog: '浓雾', wind: '晚风', clear: '晴夜', snow: '落雪' }

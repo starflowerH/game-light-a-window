@@ -22,7 +22,7 @@ export const NPC_CATALOG = {
   aunt_lin: {
     id: 'aunt_lin', name: '林阿姨', role: '宿管值班员', badge: '宿管',
     skin: '#f6d1b6', hair: '#4a3531', hairStyle: 'bun', shirtColor: '#4c708a',
-    glasses: true, propHint: '热红枣茶与钥匙串'
+    glasses: true, propHint: '值班登记簿与钥匙串'
   },
   dean_zhou: {
     id: 'dean_zhou', name: '周副校长', role: '夜巡校领导', badge: '校领导',
@@ -35,29 +35,29 @@ export const NPC_CATALOG = {
     propHint: '电工工具包'
   },
   xiaohe: {
-    id: 'xiaohe', name: '小禾', role: '203 插画系', badge: '住户',
+    id: 'xiaohe', name: '小禾', role: '203 英语/高数冲刺', badge: '住户',
     skin: '#fae0c8', hair: '#52342c', hairStyle: 'bob', shirtColor: '#c9725c',
-    propHint: '彩铅速写本'
+    propHint: '错题本与词典'
   },
   ache: {
-    id: 'ache', name: '阿澈', role: '205 校园广播站', badge: '主播',
+    id: 'ache', name: '阿澈', role: '205 上铺背单词', badge: '住户',
     skin: '#f4cfb4', hair: '#2a2e3e', hairStyle: 'band', shirtColor: '#566494',
-    propHint: '复古麦与耳机'
+    propHint: '头戴耳机与平板'
   },
   aman: {
-    id: 'aman', name: '阿满', role: '301 夜宵合伙人', badge: '住户',
+    id: 'aman', name: '阿满', role: '301 哑铃与早八党', badge: '住户',
     skin: '#f1c7a4', hair: '#3d2a22', hairStyle: 'messy', shirtColor: '#d48d44',
-    propHint: '关东煮小电锅'
+    propHint: '黑哑铃与摇摇杯'
   },
   zhixia: {
-    id: 'zhixia', name: '知夏', role: '304 考研学姐', badge: '住户',
+    id: 'zhixia', name: '知夏', role: '304 考研数学与英语', badge: '住户',
     skin: '#f8dcc4', hair: '#282534', hairStyle: 'glasses_bob', shirtColor: '#766492',
-    glasses: true, propHint: '流浪橘猫与笔记'
+    glasses: true, propHint: '考研真题与保温杯'
   },
   xingye: {
-    id: 'xingye', name: '星野', role: '406 天文社', badge: '住户',
+    id: 'xingye', name: '星野', role: '406 计算机 408 / 写代码', badge: '住户',
     skin: '#f5d2b8', hair: '#242b42', hairStyle: 'spiky', shirtColor: '#3b647a',
-    propHint: '黄铜望远镜'
+    propHint: '笔记本与 408 笔记'
   }
 }
 

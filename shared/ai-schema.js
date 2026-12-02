@@ -163,12 +163,12 @@ export function normalizePayload(raw) {
 
 /** Fallback window stories used when the model sends nothing usable. */
 const FALLBACK_STORIES = [
-  { roomId: 304, resident: '知夏 · 304室', text: '考研笔记翻到折角那页，窗台上放着一杯凉掉的茶。', item: '荧光笔', icon: '📚' },
-  { roomId: 102, resident: '林阿姨 · 102室', text: '值班室的保温桶还温着，名单上用铅笔圈了一个名字。', item: '保温茶缸', icon: '☕' },
-  { roomId: 203, resident: '小禾 · 203室', text: '画架上的速写只起了个头，绿萝的影子落在纸上。', item: '手绘速写本', icon: '🪴' },
-  { roomId: 406, resident: '星野 · 406室', text: '望远镜对准云层缝，窗把手上挂着一支手电。', item: '黄铜星图', icon: '🔭' },
-  { roomId: 301, resident: '阿满 · 301室', text: '小电锅咕嘟咕嘟，热气在玻璃上糊出一层白。', item: '关东煮', icon: '🍢' },
-  { roomId: 205, resident: '阿澈 · 205室', text: '耳机搁在桌角，麦克风的红灯还亮着一小点。', item: '旧耳麦', icon: '🎧' }
+  { roomId: 304, resident: '知夏 · 304室', text: '考研高数错题本摊在台灯下，水杯还剩半杯温白开。', item: '荧光笔', icon: '📚' },
+  { roomId: 102, resident: '林阿姨 · 102室', text: '一楼值班室留着盏小台灯，晚归登记本夹着把钥匙。', item: '值班钥匙', icon: '🔑' },
+  { roomId: 203, resident: '小禾 · 203室', text: '英语阅读长难句划满红线，桌角摆着明天早读清单。', item: '词汇笔记', icon: '📖' },
+  { roomId: 406, resident: '星野 · 406室', text: '电脑屏幕还亮着终端代码，408 数据结构草稿画了半页。', item: '代码草稿', icon: '💻' },
+  { roomId: 301, resident: '阿满 · 301室', text: '过道边摆着一对黑哑铃，摇摇杯刚添满温水。', item: '黑哑铃', icon: '🏋' },
+  { roomId: 205, resident: '阿澈 · 205室', text: '上铺小夹灯暖黄一片，耳机连着平板在刷英语词库。', item: '头戴耳机', icon: '🎧' }
 ]
 
 /** Fallback choice pairs, one per resident room. */
@@ -194,16 +194,16 @@ const FALLBACK_CHOICES = {
     { id: 'B', label: '温一杯热牛奶', outcome: '台灯的光圈刚好罩住翻开的那一页。' }
   ],
   406: [
-    { id: 'A', label: '吹散头顶薄云', outcome: '云缝裂开一条，望远镜里的星星忽然清晰了。' },
-    { id: 'B', label: '呼唤屋顶的猫', outcome: '水塔边探出一个黑脑袋，尾巴慢慢地摆。' }
+    { id: 'A', label: '陪他跑完最后一组用例', outcome: '终端刷刷跳出全绿通过，408 算法思路一下子顺了。' },
+    { id: 'B', label: '招呼楼顶的猫下来', outcome: '屋顶边探出一个小脑袋，尾巴慢慢地晃了两下。' }
   ]
 }
 
 /** Fallback resonance pairs, one per night. */
 const FALLBACK_RESONANCE = [
-  { rooms: [102, 304], line: '一楼保温桶的热气，顺着雨声飘到了三楼的书桌前。' },
-  { rooms: [205, 402], line: '四楼的吉他声顺着风飘进二楼，广播里的尾音刚好接上。' },
-  { rooms: [203, 406], line: '画纸上的星空和望远镜里的星空，在同一个夜里对上了。' }
+  { rooms: [102, 304], line: '一楼值班灯刚亮起，三楼背高数与英语的台灯也陪着亮着。' },
+  { rooms: [205, 402], line: '二楼上铺轻声背完二十个单词，四楼键盘声也停了下来。' },
+  { rooms: [203, 406], line: '二楼的高数草稿纸与四楼的代码界面，在冬夜里遥遥相伴。' }
 ]
 
 /** Fallback postcards, one per night. */

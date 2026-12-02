@@ -7,10 +7,13 @@ import {
   CampusCritterSystem,
   renderCatPortraitSvg
 } from '../src/campus-critters.js'
+import { WINDOW_SCENE_THEMES, WINDOW_VIGNETTE_POOL, getWindowEventVignette } from '../src/campus-vignettes.js'
 import { CAMPUS_TREE_SPECS, DORM_FLANK_TREE_SPECS } from '../src/campus-trees.js'
 import { RANDOM_EVENTS } from '../src/random-events.js'
 import { loadRecords } from '../src/records.js'
 import { renderNationalEmblemSvg } from '../src/music-dial.js'
+import { Game } from '../src/game.js'
+import { WINDOW_STATES } from '../shared/constants.js'
 
 describe('campus-critters & tranquil snow night upgrades', () => {
   it('defines 3 distinct interactive cats, 4 winter pedestrians, and entrance bench couple', () => {
@@ -76,5 +79,53 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     const emblem = renderNationalEmblemSvg()
     expect(emblem).toContain('<svg')
     expect(emblem).toContain('#b91c1c')
+  })
+
+  it('uses authentic Chinese dorm scenes without telescope or auntie-soup tropes and requires lit+! to trigger window stories', () => {
+    expect(WINDOW_SCENE_THEMES).toHaveLength(6)
+    const urls = new Set(WINDOW_SCENE_THEMES.map(t => t.artUrl))
+    expect(urls.size).toBe(6)
+    for (const u of urls) expect(u).toContain('./art/win_dorm_')
+    const poolText = JSON.stringify(WINDOW_VIGNETTE_POOL)
+    expect(poolText).not.toMatch(/望远镜|红枣茶|绿豆汤|送汤/)
+    expect(getWindowEventVignette(304, 0, 1).artUrl).toContain('win_dorm_408_math')
+
+    const windows = [
+      { roomId: 101, r: 0, c: 0, state: WINDOW_STATES.DARK, lit: false },
+      { roomId: 202, r: 1, c: 1, state: WINDOW_STATES.LIT, lit: true },
+      { roomId: 304, r: 2, c: 3, state: WINDOW_STATES.LIT, lit: true }
+    ]
+    let opened = 0
+    let hinted = 0
+    const fakeUi = { floatText: () => { hinted += 1 }, markAmbientDiscovered: () => {} }
+    const g = new Game({ scene: { windows, setWindowState: () => {} }, ui: fakeUi, audio: null })
+    g.state = 'hub'
+    g._hubExclaimRooms = new Set([304])
+    g.openWindowVignetteModal = () => { opened += 1 }
+
+    // Dark window -> blocked
+    expect(g.isHubWindowInteractive(windows[0])).toBe(false)
+    g.tap(windows[0], 100, 100)
+    expect(opened).toBe(0)
+    expect(hinted).toBe(1)
+
+    // Lit window WITHOUT exclamation mark -> blocked
+    g._lastPlainWinHintAt = -5000
+    expect(g.isHubWindowInteractive(windows[1])).toBe(false)
+    g.tap(windows[1], 120, 120)
+    expect(opened).toBe(0)
+    expect(hinted).toBe(2)
+
+    // Even if an exclamation room goes DARK, it must not trigger
+    windows[2].lit = false
+    windows[2].state = WINDOW_STATES.DARK
+    expect(g.isHubWindowInteractive(windows[2])).toBe(false)
+
+    // Lit window WITH exclamation mark -> triggers
+    windows[2].lit = true
+    windows[2].state = WINDOW_STATES.LIT
+    expect(g.isHubWindowInteractive(windows[2])).toBe(true)
+    g.tap(windows[2], 140, 140)
+    expect(opened).toBe(1)
   })
 })
