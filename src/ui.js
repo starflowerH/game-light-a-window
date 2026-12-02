@@ -2177,6 +2177,7 @@ export class UI {
 
     const s = this._layer()
     s.classList.add('sb-screen')
+    document.body.classList.add('couple-poster-open')
 
     const buildBook = (lifeId) => {
       const targetRun = lifeId === earnedEnding.id
@@ -3381,6 +3382,7 @@ export class UI {
   showSpringReunionModal({ run, records, onClose } = {}) {
     const s = this._layer()
     s.classList.add('sb-screen')
+    document.body.classList.add('couple-poster-open')
     document.body.classList.add('couple-poster-open')
 
     const unlocked = Array.isArray(records && records.unlockedLifeEndings) ? [...records.unlockedLifeEndings] : []
