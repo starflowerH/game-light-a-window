@@ -82,13 +82,21 @@ describe('campus-critters & tranquil snow night upgrades', () => {
   })
 
   it('uses authentic Chinese dorm scenes without telescope or auntie-soup tropes and requires lit+! to trigger window stories', () => {
-    expect(WINDOW_SCENE_THEMES).toHaveLength(6)
+    expect(WINDOW_SCENE_THEMES).toHaveLength(9)
+    const keys = WINDOW_SCENE_THEMES.map(t => t.key)
+    expect(keys).toContain('bbq_feast')
+    expect(keys).toContain('squad_gaming')
+    expect(keys).toContain('dorm_poker')
     const urls = new Set(WINDOW_SCENE_THEMES.map(t => t.artUrl))
-    expect(urls.size).toBe(6)
+    expect(urls.size).toBe(9)
     for (const u of urls) expect(u).toContain('./art/win_dorm_')
+    expect(WINDOW_VIGNETTE_POOL.length).toBe(27)
     const poolText = JSON.stringify(WINDOW_VIGNETTE_POOL)
     expect(poolText).not.toMatch(/望远镜|红枣茶|绿豆汤|送汤/)
     expect(getWindowEventVignette(304, 0, 1).artUrl).toContain('win_dorm_408_math')
+    expect(getWindowEventVignette(105, 0, 6).artUrl).toContain('win_dorm_bbq_feast')
+    expect(getWindowEventVignette(402, 0, 7).artUrl).toContain('win_dorm_squad_gaming')
+    expect(getWindowEventVignette(504, 0, 8).artUrl).toContain('win_dorm_poker_cards')
 
     const windows = [
       { roomId: 101, r: 0, c: 0, state: WINDOW_STATES.DARK, lit: false },
@@ -167,5 +175,55 @@ describe('campus-critters & tranquil snow night upgrades', () => {
     const refreshedWin = simWins.find(w => w.roomId === refreshedId)
     expect(refreshedWin.lit).toBe(true)
     expect(gSim.isHubWindowInteractive(refreshedWin, t0 + 10100)).toBe(true)
+  })
+
+  it('applies long cooldowns to viewed windows and cycles all 9 themes without immediate repeats', () => {
+    const bigWins = []
+    for (let f = 1; f <= 4; f++) {
+      for (let c = 1; c <= 6; c++) {
+        bigWins.push({ roomId: f * 100 + c, r: f - 1, c: c - 1, state: WINDOW_STATES.DARK, lit: false })
+      }
+    }
+    const g = new Game({
+      scene: {
+        windows: bigWins,
+        setWindowState: (w, st) => {
+          w.state = st
+          w.lit = st !== WINDOW_STATES.DARK
+        }
+      },
+      ui: { floatText: () => {}, markAmbientDiscovered: () => {} },
+      audio: null
+    })
+    g.state = 'hub'
+
+    // Clicking active `!` windows sequentially 9 times visits all 9 themes without immediate repeats
+    let simNow = 50000
+    g._spawnHubExclaimWindow(simNow, 15000, 0)
+    const seenThemes = []
+    const viewedRooms = []
+    for (let i = 0; i < 9; i++) {
+      simNow += 1000
+      const activePool = [...g._hubExclaimRooms]
+      const pickRid = activePool.find(id => !g._hubViewedThemes.has(g._hubExclaimTheme.get(id))) || activePool[0]
+      expect(pickRid).toBeGreaterThan(0)
+      viewedRooms.push(pickRid)
+      seenThemes.push(g._hubExclaimTheme.get(pickRid))
+      g._consumeHubExclaimRoom(pickRid, { viewed: true, now: simNow })
+    }
+    expect(new Set(seenThemes).size).toBe(9)
+
+    // Viewed rooms must have a long cooldown (180s) and never reappear after only 60s when unviewed rooms exist
+    const viewedSet = new Set(viewedRooms)
+    const checkNow = simNow + 60000
+    for (const rid of viewedSet) {
+      expect((g._hubExclaimCooldowns.get(rid) || 0) - checkNow).toBeGreaterThan(100000)
+    }
+    for (const activeRid of [...g._hubExclaimRooms]) {
+      g._consumeHubExclaimRoom(activeRid, { viewed: true, now: checkNow })
+    }
+    const nextSpawned = g._spawnHubExclaimWindow(checkNow + 100, 15000, 0)
+    expect(nextSpawned).toBeGreaterThan(0)
+    expect(viewedSet.has(nextSpawned)).toBe(false)
   })
 })

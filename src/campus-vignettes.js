@@ -27,7 +27,10 @@ const STATIC_VIGNETTE_URLS = Object.freeze({
   win_fitness: './art/win_dorm_fitness.webp?v=2',
   win_english_bunk: './art/win_dorm_english_bunk.webp?v=2',
   win_study_night: './art/win_dorm_study_night.webp?v=2',
-  win_balcony_break: './art/win_dorm_balcony_break.webp?v=2'
+  win_balcony_break: './art/win_dorm_balcony_break.webp?v=2',
+  win_bbq_feast: './art/win_dorm_bbq_feast.webp?v=1',
+  win_squad_gaming: './art/win_dorm_squad_gaming.webp?v=1',
+  win_poker_cards: './art/win_dorm_poker_cards.webp?v=1'
 })
 
 const WINDOW_ART_ROTATION = [
@@ -36,12 +39,15 @@ const WINDOW_ART_ROTATION = [
   './art/win_dorm_fitness.webp?v=2',
   './art/win_dorm_english_bunk.webp?v=2',
   './art/win_dorm_study_night.webp?v=2',
-  './art/win_dorm_balcony_break.webp?v=2'
+  './art/win_dorm_balcony_break.webp?v=2',
+  './art/win_dorm_bbq_feast.webp?v=1',
+  './art/win_dorm_squad_gaming.webp?v=1',
+  './art/win_dorm_poker_cards.webp?v=1'
 ]
 
 /**
- * Six authentic Chinese university dormitory winter-night scenes (two follow-up slices each),
- * depicting coding, postgraduate math/408 prep, English memorization, dumbbell workout, and balcony breaks.
+ * Nine authentic Chinese university dormitory winter-night scenes (three follow-up slices each),
+ * spanning coding, 408/math study, English prep, fitness, balcony breaks, BBQ takeout feast, squad gaming, and poker cards.
  */
 export const WINDOW_SCENE_THEMES = [
   {
@@ -59,6 +65,12 @@ export const WINDOW_SCENE_THEMES = [
         subtitle: '合上电脑前的代码备忘',
         askMore: '桌角还压着什么便签？',
         text: '顺手把明早要改的两个边界条件记在桌面便签上，电脑合盖进入休眠。窗外阳台门透着细雪寒气，屋里这盏小台灯安静得正好。'
+      },
+      {
+        id: 'w_coding_c',
+        subtitle: '键盘停下之后的冬夜静谧',
+        askMore: '他临睡前还会翻看桌面记事吗？',
+        text: '室友打着哈欠从下铺路过，顺手把喝空的马克杯搁进塑料洗漱篮。关掉屏幕护眼灯的瞬间，瓷砖地面反射着一点阳台窗外落雪的微白。'
       }
     ]
   },
@@ -77,6 +89,12 @@ export const WINDOW_SCENE_THEMES = [
         subtitle: '木书格旁贴着的三行明日清单',
         askMore: '他今晚大概几点爬上床？',
         text: '书架夹层上贴着一张小纸条：「明早背三十个高频词、刷两道树形 DP、下午四点下楼跑两圈」。合上 408 真题卷，明天继续一题一题慢慢啃。'
+      },
+      {
+        id: 'w_408_c',
+        subtitle: '写完第十张草稿纸的松弛感',
+        askMore: '铅笔盒里又少了几支替芯？',
+        text: '对面桌的兄弟刚好翻身扔过来半盒黑色中性笔芯：「别攒了，先去洗把热水脸。」他笑了笑把最后一道计组流水线题收进文件夹，起身伸了个大懒腰。'
       }
     ]
   },
@@ -95,6 +113,12 @@ export const WINDOW_SCENE_THEMES = [
         subtitle: '轻放回墙角的哑铃与拉伸',
         askMore: '冲完澡是不是就能秒睡了？',
         text: '练完出了一层微汗，整个人反倒从一天盯屏幕的疲惫里松弛下来。把黑哑铃轻轻放回墙角免得吵到楼下，冲个热水澡刚好赶上熄灯躺平。'
+      },
+      {
+        id: 'w_fit_c',
+        subtitle: '靠着铁梯立下的早跑之约',
+        askMore: '真能按时在清晨六点半起床吗？',
+        text: '梯子旁的室友晃晃手里的蛋白粉摇摇杯乐道：「明儿下午没课去西操场跑十圈啊，跑完正好顺路打包三笼灌汤包回来。」两人碰了下拳头笑出声来。'
       }
     ]
   },
@@ -113,6 +137,12 @@ export const WINDOW_SCENE_THEMES = [
         subtitle: '护栏边亮着微光的单词书',
         askMore: '耳机摘下之后窗外有什么声音？',
         text: '顺手把今天总背错的几个熟词僻义标上荧光记号，摘下头戴耳机挂上梯柱。冷风从阳台门缝轻轻掠过，这一页背完就可以放心闭眼啦。'
+      },
+      {
+        id: 'w_eng_c',
+        subtitle: '裹紧被角留给明天的一张小标签',
+        askMore: '他今晚还打算复盘一遍阅读吗？',
+        text: '把蓝色金属护栏内侧的小台灯调暗一档，明天作文模板只需要顺两遍就够。被窝慢慢暖透上来，整间屋子只剩楼道偶有脚步走过的轻响。'
       }
     ]
   },
@@ -131,6 +161,12 @@ export const WINDOW_SCENE_THEMES = [
         subtitle: '整理好桌面与明早的书包',
         askMore: '临睡前她还有点什么小习惯？',
         text: '她顺手把草稿纸叠整齐压进文具袋，路过阳台门旁的穿衣镜检查了一下明天早课要穿的厚针织外套——哪怕每天只啃透几道题，也算实打实往前走了一步。'
+      },
+      {
+        id: 'w_study_c',
+        subtitle: '合上词典前偷瞄一眼的雪夜窗户',
+        askMore: '同屋姐妹刚刚聊起什么好玩的事？',
+        text: '上铺传来室友轻轻翻身笑声，说昨天网购的加绒围巾明天就能进快递驿站。她把荧光笔帽咔哒盖严实，心里轻快得像提前闻到了春天的甜橙香。'
       }
     ]
   },
@@ -149,6 +185,84 @@ export const WINDOW_SCENE_THEMES = [
         subtitle: '反锁防盗门前的最后一句叮嘱',
         askMore: '桌上的台灯什么时候熄掉？',
         text: '「明早七点半闹钟响了记得踢我床板一下，去二食堂抢现煎鸡蛋灌饼，吃完回来看计组流水线！」屋里大灯随之咔哒关上，只余下一屋踏实安睡。'
+      },
+      {
+        id: 'w_balc_c',
+        subtitle: '雪花落在阳台不锈钢晾杆的微响',
+        askMore: '睡前谁最后顺手拉上了窗帘？',
+        text: '外头路灯透过磨砂阳台门晕出淡淡一层橘黄，两人吸了最后一口清甜冷空气反手掩好门插销——忙碌一天最松一口气的时刻，大概就在这扇玻璃门边。'
+      }
+    ]
+  },
+  {
+    key: 'bbq_feast',
+    artUrl: './art/win_dorm_bbq_feast.webp?v=1',
+    items: [
+      {
+        id: 'w_bbq_a',
+        subtitle: '冬夜里的寝室烧烤外卖局',
+        askMore: '锡纸盒掀开时最先抢光的是哪几串？',
+        text: '折叠小方桌直接支在两排上床下桌中间的瓷砖过道，锡纸盒刚掀开就冒出热腾腾的孜然焦香。四个穿着卫衣和毛绒拖鞋的家伙举着冰可乐吸管杯碰在一起——哪怕门外正落着雪，屋里也快乐得像提前放了寒假。'
+      },
+      {
+        id: 'w_bbq_b',
+        subtitle: '谁把加辣烤鸡翅藏在了盒底',
+        askMore: '碰完冰可乐杯之后大家又聊起了啥？',
+        text: '「别动别动，那串多刷了特辣蒜蓉酱的掌中宝是我点的！」蓝塑料凳上的室友一边护着锡纸角一边笑出眼泪。卡了一天的报错与作业先放到一边，今晚的目标只有把烤茄子和掌中宝全数扫光。'
+      },
+      {
+        id: 'w_bbq_c',
+        subtitle: '吃饱喝足后顺口立下的毕业约定',
+        askMore: '打包盒收拾干净后谁主动揽了倒垃圾？',
+        text: '「以后就算真各奔东西去不同城市上班，哪天休年假也要约回来再搓一顿烧烤！」吸管搅着杯里咔哒响的冰块，四个人同时举杯应下来，满屋烧烤香气比暖气还滚烫。'
+      }
+    ]
+  },
+  {
+    key: 'squad_gaming',
+    artUrl: './art/win_dorm_squad_gaming.webp?v=1',
+    items: [
+      {
+        id: 'w_gaming_a',
+        subtitle: '深夜四排开黑的翻盘团战',
+        askMore: '这一把打完大家还在嘴硬什么？',
+        text: '戴耳麦的室友死死盯着屏幕键盘敲得飞起，旁边哥们干脆趴在蓝椅背上手指比划站位，对面木桌也同步拉满嗓门报点：「左翼包抄！奶妈跟紧！漂亮——这波一波推掉了！」桌角珍珠奶茶晃了半天都没顾上吸一口。'
+      },
+      {
+        id: 'w_gaming_b',
+        subtitle: '结算界面跳出胜利时的彼此甩锅',
+        askMore: '嘴上喊着「最后一把」结果又点开了吗？',
+        text: '屏幕炸开大大的胜利图标，几个人立刻歪过身子互相复盘拌嘴，笑得滚轮座椅在瓷砖地上咕噜打转，最后还是异口同声吼了一句：「趁手感烫再来一局赢了就睡，谁反悔谁明早替全场带热豆浆！」'
+      },
+      {
+        id: 'w_gaming_c',
+        subtitle: '摘下耳机才觉得热闹散得很温柔',
+        askMore: '散场关机后还有谁赖着不想去刷牙？',
+        text: '赢下「最后一把」退出房间时，四个桌面台灯依然亮在各自角落。其实大伙心里都明白，真正舍不得下线的从不是那点段位分，而是屋里随时喊一嗓子、立刻有三个人跟着接梗的热乎气。'
+      }
+    ]
+  },
+  {
+    key: 'dorm_poker',
+    artUrl: './art/win_dorm_poker_cards.webp?v=1',
+    items: [
+      {
+        id: 'w_poker_a',
+        subtitle: '熄灯前过道方桌上的扑克欢呼',
+        askMore: '上一把输家到底有没有老实贴纸条？',
+        text: '折叠小桌摆开两瓶冰红茶和半袋锅巴零食，靠右蓝塑料凳上的室友「啪」地把手里的王炸高高举过头顶，笑得眼睛眯成一条缝；对面捏着一把散牌的三个人同时捂脸笑骂，整间宿舍差点震动楼板。'
+      },
+      {
+        id: 'w_poker_b',
+        subtitle: '「最后两张牌别想跑出我的顺子！」',
+        askMore: '洗完牌之后他们又换了什么新规则？',
+        text: '「记住了啊，谁最后一个出完牌谁就承包明天楼下取快递！」桌面塑料吸管杯旁散着打过的扑克牌，被逼到绝境的庄家一边死死捂住手中仅剩的两张牌，一边嘴硬还想借着连对逆风翻盘。'
+      },
+      {
+        id: 'w_poker_c',
+        subtitle: '收牌进盒时仍意犹未尽的笑声',
+        askMore: '明天晚上他们还约着接着续这一局吗？',
+        text: '一连打了七八圈终于心满意足把牌沓整齐塞回纸盒，有人顺手拧开冰红茶灌了一大口：「今天算你们走运！明晚洗完澡继续摆桌，看我不连庄三把赢回来！」'
       }
     ]
   }
@@ -157,7 +271,7 @@ export const WINDOW_SCENE_THEMES = [
 export const WINDOW_VIGNETTE_POOL = WINDOW_SCENE_THEMES.flatMap((theme, tIdx) =>
   theme.items.map(item => ({
     id: item.id,
-    roomId: [302, 304, 301, 205, 203, 406][tIdx] || 302,
+    roomId: [302, 304, 301, 205, 203, 406, 105, 402, 504][tIdx] || 302,
     title: item.subtitle,
     artUrl: theme.artUrl,
     askMore: item.askMore,
@@ -179,6 +293,9 @@ export function getWindowArtForRoom(roomId, speakerId = '') {
   if (r === 301 || speakerId === 'aman') return STATIC_VIGNETTE_URLS.win_fitness
   if (r === 203 || speakerId === 'xiaohe') return STATIC_VIGNETTE_URLS.win_study_night
   if (r === 102) return STATIC_VIGNETTE_URLS.win_balcony_break
+  if (r === 105 || r === 206) return STATIC_VIGNETTE_URLS.win_bbq_feast
+  if (r === 402 || r === 502) return STATIC_VIGNETTE_URLS.win_squad_gaming
+  if (r === 305 || r === 504) return STATIC_VIGNETTE_URLS.win_poker_cards
   const idx = Math.abs(r * 7 + speakerId.length * 3) % WINDOW_ART_ROTATION.length
   return WINDOW_ART_ROTATION[idx]
 }
@@ -193,13 +310,18 @@ export function getWindowEventVignette(roomId, step = 0, themeIdxOverride = null
   const r = Number(roomId) || 0
   const roomDefaultIdx = {
     302: 0,
-    402: 0,
     406: 0,
     304: 1,
     301: 2,
     205: 3,
     203: 4,
-    102: 5
+    102: 5,
+    105: 6,
+    206: 6,
+    402: 7,
+    502: 7,
+    305: 8,
+    504: 8
   }[r]
   const themeIdx = (typeof themeIdxOverride === 'number' && themeIdxOverride >= 0)
     ? (themeIdxOverride % WINDOW_SCENE_THEMES.length)
@@ -210,6 +332,8 @@ export function getWindowEventVignette(roomId, step = 0, themeIdxOverride = null
   return {
     id: slice.id,
     roomId: r,
+    themeKey: theme.key,
+    themeIdx,
     title: `${prefix}${slice.subtitle}`,
     artUrl: theme.artUrl,
     askMore: slice.askMore,

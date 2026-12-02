@@ -9,7 +9,10 @@
 
 import { PALETTES } from './scene.js'
 import { COUPLE_BENCH_INFO } from './campus-critters.js'
-import { getWindowEventVignette } from './campus-vignettes.js'
+import { WINDOW_SCENE_THEMES, getWindowEventVignette } from './campus-vignettes.js'
+
+const HUB_EXCLAIM_EXPIRED_COOLDOWN_MS = 28000
+const HUB_EXCLAIM_VIEWED_COOLDOWN_MS = 180000
 import { TutorialStateMachine, TUTORIAL_STATES } from './tutorial.js'
 import { DifficultyDirector } from './difficulty.js'
 import { CrisisManager } from './crisis.js'
@@ -97,7 +100,11 @@ export class Game {
     this._hubExclaimRooms = new Set()
     this._hubExclaimMeta = new Map()
     this._hubExclaimCooldowns = new Map()
+    this._hubExclaimViewedAt = new Map()
     this._hubExclaimTheme = new Map()
+    this._hubThemeDeck = []
+    this._hubViewedThemes = new Set()
+    this._hubRecentThemes = []
     this._hubThemeCursor = 0
     this._hubNextExclaimSpawnAt = 0
     this._lastPlainWinHintAt = -5000
@@ -217,6 +224,62 @@ export class Game {
     return true
   }
 
+  /** Mark a dorm vignette theme as already viewed so subsequent spawns cycle cleanly without repeats. */
+  _markHubThemeViewed(themeIdx) {
+    const total = WINDOW_SCENE_THEMES.length || 1
+    if (typeof themeIdx !== 'number' || themeIdx < 0) return
+    const idx = themeIdx % total
+    this._hubViewedThemes.add(idx)
+    this._hubRecentThemes = [...this._hubRecentThemes.filter(v => v !== idx), idx].slice(-Math.min(4, total - 1))
+    if (this._hubViewedThemes.size >= total) {
+      this._hubViewedThemes.clear()
+      this._hubThemeDeck = []
+    }
+  }
+
+  /** Draw the next distinct, non-repeating dorm scene theme index for a freshly lit `!` window. */
+  _pickNextHubThemeIdx() {
+    const total = WINDOW_SCENE_THEMES.length || 1
+    if (!this._hubThemeDeck || !this._hubThemeDeck.length) {
+      const fresh = []
+      for (let i = 0; i < total; i++) fresh.push(i)
+      for (let i = fresh.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        const tmp = fresh[i]
+        fresh[i] = fresh[j]
+        fresh[j] = tmp
+      }
+      this._hubThemeDeck = fresh
+    }
+
+    const activeThemes = new Set()
+    if (this._hubExclaimMeta) {
+      for (const meta of this._hubExclaimMeta.values()) {
+        if (meta && typeof meta.themeIdx === 'number') activeThemes.add(meta.themeIdx)
+      }
+    }
+    const recentTail = new Set(this._hubRecentThemes || [])
+
+    let pickPos = this._hubThemeDeck.findIndex(idx =>
+      !activeThemes.has(idx) && !this._hubViewedThemes.has(idx) && !recentTail.has(idx)
+    )
+    if (pickPos < 0) {
+      pickPos = this._hubThemeDeck.findIndex(idx => !activeThemes.has(idx) && !this._hubViewedThemes.has(idx))
+    }
+    if (pickPos < 0) {
+      pickPos = this._hubThemeDeck.findIndex(idx => !activeThemes.has(idx) && !recentTail.has(idx))
+    }
+    if (pickPos < 0) {
+      pickPos = this._hubThemeDeck.findIndex(idx => !activeThemes.has(idx))
+    }
+    if (pickPos < 0) pickPos = 0
+
+    const [chosen] = this._hubThemeDeck.splice(pickPos, 1)
+    const themeIdx = typeof chosen === 'number' ? chosen : (this._hubThemeCursor++ % total)
+    this._hubRecentThemes = [...(this._hubRecentThemes || []).filter(v => v !== themeIdx), themeIdx].slice(-Math.min(4, total - 1))
+    return themeIdx
+  }
+
   /** Pick one eligible dorm room for a fresh transient `!` window and light it up. */
   _spawnHubExclaimWindow(now = performance.now(), ttlMs = 13500 + Math.random() * 5000, excludeRoomId = 0) {
     if (!this.scene || !Array.isArray(this.scene.windows) || !this.scene.windows.length) return 0
@@ -227,20 +290,30 @@ export class Game {
       const cdUntil = this._hubExclaimCooldowns ? (this._hubExclaimCooldowns.get(w.roomId) || 0) : 0
       return now >= cdUntil
     })
-    const pool = eligible.length
-      ? eligible
-      : wins.filter(w => !this._hubExclaimRooms.has(w.roomId) && (!excludeRoomId || w.roomId !== excludeRoomId))
-    if (!pool.length) return 0
 
-    // Prefer floors that currently have fewer active `!` markers, and vary dark/lit picks naturally
-    const activeRows = new Set([...this._hubExclaimRooms].map(id => Math.floor(id / 100)))
-    const diffFloorPool = pool.filter(w => !activeRows.has(Math.floor(w.roomId / 100)))
-    const pickPool = diffFloorPool.length ? diffFloorPool : pool
+    let pickPool = []
+    if (eligible.length) {
+      const neverViewed = eligible.filter(w => !this._hubExclaimViewedAt || !this._hubExclaimViewedAt.has(w.roomId))
+      const basePool = neverViewed.length ? neverViewed : eligible
+      const activeRows = new Set([...this._hubExclaimRooms].map(id => Math.floor(id / 100)))
+      const diffFloorPool = basePool.filter(w => !activeRows.has(Math.floor(w.roomId / 100)))
+      pickPool = diffFloorPool.length ? diffFloorPool : basePool
+    } else {
+      const fallback = wins
+        .filter(w => !this._hubExclaimRooms.has(w.roomId) && (!excludeRoomId || w.roomId !== excludeRoomId))
+        .sort((a, b) => {
+          const cdA = this._hubExclaimCooldowns ? (this._hubExclaimCooldowns.get(a.roomId) || 0) : 0
+          const cdB = this._hubExclaimCooldowns ? (this._hubExclaimCooldowns.get(b.roomId) || 0) : 0
+          return cdA - cdB
+        })
+      if (fallback.length) pickPool = [fallback[0]]
+    }
+    if (!pickPool.length) return 0
+
     const picked = pickPool[Math.floor(Math.random() * pickPool.length)]
     if (!picked) return 0
 
-    const themeIdx = this._hubThemeCursor % 6
-    this._hubThemeCursor += 1
+    const themeIdx = this._pickNextHubThemeIdx()
     this._hubExclaimRooms.add(picked.roomId)
     this._hubExclaimMeta.set(picked.roomId, { expiresAt: now + ttlMs, themeIdx })
     this._hubExclaimTheme.set(picked.roomId, themeIdx)
@@ -261,7 +334,8 @@ export class Game {
       if (!validIds.has(rid) || (meta && typeof meta.expiresAt === 'number' && now >= meta.expiresAt)) {
         this._hubExclaimRooms.delete(rid)
         this._hubExclaimMeta.delete(rid)
-        this._hubExclaimCooldowns.set(rid, now + 22000)
+        const prevCd = this._hubExclaimCooldowns ? (this._hubExclaimCooldowns.get(rid) || 0) : 0
+        this._hubExclaimCooldowns.set(rid, Math.max(prevCd, now + HUB_EXCLAIM_EXPIRED_COOLDOWN_MS))
         const target = wins.find(w => w.roomId === rid)
         if (target && target.state !== WINDOW_STATES.DARK) {
           this.scene.setWindowState(target, WINDOW_STATES.DARK)
@@ -316,13 +390,22 @@ export class Game {
     this._tickHubExclaim(now, { forceMin: desired })
   }
 
-  _consumeHubExclaimRoom(roomId) {
+  _consumeHubExclaimRoom(roomId, { viewed = false, now = performance.now() } = {}) {
     const rid = Number(roomId) || 0
-    const now = performance.now()
+    const cooldownMs = viewed ? HUB_EXCLAIM_VIEWED_COOLDOWN_MS : HUB_EXCLAIM_EXPIRED_COOLDOWN_MS
     if (rid) {
       this._hubExclaimRooms.delete(rid)
+      const meta = this._hubExclaimMeta.get(rid)
+      if (viewed && meta && typeof meta.themeIdx === 'number') {
+        this._markHubThemeViewed(meta.themeIdx)
+      }
       this._hubExclaimMeta.delete(rid)
-      this._hubExclaimCooldowns.set(rid, now + 22000)
+      const prevCd = this._hubExclaimCooldowns ? (this._hubExclaimCooldowns.get(rid) || 0) : 0
+      this._hubExclaimCooldowns.set(rid, Math.max(prevCd, now + cooldownMs))
+      if (viewed) {
+        if (!this._hubExclaimViewedAt) this._hubExclaimViewedAt = new Map()
+        this._hubExclaimViewedAt.set(rid, now)
+      }
     }
     this._hubNextExclaimSpawnAt = now + 1600
     this._tickHubExclaim(now, { forceMin: 2 })
@@ -1220,7 +1303,10 @@ export class Game {
       const step = advance ? prevStep + 1 : prevStep
       this._winVignetteStep.set(rId, step + 1)
       const themeIdx = this._hubExclaimTheme ? this._hubExclaimTheme.get(rId) : null
-      return getWindowEventVignette(rId, step, typeof themeIdx === 'number' ? themeIdx : null)
+      const v = getWindowEventVignette(rId, step, typeof themeIdx === 'number' ? themeIdx : null)
+      if (v && typeof v.themeIdx === 'number') this._markHubThemeViewed(v.themeIdx)
+      if (this._hubExclaimViewedAt) this._hubExclaimViewedAt.set(rId, performance.now())
+      return v
     }
 
     const first = lightAndFetch(activeRoom, false)
@@ -1232,21 +1318,26 @@ export class Game {
         return lightAndFetch(activeRoom, true)
       },
       onExploreOtherWindow: () => {
-        this._consumeHubExclaimRoom(activeRoom)
+        this._consumeHubExclaimRoom(activeRoom, { viewed: true })
         const nowTs = performance.now()
         if (this._hubExclaimRooms.size < 2) {
           this._spawnHubExclaimWindow(nowTs, 14500, activeRoom)
         }
         const exclaimPool = [...this._hubExclaimRooms].filter(id => id !== activeRoom)
-        const nextRoomId = exclaimPool.length
-          ? exclaimPool[Math.floor(Math.random() * exclaimPool.length)]
+        const unseenPool = exclaimPool.filter(id => {
+          const tIdx = this._hubExclaimTheme ? this._hubExclaimTheme.get(id) : null
+          return typeof tIdx === 'number' && !this._hubViewedThemes.has(tIdx)
+        })
+        const pickPool = unseenPool.length ? unseenPool : exclaimPool
+        const nextRoomId = pickPool.length
+          ? pickPool[Math.floor(Math.random() * pickPool.length)]
           : activeRoom
         activeRoom = nextRoomId
         if (this.audio && this.audio.lit) this.audio.lit(activeRoom)
         return lightAndFetch(activeRoom, false)
       },
       onClose: () => {
-        this._consumeHubExclaimRoom(activeRoom)
+        this._consumeHubExclaimRoom(activeRoom, { viewed: true })
         if (prevState === 'title') this.showTitle()
         else if (prevState === 'hub') this.showHub()
         else this.ui.hideAll()
