@@ -542,7 +542,7 @@ export const WINDOW_SCENE_THEMES = [
         subtitle: '留在黑桃 A 背面的四个歪斜签名',
         moodTag: '尾声 · 各自奔赴前',
         artPrompt: 'Close-up calm dorm table at dawn light with an open metal card tin showing a worn Ace card signed by four black markers next to quiet empty stools.',
-        text: '没人再装作轻松讲搞笑烂梗了。老周找出一支粗头记号笔，在那张被折过无数次的黑桃 A 背面签了个鬼画符，接着四个人挨个蹲桌边签上各自丑丑的大名。「好了，谁最后拎箱子离开这间 105，谁负责先保管着，等哪天大家各自混出个样、哪怕头发都全秃了也得再拎副新扑克凑齐补这一局！」那晚黑了灯很久，屋里再没响起平时必有的打呼和笑声。',
+        text: '没人再装作轻松讲搞笑烂梗了。老周找出一支粗头记号笔，在那张被折过无数次的黑桃 A 背面签了个鬼画符，接着四个人挨个蹲桌边签上各自丑丑的大名。「好了，谁最后拎箱子离开这间屋子，谁负责先保管着，等哪天大家各自混出个样、哪怕头发都全秃了也得再拎副新扑克凑齐补这一局！」那晚黑了灯很久，屋里再没响起平时必有的打呼和笑声。',
         endTag: '大学快翻到末页 · 总还舍不得合书'
       }
     }
