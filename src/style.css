@@ -778,6 +778,9 @@ b.urgent { color: #ff9a7a; }
   #toast {
     top: max(62px, calc(env(safe-area-inset-top) + 54px));
     bottom: auto;
+    border-radius: 16px;
+    padding: 8px 14px;
+    max-width: min(92vw, 356px);
   }
 }
 

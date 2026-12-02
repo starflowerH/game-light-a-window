@@ -1866,6 +1866,13 @@ export class UI {
     const d = document.createElement('div')
     d.id = 'toast'
     d.innerHTML = '<span class="tw" data-icon="star"></span><span class="tb"><b>' + esc(text) + '</b>' + (gain ? '<em>' + esc(gain) + '</em>' : '') + '</span>'
+    if (typeof window !== 'undefined' && window.innerWidth <= 720) {
+      const flash = document.querySelector('.story-flash')
+      if (flash) {
+        const fr = flash.getBoundingClientRect()
+        if (fr.height > 0) d.style.top = Math.round(fr.bottom + 8) + 'px'
+      }
+    }
     document.body.appendChild(d)
     paintIcons(d)
     clearTimeout(this._toastTimer)
