@@ -281,3 +281,13 @@ tests/                311 条 Vitest 单测与 API 集成 + 218 条 Playwright E
 - [docs/v3_plan/04_INTERACTION_VFX_AND_120FPS_ENGINE.md](docs/v3_plan/04_INTERACTION_VFX_AND_120FPS_ENGINE.md) 交互与性能
 - [docs/v3_plan/05_BACKEND_PERSISTENCE_AND_DEPLOY.md](docs/v3_plan/05_BACKEND_PERSISTENCE_AND_DEPLOY.md) 持久化与部署
 - [docs/v3_plan/06_EXECUTION_PLAYBOOK_FOR_AGENTS.md](docs/v3_plan/06_EXECUTION_PLAYBOOK_FOR_AGENTS.md) 施工指令书
+
+---
+
+## 贡献者与 AI 协同致谢
+
+| 角色 | 贡献者 | 协作分工 |
+|---|---|---|
+| **项目主导 & 架构决策** | **[starflowerH](https://github.com/starflowerH)** | 核心创意、产品方向、交互验收、部署运维与全程把控 |
+| **主力全栈 AI 协同** | **[Gemini](https://github.com/gemini-code-assist)** | 3D 场景精修、前后端全栈迭代、淡彩美术管线整合、翻页绘本终章与自动化验收 |
+| **多模型 AI 协同** | **[Claude](https://github.com/claude)** · **[GPT / Codex](https://github.com/codex)** · **[DeepSeek](https://github.com/deepseek-ai)** · **[GLM (智谱)](https://github.com/zai-org)** · **Muse** | 剧本润色、算法与架构参考、云端多智能体推理与创意灵感协同 |
