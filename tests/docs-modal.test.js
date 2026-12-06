@@ -97,6 +97,8 @@ describe('docs-modal markdown renderer', () => {
     expect(manualOut.html).toContain('翻页绘本')
     expect(manualOut.html).toContain('RADWIMPS')
     expect(manualOut.html).toContain('澤野弘之')
+    expect(manualOut.html).toContain('https://github.com/starflowerH/game-light-a-window')
+    expect(specOut.html).toContain('https://github.com/starflowerH/game-light-a-window')
     expect(specOut.html).toContain('非商业')
     expect(specOut.html).toContain('归原作者与合法权利人所有')
     expect(specOut.html).not.toContain('*<em>')

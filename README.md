@@ -2,7 +2,7 @@
 
 > 星露谷式 3D 写意校园夜巡物语 · 四栋 Blender 实景宿舍楼 · 61 幅统一淡彩手绘群像与亮窗 `!` 多幕故事 · 五大并列夜巡玩法（12 关 + ∞ 无尽）· 抉择驱动五页翻页绘本终章。
 
-**在线体验**：[https://game.xiaoxin.email/](https://game.xiaoxin.email/)
+**在线体验**：[https://game.xiaoxin.email/](https://game.xiaoxin.email/) ｜ **GitHub 开源仓库**：[https://github.com/starflowerH/game-light-a-window](https://github.com/starflowerH/game-light-a-window)
 
 **完整文档与赛用资料**：
 - 📖 **玩家完整说明书（已同步 v5.3 实景）**：[docs/GAME_MANUAL.md](docs/GAME_MANUAL.md)

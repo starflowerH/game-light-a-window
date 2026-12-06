@@ -1,6 +1,7 @@
 # 《今晚，亮一盏灯 · Light A Window v5.3》完整游戏手册与玩家讲解书
 
 > **在线试玩地址**：[https://game.xiaoxin.email/](https://game.xiaoxin.email/)  
+> **GitHub 开源仓库**：[https://github.com/starflowerH/game-light-a-window](https://github.com/starflowerH/game-light-a-window)  
 > **作品定位**：星露谷式 3D 写意校园夜巡物语 · 淡彩手绘群像与亮窗微剧情 · 五大并列夜巡玩法 · 抉择驱动翻页绘本终章  
 > **阅读对象**：初次体验的玩家、想探索全部平行终章与冲榜 SSS 段位的高阶玩家、比赛评委
 
@@ -20,6 +21,8 @@
 ---
 
 ## 1. 作品简介与设计定位
+
+> **开源项目地址（GitHub）**：[https://github.com/starflowerH/game-light-a-window](https://github.com/starflowerH/game-light-a-window)
 
 《**今晚，亮一盏灯（Light A Window）**》是一款以中国大学夜间宿舍楼群为舞台的 **3D 写意治愈向校园夜巡解压游戏**。  
 23:30 熄灯铃响过之后，你将接过 102 室宿管**林晚晴（晴姨）**的钥匙与手账，在晴月、细雨、夜雾或落雪的 3D 校园中漫步四栋风格各异的宿舍楼：既可以在大厅点开闪烁 `!` 感叹号的亮灯宿舍窗，窥见写代码、刷高数与 408、寝室健身、上铺背英语、吃烧烤、四排开黑、打扑克等鲜活真实的当代大学生深夜群像；也能深入五大夜巡玩法，一笔划亮夜归学子的暖灯、劝熬夜蓝屏早点合眼，并在三晚抉择结束后，亲手翻开专属于你的**五页翻页式插画绘本终章**。

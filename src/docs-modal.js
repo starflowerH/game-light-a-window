@@ -304,6 +304,12 @@ function buildOverviewTab() {
     idPrefix: 'ov-sec-'
   })
 
+  const repoBannerHtml =
+    '<div class="docs-repo-bar">' +
+      '<span class="drb-badge">GitHub 开源仓库</span>' +
+      '<a class="docs-link drb-url" href="https://github.com/starflowerH/game-light-a-window" target="_blank" rel="noopener noreferrer">https://github.com/starflowerH/game-light-a-window ↗</a>' +
+    '</div>'
+
   const kpiHtml =
     '<div class="docs-kpi-grid">' +
       '<div class="docs-kpi"><span class="dk-num">61 幅</span><span class="dk-lab">统一淡彩手绘 · 亮窗/主线/翻页终章</span></div>' +
@@ -339,7 +345,7 @@ function buildOverviewTab() {
   const archHtml = buildDiagramFigureHtml()
 
   return {
-    html: kpiHtml + musicNoticeHtml + ctaBarHtml + archHtml + parsed.html,
+    html: repoBannerHtml + kpiHtml + musicNoticeHtml + ctaBarHtml + archHtml + parsed.html,
     sections: parsed.sections
   }
 }
@@ -392,7 +398,7 @@ export function mountDocsModal({ container, initialTab = 'overview', onClose, on
       '</div>' +
       '<div class="docs-body" data-docsbody></div>' +
       '<div class="docs-foot">' +
-        '<span class="docs-foot-note">线上体验：<a class="docs-link" href="https://game.xiaoxin.email/" target="_blank" rel="noopener noreferrer">https://game.xiaoxin.email/</a> · 内置配乐仅作比赛非商业展示，版权归原作者所有</span>' +
+        '<span class="docs-foot-note">GitHub 仓库：<a class="docs-link" href="https://github.com/starflowerH/game-light-a-window" target="_blank" rel="noopener noreferrer">starflowerH/game-light-a-window ↗</a> · 线上：<a class="docs-link" href="https://game.xiaoxin.email/" target="_blank" rel="noopener noreferrer">game.xiaoxin.email</a> · 内置配乐仅作比赛非商业展示</span>' +
         '<div class="docs-foot-actions">' +
           (onEnterGame ? '<button type="button" class="btn primary docs-cta-btn" data-act="enter-game">进入校园体验 ▸</button>' : '') +
           '<button type="button" class="btn ghost" data-act="close-foot">返回</button>' +

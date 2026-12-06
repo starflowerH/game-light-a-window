@@ -2,11 +2,14 @@
 
 > **参赛赛事**：心晴校园 AI 创意挑战赛（活动 ID: 39 · 主办：衡阳师范学院计算机科学与技术学院）  
 > **在线体验地址**：[https://game.xiaoxin.email/](https://game.xiaoxin.email/)  
+> **GitHub 开源仓库**：[https://github.com/starflowerH/game-light-a-window](https://github.com/starflowerH/game-light-a-window)  
 > **定位一句话**：基于 **Blender 3D 校园建筑群 + 61 幅统一淡彩手绘群像与亮窗微剧情 + 自定义 GLSL 油画后期 + 7-Agent 双模 AI 导演 + 抉择驱动翻页绘本终章** 的治愈系 3D 校园夜巡多玩法游戏。
 
 ---
 
 ## 1. 30 秒评审速览
+
+> **GitHub 开源仓库**：[https://github.com/starflowerH/game-light-a-window](https://github.com/starflowerH/game-light-a-window) ｜ **在线实机体验**：[https://game.xiaoxin.email/](https://game.xiaoxin.email/)
 
 | 评审关注维度 | 本项目硬核实现与实测数据 |
 |---|---|
