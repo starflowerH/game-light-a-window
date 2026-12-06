@@ -7,9 +7,9 @@ import specMd from '../docs/COMPETITION_PROJECT_SPEC.md?raw'
 
 /** @type {ReadonlyArray<{ id: 'overview' | 'spec' | 'manual', label: string, hint: string }>} */
 export const DOCS_TABS = [
-  { id: 'overview', label: '评委速览', hint: '核心指标 · 系统架构 · 演示路线' },
+  { id: 'overview', label: '评委速览', hint: '核心指标 · 系统架构 · 音乐声明' },
   { id: 'spec', label: '项目白皮书', hint: 'F1–F12 功能模块与技术设计' },
-  { id: 'manual', label: '游戏手册', hint: '五大玩法、六大结局与段位全表' }
+  { id: 'manual', label: '游戏手册', hint: '亮窗故事、五大玩法、翻页终章与版权声明' }
 ]
 
 /**
@@ -98,7 +98,7 @@ function plainHeadingText(raw) {
 function buildDiagramFigureHtml() {
   return '<figure class="docs-diagram">' +
     '<a href="./docs/architecture_diagram.png" target="_blank" rel="noopener noreferrer" title="在新标签页打开高清原图">' +
-      '<img src="./docs/architecture_diagram.png" loading="lazy" alt="《今晚，亮一盏灯 v5.2》五层全栈技术架构与双引擎渲染 / AI 管线" />' +
+      '<img src="./docs/architecture_diagram.png" loading="lazy" alt="《今晚，亮一盏灯 v5.3》五层全栈技术架构与双引擎渲染 / AI 管线" />' +
     '</a>' +
     '<figcaption>图 · 五层全栈技术架构与双引擎渲染 / 7-Agent AI 协同管线（点击图片可放大查看高清原图）</figcaption>' +
   '</figure>'
@@ -306,22 +306,29 @@ function buildOverviewTab() {
 
   const kpiHtml =
     '<div class="docs-kpi-grid">' +
-      '<div class="docs-kpi"><span class="dk-num">1.06 MB</span><span class="dk-lab">首屏Gzip传输 · 8首原声按需流式</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">61 幅</span><span class="dk-lab">统一淡彩手绘 · 亮窗/主线/翻页终章</span></div>' +
       '<div class="docs-kpi"><span class="dk-num">85+ FPS</span><span class="dk-lab">满画质实测 · 绘本/厚涂双画风</span></div>' +
       '<div class="docs-kpi"><span class="dk-num">12关+∞</span><span class="dk-lab">5大模式无尽冲榜 × 4栋宿舍+萌猫</span></div>' +
-      '<div class="docs-kpi"><span class="dk-num">7-Agent</span><span class="dk-lab">云端AI就绪 · 自带Key零落库</span></div>' +
-      '<div class="docs-kpi"><span class="dk-num">530+ 项</span><span class="dk-lab">单元/API + 4层端到端全绿门禁</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">7-Agent</span><span class="dk-lab">云端AI就绪 · 自带Key纯内存直连</span></div>' +
+      '<div class="docs-kpi"><span class="dk-num">540 条</span><span class="dk-lab">322项单测/API + 218项端到端全绿</span></div>' +
     '</div>'
+
+  const musicNoticeHtml =
+    '<blockquote class="docs-callout">' +
+      '<strong>🎵 音乐版权与非商业化比赛展示声明：</strong>' +
+      '本项目内置的 8 首背景音乐（含《黄昏之时》及夜间轮播曲目）<strong>仅用于本次比赛作品演示、学术交流与个人非商业学习展示，绝不用于任何商业盈利或商业分发用途</strong>。' +
+      '全部曲目版权归原作者与合法权利人所有，如存在不妥请联系作者第一时间下架替换；游戏内交互音效与雨风底噪由自研 WebAudio 实时合成，亦支持导入本地音频或随时静音。完整 8 首曲目署名清单见「项目白皮书 · 第 6 节」与「游戏手册 · 第 8 节」。' +
+    '</blockquote>'
 
   const ctaBarHtml =
     '<div class="docs-quick-jump">' +
       '<div class="dqj-copy">' +
         '<b>评审一键实机体验传送门</b>' +
-        '<span>无需翻找菜单，点击下方任一入口即可直接切入对应 3D 场景或核心玩法；也可切换上方标签查阅 F1–F12 代码级白皮书。</span>' +
+        '<span>无需翻找菜单，点击下方任一入口即可直接切入对应 3D 场景或核心玩法；也可切换上方标签查阅 F1–F12 代码级白皮书与最新玩家手册。</span>' +
       '</div>' +
       '<div class="dqj-btns">' +
         '<button type="button" class="dqj-pill hard" data-quickact="lights_out"><span class="dqj-dot"></span>试玩高难十字熄灯</button>' +
-        '<button type="button" class="dqj-pill sakura" data-quickact="spring_reunion"><span class="dqj-dot"></span>速览考研上岸春日终章</button>' +
+        '<button type="button" class="dqj-pill sakura" data-quickact="spring_reunion"><span class="dqj-dot"></span>翻阅个人终章绘本书架</button>' +
         '<button type="button" class="dqj-pill" data-quickact="cats"><span class="dqj-dot"></span>体验雪夜撸猫面板</button>' +
         '<button type="button" class="dqj-pill" data-quickact="tour_music"><span class="dqj-dot"></span>四季巡礼与黑胶转盘</button>' +
         '<button type="button" class="dqj-pill" data-quickact="ai_key"><span class="dqj-dot"></span>验证 DeepSeek 直连</button>' +
@@ -332,7 +339,7 @@ function buildOverviewTab() {
   const archHtml = buildDiagramFigureHtml()
 
   return {
-    html: kpiHtml + ctaBarHtml + archHtml + parsed.html,
+    html: kpiHtml + musicNoticeHtml + ctaBarHtml + archHtml + parsed.html,
     sections: parsed.sections
   }
 }
@@ -371,7 +378,7 @@ export function mountDocsModal({ container, initialTab = 'overview', onClose, on
       '<div class="docs-head">' +
         '<div class="docs-head-top">' +
           '<div>' +
-            '<div class="kicker">LIGHT A WINDOW · V5.2 PROJECT ARCHIVE</div>' +
+            '<div class="kicker">LIGHT A WINDOW · V5.3 PROJECT ARCHIVE</div>' +
             '<h2 class="h2" style="margin:4px 0 2px;">作品说明 · 评审白皮书与玩家手册</h2>' +
           '</div>' +
           '<button type="button" class="docs-close-btn" data-act="close" aria-label="关闭文档弹窗">✕</button>' +
@@ -385,7 +392,7 @@ export function mountDocsModal({ container, initialTab = 'overview', onClose, on
       '</div>' +
       '<div class="docs-body" data-docsbody></div>' +
       '<div class="docs-foot">' +
-        '<span class="docs-foot-note">线上体验：<a class="docs-link" href="https://game.xiaoxin.email/" target="_blank" rel="noopener noreferrer">https://game.xiaoxin.email/</a> · 开源仓库含完整 Word 版白皮书与演示视频</span>' +
+        '<span class="docs-foot-note">线上体验：<a class="docs-link" href="https://game.xiaoxin.email/" target="_blank" rel="noopener noreferrer">https://game.xiaoxin.email/</a> · 内置配乐仅作比赛非商业展示，版权归原作者所有</span>' +
         '<div class="docs-foot-actions">' +
           (onEnterGame ? '<button type="button" class="btn primary docs-cta-btn" data-act="enter-game">进入校园体验 ▸</button>' : '') +
           '<button type="button" class="btn ghost" data-act="close-foot">返回</button>' +

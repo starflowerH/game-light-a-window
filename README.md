@@ -1,13 +1,27 @@
-# 今晚，亮一盏灯 · Light A Window v5.1
+# 今晚，亮一盏灯 · Light A Window v5.3
 
-> 星露谷 3D 写意校园物语 · 四栋真实 Blender 建模宿舍楼 · 四季晴雨雾雪 · 五大并列小游戏。
-> 记忆顺序点灯、全景快照回忆、查寝夜猫子、GF(2) 熄灯解谜、以及经典三晚六结局连光物语。
+> 星露谷式 3D 写意校园夜巡物语 · 四栋 Blender 实景宿舍楼 · 61 幅统一淡彩手绘群像与亮窗 `!` 多幕故事 · 五大并列夜巡玩法（12 关 + ∞ 无尽）· 抉择驱动五页翻页绘本终章。
+
+**在线体验**：[https://game.xiaoxin.email/](https://game.xiaoxin.email/)
 
 **完整文档与赛用资料**：
-- 📖 **玩家完整说明书**：[docs/GAME_MANUAL.md](docs/GAME_MANUAL.md) ｜ **排版讲解书（Word）**：[docs/submission/今晚亮一盏灯_v5.1_游戏手册与玩家讲解书.docx](docs/submission/今晚亮一盏灯_v5.1_游戏手册与玩家讲解书.docx)
-- 🏆 **比赛项目说明书**：[docs/COMPETITION_PROJECT_SPEC.md](docs/COMPETITION_PROJECT_SPEC.md) ｜ **全功能白皮书（Word）**：[docs/submission/今晚亮一盏灯_v5.1_比赛项目说明书与全功能设计白皮书.docx](docs/submission/今晚亮一盏灯_v5.1_比赛项目说明书与全功能设计白皮书.docx)
-- 🎬 **实机演示与视觉资产**：[主视觉海报](showcase/cover.png) · [五层架构图](showcase/architecture_diagram.png) · [实机演示视频 MP4](showcase/demo_gameplay.mp4) · [精华动图 GIF](showcase/demo_highlight.gif) · [10 张全场景实机截图](showcase/screenshots/)
+- 📖 **玩家完整说明书（已同步 v5.3 实景）**：[docs/GAME_MANUAL.md](docs/GAME_MANUAL.md)
+- 🏆 **比赛项目说明书与全功能白皮书（已同步 v5.3 实景）**：[docs/COMPETITION_PROJECT_SPEC.md](docs/COMPETITION_PROJECT_SPEC.md)
+- 🎵 **素材与音乐非商业比赛展示版权声明**：[ASSET_LICENSES.md](ASSET_LICENSES.md)
+- 🎬 **实机演示与视觉资产**：[主视觉海报](showcase/cover.png) · [五层架构图](showcase/architecture_diagram.png) · [实机演示视频 MP4](showcase/demo_gameplay.mp4) · [精华动图 GIF](showcase/demo_highlight.gif) · [实机截图集](showcase/screenshots/)
 - 🧱 **架构策划档案**：`docs/v4_plan/` & `docs/v3_plan/`
+
+---
+
+## v5.3 做了什么（淡彩群像手绘 · 亮窗 `!` 多幕微剧情 · 抉择翻页绘本终章 · 3D 零频闪精修）
+
+在 v5.1/v5.2 基础上，v5.3 完成了视觉、叙事与移动端体验的全面跃升：
+
+- **61 幅统一日系淡彩手绘 WebP 美术管线**：为 8 位校园角色重绘独立水彩头像并统一升级为更具小说感的全名（**林晚晴、周砚辞、陆沉舟、姜晚棠、江屿白、程燃、苏知夏、陆星野**）；6 室主线抉择卡、5 种夜景奇遇事件、大厅亮窗与终章绘本严格独立配图，彻底消除跨模块复图。
+- **校园大厅亮窗 `!` 多幕微剧情系统**：仅亮灯且浮现 `!` 标牌的宿舍窗可点击触发，感叹号**限时动态轮换不常驻**、已阅窗户自动进入**长冷却保护**；涵盖 9 大写实中国大学寝室主题（写代码、刷 408 与高数、寝室健身、上铺背英语、女生复习、阳台透气、外卖烧烤聚餐、四排开黑、寝室打扑克），配 27 幅专属插画与暖心/反差双走向分支后续。
+- **抉择驱动「五页翻页绘本式」个人终章**：彻底告别将三条结局全部平铺剧透与长列表下滑——系统依据三夜真实抉择倾向（`A`/`B`）、停驻最久的住户与暖意火漆，路由并解锁唯一属于本局的人生终章（`春风提名` / `旷野长风` / `自有山海`），以**一页一图 + 精炼叙事**的 5 页翻页绘本展开（含新建「清晨书桌」与「窗台火漆信笺」插画及卡尔·布什比终章余韵，支持触屏左右滑动与键盘翻页）；未抵达的平行终章在「今夜档案」与大厅书架保持无剧透锁定。
+- **3D 夜景零频闪精修、天台护栏与移动端排版优化**：彻底修复钟楼亮窗、远景建筑窗与屋顶积雪的共面 Z-fighting 高速频闪，补齐研思楼天台石柱金属护栏，开启移动端 Retina 清晰渲染；修复移动端 `#crisis-card` 竖排文字挤压问题，完善主线/奇遇模态互斥及翻页绘本底部免遮挡布局。
+- **半圆黑胶唱机转盘与非商业比赛音乐声明**：右侧可拖拽停靠黑胶唱机转盘（`MusicDial`）支持 8 首氛围配乐按需流式播放与本地音频导入；所有内置背景音乐**仅用于比赛展示与非商业学习交流**（详见下方声明与 [ASSET_LICENSES.md](ASSET_LICENSES.md)）。
 
 ---
 
@@ -83,7 +97,7 @@ Node 22+ 必需（使用内置 `node:sqlite`）。
 |---|---|
 | 3D / 后期 | three.js r187（EffectComposer + 自定义 ShaderPass，无第三方后期库） |
 | 构建 | Vite 8 |
-| 测试 | Vitest 5 + Playwright 1.65（311 条单元/API 用例 + 218 条端到端用例 = 529 条自动化校验） |
+| 测试 | Vitest 5 + Playwright 1.65（322 条单元/API 用例 + 218 条端到端用例 = 540 条自动化校验） |
 | 类型 | TypeScript 7，`checkJs: true`，全部 `.js` 源码零错误 |
 | 后端 | Fastify 5 + Node 22 `node:sqlite`（WAL） |
 | 部署 | Nginx + systemd + rsync |
@@ -204,7 +218,11 @@ tests/                311 条 Vitest 单测与 API 集成 + 218 条 Playwright E
 5. **Interior Mapping 室内视差 + 墙面溢光**：`512×512` 八房型程序化室内图集光线盒求交视差，`InstancedMesh` 批处理窗下砖墙溢光。
 6. **60 FPS 性能优化与结局镜头**：静态阴影烘焙（`shadowMap.autoUpdate = false`）、半分辨率 Bloom、暗窗精灵剔除；结局含天台拉升见银河、24 窗音律波浪、夜空渐变破晓、河灯升空。
 
-3D 模型、表面纹理、角色立绘、图标和游戏内 WebAudio 音效由项目代码与 Blender 脚本生成（无外部图片依赖）。背景音乐包含一首受限使用的默认曲目和 7 首精选 MP3；这些曲目的来源与再分发许可状态见 [ASSET_LICENSES.md](ASSET_LICENSES.md)，未清权的曲目不能按原创素材对外声明。
+3D 模型、表面纹理、玻璃图标、纪念明信片绘制与游戏内 WebAudio 交互音效由项目代码与 Blender 脚本原创生成；61 幅淡彩手绘 WebP 由项目统一美术管线定制并经人工审核。
+
+### 音乐版权与非商业化比赛展示声明
+
+本项目内置的 8 首背景音乐（`public/audio/bgm-default.mp3`《黄昏之时》及 `public/audio/tracks/*.mp3` 的 7 首夜间轮播曲目）**仅用于「心晴校园 AI 创意挑战赛」作品展示、学术交流与个人非商业学习演示，严禁且绝不用于任何商业盈利或商业分发用途**。全部曲目版权归原作者与合法权利人所有，本项目不对其主张任何权利；如权利人认为展示存在不妥，请联系作者第一时间下架替换。完整 8 首曲目署名与合规说明详见 [ASSET_LICENSES.md](ASSET_LICENSES.md)。
 
 ---
 
@@ -243,9 +261,9 @@ tests/                311 条 Vitest 单测与 API 集成 + 218 条 Playwright E
 
 - `npm run lint` —— ESLint 9，0 error 0 warning。
 - `npm run typecheck` —— `checkJs: true`，全部 `.js` 源码 0 错误。
-- `npm test` —— 16 个测试套件共 311 个单元与 API 集成用例。
+- `npm test` —— 16 个测试套件共 322 个单元与 API 集成用例。
 - `npm run test:e2e` —— 4 层 Playwright 场景 + 1 个音乐转盘真实交互场景，共 218 个浏览器用例。
-- `npm run build` —— Vite 生产构建；完整 `dist/` 约 48.83 MB，其中音频文件约 41.32 MB。浏览器在标题页不会请求 MP3，播放后按曲目加载；全量目录仍计入部署包体。
+- `npm run build` —— Vite 生产构建；浏览器在标题页不会请求 MP3（约 39.41 MB）与未触发的淡彩插画（约 11.25 MB），全部按需加载。
 - `npm run verify` —— 静态检查 + 类型 + 单测 + 构建全链路门禁。
 
 ## 文档与赛用资产索引

@@ -181,6 +181,7 @@ export class MusicDial {
               '<button type="button" class="md-mini-btn" data-dial-act="coach" title="音乐转盘指引">?</button>' +
               '<button type="button" class="md-mini-btn close" data-dial-act="collapse" title="收起转盘">›</button>' +
             '</div>' +
+            '<div class="md-license-note" title="内置背景音乐仅用于比赛展示与非商业学习交流，版权归原作者所有">曲目仅作比赛非商业展示</div>' +
           '</div>' +
         '</div>' +
       '</div>'

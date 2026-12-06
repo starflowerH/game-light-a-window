@@ -90,5 +90,15 @@ describe('docs-modal markdown renderer', () => {
     expect(overviewExcerpt).toContain('## 5. 四大比赛奖项对照与差异化举证')
     expect(overviewExcerpt).toContain('## 7. 评审 3 分钟实机演示推荐路线')
     expect(overviewExcerpt).not.toContain('## 4. 全功能设计详述')
+
+    // Verify latest v5.3 features and non-commercial competition music notice are present
+    expect(manualOut.html).toContain('非商业')
+    expect(manualOut.html).toContain('林晚晴')
+    expect(manualOut.html).toContain('翻页绘本')
+    expect(manualOut.html).toContain('RADWIMPS')
+    expect(manualOut.html).toContain('澤野弘之')
+    expect(specOut.html).toContain('非商业')
+    expect(specOut.html).toContain('归原作者与合法权利人所有')
+    expect(specOut.html).not.toContain('*<em>')
   })
 })
