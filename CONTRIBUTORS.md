@@ -16,3 +16,8 @@
 - **DeepSeek**（[deepseek-ai](https://github.com/deepseek-ai)）— 线上 7-Agent 剧情/对话/构图/点评推理引擎
 - **GLM / 智谱**（[zai-org](https://github.com/zai-org) / [THUDM](https://github.com/THUDM)）— 中文语境润色与创意辅助
 - **Muse** — 创意灵感与交互构思协同
+
+## 声明与索引
+
+- 完整游戏说明：[docs/GAME_MANUAL.md](docs/GAME_MANUAL.md) · 比赛白皮书：[docs/COMPETITION_PROJECT_SPEC.md](docs/COMPETITION_PROJECT_SPEC.md)
+- 素材与内置音乐仅作非商业比赛展示声明：[ASSET_LICENSES.md](ASSET_LICENSES.md)
