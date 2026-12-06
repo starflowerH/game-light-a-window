@@ -225,7 +225,6 @@ flowchart LR
   8. **澤野弘之 - Blue Dragon(piano&guitarver)** — 澤野弘之
 - **原创程序化与自制资产边界**：全部 3D 校园与宿舍模型由本项目自写 Blender Python 脚本原创生成，全部表面 PBR 贴图、室内视差图集、玻璃图标、纪念明信片绘制及 WebAudio 交互音阶/风雨底噪均由项目源码原创实现；61 幅淡彩手绘 WebP 由项目美术管线定制生成并经人工审核（不使用真实校名、真实个人肖像与敏感身份信息，详见 [ASSET_LICENSES.md](../ASSET_LICENSES.md)）。
 - **隐私合规**：严格遵循「最小化匿名数据」与「Key 仅驻留内存」承诺（详见 [PRIVACY.md](../PRIVACY.md)），不收集真实身份、IP 明文或临床隐私信息。
-- **人机协同说明**：本项目由 `starflowerH` 主导创意与工程架构，研发与美术迭代过程由 Gemini 主力全栈协同，并结合 Claude、GPT (Codex)、DeepSeek、GLM、Muse 等多模型辅助完成。
 
 ---
 
