@@ -2323,12 +2323,14 @@ b.urgent { color: #ff9a7a; }
 .docs-table-wrap {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin: 10px 0 16px;
   border-radius: 12px;
   border: 1px solid rgba(255, 214, 150, 0.22);
 }
 .docs-table {
   width: 100%;
+  min-width: 540px;
   border-collapse: collapse;
   font-size: 12px;
   line-height: 1.55;
@@ -2339,6 +2341,7 @@ b.urgent { color: #ff9a7a; }
   font-weight: 700;
   text-align: left;
   padding: 8px 10px;
+  white-space: nowrap;
   border-bottom: 1px solid rgba(255, 214, 150, 0.30);
 }
 .docs-table td {
@@ -2346,6 +2349,11 @@ b.urgent { color: #ff9a7a; }
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   color: #dce4f5;
   vertical-align: top;
+}
+@media (max-width: 640px) {
+  .docs-panel .h2 {
+    font-size: clamp(16px, 4.4vw, 20px);
+  }
 }
 .docs-table tbody tr:nth-child(even) {
   background: rgba(255, 255, 255, 0.03);
